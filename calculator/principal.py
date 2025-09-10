@@ -1,4 +1,4 @@
-import suma, multiplicar, division, resta
+from . import suma, multiplicar, division, resta
 
 def calcular (operacion, a , b):
     if operacion == "suma":
