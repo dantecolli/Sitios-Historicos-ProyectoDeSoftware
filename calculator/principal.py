@@ -11,9 +11,9 @@ def calcular (operacion, a , b):
         return division.division(a, b)
     
 if __name__ == "__main__":
-    num1 = float(input("Ingrese el primer numero: "))
     print("Seleccione una operacion: suma, resta, multiplicacion, division")
     operacion = input("Ingrese la operacion: ")
+    num1 = float(input("Ingrese el primer numero: "))
     num2 = float(input("Ingrese el segundo numero: "))
     resultado = calcular(operacion, num1, num2)
     print(f"Resultado: {resultado}")
