@@ -2,7 +2,7 @@ from flask import Flask, render_template
 from src.web.handlers import error
 from flask import render_template
 
-def create_app(env="development", static_folder="/static"):
+def create_app(env="development", static_folder="static"):
     app = Flask(__name__, static_folder=static_folder)
     
     @app.route('/')
