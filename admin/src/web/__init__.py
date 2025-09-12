@@ -8,6 +8,11 @@ def create_app(env="development", static_folder="../../static"):
     @app.route('/')
     def home():
         return render_template("home.html")
+
+    # Importar dentro de la funcion para evitar problemas de importación circular
+    from src.web.controllers.users import bp as users_bp
+    # Register blueprints
+    app.register_blueprint(users_bp)
     
     # Register error handlers
     app.register_error_handler(404, error.not_found)
