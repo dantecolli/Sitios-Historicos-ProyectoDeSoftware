@@ -20,7 +20,7 @@ def create_app(env="development", static_folder="../../static"):
     def home():
         return render_template("home.html")
 
-    # Crear ejemplos si la tabla está vacía
+    # Crear ejemplos si la tabla está vacía. Temporal para testeo
     with app.app_context():
         db.create_all()
         if db.session.query(User).count() == 0:
