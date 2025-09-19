@@ -21,14 +21,16 @@ def create_app(env="development", static_folder="../../static"):
         return render_template("home.html")
 
     # Crear ejemplos si la tabla está vacía. Temporal para testeo
+    # Limpiar bd para evitar problemas de compatibilidad despues de cambios en modelos. Todo temporal
     with app.app_context():
+        db.drop_all()
         db.create_all()
         if db.session.query(User).count() == 0:
             demo_users = [
-                User(name="Alice", email="alice@example.com", role="admin"),
-                User(name="Bob", email="bob@example.com", role="user"),
-                User(name="Carol", email="carol@example.com", role="user"),
-                User(name="EJEMPLARDO", email="ejemplo@example.com", role="god"),
+                User(nombre="Alice", apellido="Smith", password="1234", email="alice@example.com", rol="admin"),
+                User(nombre="Bob", apellido="Jones", password="1234", email="bob@example.com", rol="user"),
+                User(nombre="Carol", apellido="Danvers", password="1234", email="carol@example.com", rol="user"),
+                User(nombre="EJEMPLARDO", apellido="God", password="1234", email="ejemplo@example.com", rol="god"),
             ]
             db.session.add_all(demo_users)
             db.session.commit()

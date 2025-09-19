@@ -1,10 +1,12 @@
 from src.web import db
+from src.core.models.Base import BaseModel
 
-class User(db.Model):
+class User(BaseModel):
     __tablename__ = 'users'
-    id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String, nullable=False)
-    email = db.Column(db.String, nullable=False)
-    role = db.Column(db.String, nullable=False)
-    created_at = db.Column(db.DateTime, server_default=db.func.now())
-    updated_at = db.Column(db.DateTime, server_default=db.func.now(), onupdate=db.func.now())
+    email = db.Column(db.String, nullable=False, unique=True, index=True)
+    nombre = db.Column(db.String, nullable=False)
+    apellido = db.Column(db.String, nullable=False)
+    password = db.Column(db.String, nullable=False)
+    rol = db.Column(db.String, nullable=False)
+    
+    activo = db.Column(db.Boolean, default=True)

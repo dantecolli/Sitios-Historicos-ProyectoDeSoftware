@@ -9,6 +9,7 @@
         <tr>
             <th>ID</th>
             <th>Nombre</th>
+            <th>Apellido</th>
             <th>Email</th>
             <th>Rol</th>
         </tr>
@@ -17,9 +18,10 @@
         {% for user in users %}
         <tr>
             <td>{{ user.id }}</td>
-            <td>{{ user.name }}</td>
+            <td>{{ user.nombre }}</td>
+            <td>{{ user.apellido }}</td>
             <td>{{ user.email }}</td>
-            <td>{{ user.role }}</td>
+            <td>{{ user.rol }}</td>
         </tr>
         {% endfor %}
     </tbody>
