@@ -1,8 +1,6 @@
 from flask import Flask, render_template
 from src.web.handlers import error
-from flask_sqlalchemy import SQLAlchemy
-
-db = SQLAlchemy()
+from src.core.db import db
 
 def create_app(env="development", static_folder="../../static"):
     app = Flask(__name__, static_folder=static_folder)
