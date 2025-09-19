@@ -1,18 +1,92 @@
 <!doctype html>
 <html lang="es">
-  <head>
-    <meta charset="utf-8">
-    <title>{% block title %}Mi sitio{% endblock %}</title>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}Aplicación{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <a href="{{ url_for('home') }}" class="brand-link">
+        <!-- Logo simple (podés reemplazar por <img src="{{ url_for('static', filename='logo.svg') }}">) -->
+        <span class="logo">A</span>
+        <span class="brand-name">Aplicación</span>
+      </a>
+    </div>  
+    <button class="btn-icon sidebar-close" id="btnSidebarClose" aria-label="Cerrar menú">✕</button>
+    <nav class="nav">
+      <a class="nav-link" href="{{ url_for('home') }}">
+        - Inicio
+      </a>
+      <a class="nav-link" href="{{ url_for('home') }}">
+        - Gestión de sitios históricos
+      </a>
+      <a class="nav-link" href="{{ url_for('home') }}">
+        - Validación de propuestas
+      </a>
+      <a class="nav-link" href="{{ url_for('home') }}">
+        - Moderación de reseñas
+      </a>
+      <a class="nav-link" href="{{ url_for('home') }}">
+        - Gestión de usuarios
+      </a>
+    </nav>
+  </aside>
 
-    <!-- hoja de estilos -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  </head>
-  <body>
-    <header>
-      <h1>Proyecto Flask</h1>
+  <!-- Contenedor principal -->
+  <div class="main">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="left">
+        <button class="btn-icon" id="btnSidebar" aria-label="Abrir menú">☰</button>
+        <a href="{{ url_for('home') }}" class="brand-mini">
+          <span class="logo">A</span>
+        </a>
+      </div>
+      <div class="right">
+        <div class="account">
+          <button class="account-btn" id="btnAccount">
+            Cuenta ▾
+          </button>
+          <div class="account-menu" id="accountMenu" hidden>
+            <a href="{{ url_for('home')}}">Ver perfil</a>
+            <form method="get" action="{{ url_for('home') }}"> <!-- Cambiar por Post y logout-->
+              <button type="submit" class="linklike">Cerrar sesión</button>
+            </form>
+            
+          </div>
+        </div>
+      </div>
     </header>
-    <main>
-      {% block content %}{% endblock %}
+
+    <!-- Contenido -->
+    <main class="content">
+      {% block content %}
+      {% endblock %}
     </main>
-  </body>
+  </div>
+
+  <script>
+    // Toggle sidebar en móvil
+    const btnSidebar = document.getElementById('btnSidebar');
+    const btnSidebarClose = document.getElementById('btnSidebarClose');
+    const sidebar = document.getElementById('sidebar');
+    btnSidebar?.addEventListener('click', () => sidebar.classList.toggle('open'));
+    btnSidebarClose?.addEventListener('click', () => sidebar.classList.remove('open'));
+
+    // Dropdown cuenta
+    const btnAccount = document.getElementById('btnAccount');
+    const accountMenu = document.getElementById('accountMenu');
+    btnAccount?.addEventListener('click', () => {
+      const hidden = accountMenu.hasAttribute('hidden');
+      if (hidden) accountMenu.removeAttribute('hidden'); else accountMenu.setAttribute('hidden','');
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.account')) accountMenu?.setAttribute('hidden','');
+    });
+  </script>
+</body>
 </html>
