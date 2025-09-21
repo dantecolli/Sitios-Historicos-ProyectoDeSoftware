@@ -72,14 +72,19 @@ class BaseModel(db.Model):
 
     @classmethod
     def buscar_por(cls, **kwargs) -> list:
-        """Busca objetos que coincidan con los filtros dados. Ignora los borrados lógicos si el modelo tiene el campo 'deleted'
+        """Busca objetos que coincidan con los filtros dados. 
+        Ignora los borrados lógicos si el modelo tiene el campo 'deleted'.
+        Ignora los campos en la lista negra __filter_blacklist__ si está definida en la clase.
 
         Params:
             kwargs: filtros para la búsqueda
         Returns:
             list: lista de objetos que coinciden con los filtros
         """
-        query = db.session.query(cls).filter_by(**kwargs)
+        blacklist = getattr(cls, "__filter_blacklist__", [])
+        safe_kwargs = {k: v for k, v in kwargs.items() if k not in blacklist}
+        
+        query = db.session.query(cls).filter_by(**safe_kwargs)
         if hasattr(cls, 'deleted'):
             query = query.filter_by(deleted=False)
         return query.all()

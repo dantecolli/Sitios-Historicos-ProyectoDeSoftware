@@ -3,6 +3,8 @@ from src.core.models.Base import BaseModel
 
 class User(BaseModel):
     __tablename__ = 'users'
+    __filter_blacklist__ = ["password"]
+    
     email = db.Column(db.String, nullable=False, unique=True, index=True)
     nombre = db.Column(db.String, nullable=False)
     apellido = db.Column(db.String, nullable=False)
