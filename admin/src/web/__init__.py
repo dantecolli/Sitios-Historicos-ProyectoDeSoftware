@@ -36,15 +36,18 @@ def create_app(env="development", static_folder="../../static"):
     @app.cli.command("reset-db")
     def db_reset():
         reset_db()
+        print("Base de datos reiniciada. Para cargar datos de ejemplo, ejecute 'flask seed-db'. Para cargar datos importantes para el funcionamiento de la app, ejecute 'flask load-db-data'.")
     
     ## Cargar datos de ejemplo
     @app.cli.command("seed-db")
     def db_examples():   
         seed()
+        print("Datos de ejemplo cargados")
     
     ## Cargar datos importantes para el normal funcionamiento de la app
     @app.cli.command("load-db-data")
     def db_data():   
         load_data()
+        print("Datos importantes cargados")
     
     return app
