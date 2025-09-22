@@ -12,3 +12,6 @@ class User(BaseModel):
     rol = db.Column(db.String, nullable=False)
     
     activo = db.Column(db.Boolean, default=True)
+    
+    def __repr__(self):
+        return f"<User {self.email, self.nombre, self.apellido, self.rol, self.activo}>"

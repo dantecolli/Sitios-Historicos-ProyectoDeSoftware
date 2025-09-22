@@ -6,7 +6,7 @@ class BaseModel(db.Model):
 
     __abstract__ = True
 
-    id = db.Column(db.Integer, primary_key=True, unique=True)
+    id = db.Column(db.Integer, primary_key=True, unique=True, autoincrement=True)
     creado = db.Column(db.DateTime, default=datetime.utcnow)
     actualizado = db.Column(db.DateTime, default=datetime.utcnow,
                             onupdate=datetime.utcnow)
@@ -26,6 +26,7 @@ class BaseModel(db.Model):
         db.session.commit()
         return instance
 
+    @classmethod
     def update(self, **kwargs) -> None:
         """Actualiza los atributos del objeto y guarda los cambios en la base de datos
 
@@ -35,7 +36,8 @@ class BaseModel(db.Model):
         for key, value in kwargs.items():
             setattr(self, key, value)
         db.session.commit()
-    
+
+    @classmethod    
     def borrado_logico(self) -> None:
         """Marca el objeto como borrado sin eliminarlo de la base de datos"""
         if hasattr(self, 'deleted'):

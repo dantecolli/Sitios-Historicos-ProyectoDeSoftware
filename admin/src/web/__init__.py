@@ -1,6 +1,6 @@
 from flask import Flask, app, render_template
 from src.web.handlers import error
-from src.core.db import db, initialize_db
+from src.core.db import initialize_db, reset_db, seed, load_data, db
 
 def create_app(env="development", static_folder="../../static"):
     app = Flask(__name__, static_folder=static_folder)
@@ -10,9 +10,7 @@ def create_app(env="development", static_folder="../../static"):
     app.config.from_object(config[env])
     
     ## Init DB
-    db.init_app(app)
-    with app.app_context():
-        initialize_db(app, env)
+    initialize_db(app, env)
 
 
     @app.route('/')
@@ -29,4 +27,24 @@ def create_app(env="development", static_folder="../../static"):
     app.register_error_handler(401, error.unauthorized)
     app.register_error_handler(500, error.internal_server_error)
 
+    # Register commands
+    # Al ejecutar estos comandos se inicia la app, tecnicamente. Asi que las funciones que se llaman al iniciar la app también se ejecutan.
+    # Por lo tanto, si se quieren usar estos comandos, es redundante que la app resetee la DB al iniciar, por ejemplo.
+    # Si quieren automatizar esta parte, ir a db.py y descomentar las llamadas a las funciones.
+    
+    ## Reiniciar base (drop + create)
+    @app.cli.command("reset-db")
+    def db_reset():
+        reset_db()
+    
+    ## Cargar datos de ejemplo
+    @app.cli.command("seed-db")
+    def db_examples():   
+        seed()
+    
+    ## Cargar datos importantes para el normal funcionamiento de la app
+    @app.cli.command("load-db-data")
+    def db_data():   
+        load_data()
+    
     return app
