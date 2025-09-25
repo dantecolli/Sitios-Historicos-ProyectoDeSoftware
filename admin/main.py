@@ -1,6 +1,68 @@
-from src.web import create_app
+from flask import Flask, render_template, request, redirect, url_for, session
+from flask_session import Session
+from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.security import check_password_hash
+import psycopg2
+from functools import wraps
 
-app = create_app()
+app = Flask(__name__)
 
-if __name__ == "__main__":
-    app.run(debug=True)
+# 🔑 Clave secreta (necesaria para firmar cookies)
+app.secret_key = "clave_super_segura"
+
+# ⚙️ Configuración de sesiones
+app.config["SESSION_TYPE"] = "filesystem"   # Podría ser "sqlalchemy" si querés en BD
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = False  # ⚠️ ponelo en True en producción con HTTPS
+app.config["PERMANENT_SESSION_LIFETIME"] = 1800  # 30 minutos
+Session(app)
+
+# 🔗 Conexión a BD (ejemplo con Postgres)
+def get_db():
+    return psycopg2.connect(
+        host="localhost",
+        database="proyecto",
+        user="postgres",
+        password="felipe"
+    )
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        email = request.form["email"]
+        password = request.form["password"]
+
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute("SELECT id, password, activo, rol FROM users WHERE email = %s", (email,))
+        user = cur.fetchone()
+        cur.close()
+        conn.close()
+
+        if user:
+            user_id, user_password, user_activo, user_rol = user
+
+            # Si activo = NO, bloqueamos
+            if not user_activo:
+                return render_template("login.html", error="Usuario inactivo")
+
+            # Por ahora (fase de prueba) vamos a comparar texto plano
+            if password == user_password:
+                session["user_id"] = user_id
+                session["email"] = email
+                session["rol"] = user_rol
+                session.permanent = True
+                return redirect(url_for("home"))
+            else:
+                return render_template("login.html", error="Contraseña incorrecta")
+
+        return render_template("login.html", error="Usuario no encontrado")
+
+    return render_template("login.html")
+
+@app.route("/home")
+def home():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+    return render_template("home.html")
