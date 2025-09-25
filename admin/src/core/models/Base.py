@@ -79,14 +79,19 @@ class BaseModel(db.Model):
         Ignora los campos en la lista negra __filter_blacklist__ si está definida en la clase.
 
         Params:
-            kwargs: filtros para la búsqueda
+            kwargs: filtros para la búsqueda, puede incluir 'order_by' y 'order' para ordenar resultados
         Returns:
             list: lista de objetos que coinciden con los filtros
         """
         blacklist = getattr(cls, "__filter_blacklist__", [])
+        if kwargs.get("order_by") is not None:
+            order_by = kwargs.pop("order_by")
+            if kwargs.get("order") is not None: order = kwargs.pop("order")
+            else: order = "asc"
+
         safe_kwargs = {k: v for k, v in kwargs.items() if k not in blacklist}
         
-        query = db.session.query(cls).filter_by(**safe_kwargs)
+        query = db.session.query(cls).filter_by(**safe_kwargs).order_by(getattr(getattr(cls, order_by), order)())
         if hasattr(cls, 'deleted'):
             query = query.filter_by(deleted=False)
         return query.all()
