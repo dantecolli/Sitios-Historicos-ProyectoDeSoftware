@@ -10,9 +10,9 @@ def initialize_db(app, env):
     db.init_app(app)
     with app.app_context():
         if env == "development":        
-            ## reset_db()
-            ## load_data()
-            ## seed()
+            reset_db()
+            load_data()
+            seed()
             pass
 
         elif env == "production":
@@ -25,6 +25,7 @@ def reset_db():
     ## Si no se hace esto, no se crean ni eliminan las tablas
     from src.core.models.Base import BaseModel
     from src.core.models.User import User
+    from src.core.models.SitioHistorico import HistoricSite
     
     db.drop_all()
     db.create_all()
@@ -47,6 +48,81 @@ def seed():
             User.crear(**user)
         else:
             print(f"{user['nombre']} ya existe")
+    
+    from src.core.models.SitioHistorico import HistoricSite, Tag
+    ## Sitios Históricos
+    sitios = [
+        {
+            "nombre": "Obelisco de Buenos Aires",
+            "descripcion_breve": "Monumento histórico en la Plaza de la República.",
+            "descripcion_completa": "Construido en 1936 para conmemorar el cuarto centenario de la fundación de la ciudad.",
+            "ciudad": "Buenos Aires",
+            "provincia": "Buenos Aires",
+            "latitud": -34.6037,
+            "longitud": -58.3816,
+            "estado_conservacion": "Bueno",
+            "anio_inauguracion": 1936,
+            "categoria": "Arquitectura",
+            "visible": True,
+            "tags": ["monumento","arquitectura"]
+        },
+        {
+            "nombre": "Ruinas de San Ignacio Miní",
+            "descripcion_breve": "Restos de una misión jesuítica en Misiones.",
+            "descripcion_completa": "Patrimonio de la Humanidad UNESCO, fundada en el siglo XVII.",
+            "ciudad": "San Ignacio",
+            "provincia": "Misiones",
+            "latitud": -27.2550,
+            "longitud": -55.5350,
+            "estado_conservacion": "Regular",
+            "anio_inauguracion": 1696,
+            "categoria": "Sitio arqueológico",
+            "visible": True,
+            "tags": ["jesuitas","unesco"]
+        },
+        {
+            "nombre": "Teatro Colón",
+            "descripcion_breve": "Ópera icónica de la ciudad.",
+            "descripcion_completa": "Considerado uno de los teatros líricos más importantes del mundo, inaugurado en 1908.",
+            "ciudad": "Buenos Aires",
+            "provincia": "Buenos Aires",
+            "latitud": -34.6019,
+            "longitud": -58.3831,
+            "estado_conservacion": "Bueno",
+            "anio_inauguracion": 1908,
+            "categoria": "Infraestructura cultural",
+            "visible": True,
+            "tags": ["teatro","cultura"]
+        },
+    ]
+
+    for s in sitios:
+        existe = HistoricSite.buscar_por(nombre=s["nombre"])
+        if existe:
+            print(f"{s['nombre']} ya existe")
+            continue
+        site = HistoricSite.crear(
+            nombre=s["nombre"],
+            descripcion_breve=s["descripcion_breve"],
+            descripcion_completa=s["descripcion_completa"],
+            ciudad=s["ciudad"],
+            provincia=s["provincia"],
+            latitud=s["latitud"],
+            longitud=s["longitud"],
+            estado_conservacion=s["estado_conservacion"],
+            anio_inauguracion=s["anio_inauguracion"],
+            categoria=s["categoria"],
+            visible=s["visible"],
+        )
+        # Asociar etiquetas
+        etiquetas = []
+        for tag_name in s["tags"]:
+            tag = Tag.buscar_por(nombre=tag_name)
+            if not tag:
+                tag = Tag.crear(nombre=tag_name)
+            etiquetas.append(tag)
+        site.etiquetas = etiquetas
+        db.session.commit()
 
 ## Datos importantes para el normal funcionamiento de la app
 ## Ej: roles, permisos, cuenta de admin, etc.

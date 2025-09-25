@@ -1,0 +1,167 @@
+{% extends "layout.html" %}
+{% block title %}Sitios Históricos{% endblock %}
+
+{% block content %}
+<h1 class="mb-3">Sitios Históricos</h1>
+
+<!-- Filtros / Búsqueda avanzada -->
+<form class="card card-body mb-3" method="get" action="{{ url_for('sitios.index') }}">
+  <div class="row g-3">
+
+    <!-- Nombre -->
+    <div class="col-md-4">
+      <label class="form-label text-black">Nombre</label>
+      <input class="form-control" type="text" name="nombre" value="{{ request.args.get('nombre','') }}">
+    </div>
+
+    <!-- Ciudad -->
+    <div class="col-md-4">
+      <label class="form-label text-black">Ciudad</label>
+      <input class="form-control" type="text" name="ciudad" value="{{ request.args.get('ciudad','') }}">
+    </div>
+
+    <!-- Provincia -->
+    <div class="col-md-4">
+      <label class="form-label text-black">Provincia</label>
+      <input class="form-control" type="text" name="provincia" value="{{ request.args.get('provincia','') }}">
+    </div>
+
+    <!-- Categoría -->
+    <div class="col-md-4">
+      <label class="form-label text-black">Categoría</label>
+      <input class="form-control" type="text" name="categoria" value="{{ request.args.get('categoria','') }}">
+    </div>
+
+    <!-- Estado de conservación -->
+    <div class="col-md-4">
+      <label class="form-label text-black">Estado de conservación</label>
+      <select class="form-select" name="estado">
+        <option value="">-- Todos --</option>
+        {% for opt in ['Bueno','Regular','Malo'] %}
+          <option value="{{ opt }}" {{ 'selected' if request.args.get('estado')==opt else '' }}>{{ opt }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Visible -->
+    <div class="col-md-4">
+      <label class="form-label text-black">Visible</label>
+      <select class="form-select" name="visible">
+        <option value="">-- Todos --</option>
+        <option value="1" {{ 'selected' if request.args.get('visible')=='1' else '' }}>Sí</option>
+        <option value="0" {{ 'selected' if request.args.get('visible')=='0' else '' }}>No</option>
+      </select>
+    </div>
+
+    
+
+    <!-- Botones -->
+    <div class="col-12 d-flex gap-2 mt-3">
+      <button class="btn btn-primary" type="submit">Buscar</button>
+      <a class="btn btn-success ms-auto" href="{{ url_for('sitios.create') }}">Nuevo sitio</a>
+    </div>
+
+  </div>
+</form>
+<!-- Listado -->
+<div class="table-responsive">
+<table class="table table-striped align-middle">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Nombre</th>
+      <th>Ciudad</th>
+      <th>Prov.</th>
+      <th>Lat</th>
+      <th>Lng</th>
+      <th>Estado</th>
+      <th>Categoría</th>
+      <th>Visible</th>
+      <th>Acciones</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for s in items %}
+      <tr>
+        <td>{{ s.id }}</td>
+        <td>{{ s.nombre }}</td>
+        <td>{{ s.ciudad }}</td>
+        <td>{{ s.provincia }}</td>
+        <td>{{ '%.5f'|format(s.latitud) }}</td>
+        <td>{{ '%.5f'|format(s.longitud) }}</td>
+        <td>{{ s.estado_conservacion }}</td>
+        <td>{{ s.categoria }}</td>
+        <td>{{ 'Sí' if s.visible else 'No' }}</td>
+        <td class="d-flex gap-2">
+          <a class="btn btn-sm btn-outline-primary" href="{{ url_for('sitios.edit', site_id=s.id) }}">Editar</a>
+          <form method="post" action="{{ url_for('sitios.delete', site_id=s.id) }}" onsubmit="return confirm('¿Eliminar sitio?');">
+            <button class="btn btn-sm btn-outline-danger" type="submit">Eliminar</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="10" class="text-center text-muted">Sin resultados</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<!-- Paginación -->
+<nav aria-label="Paginación">
+  <ul class="pagination">
+    {% if pagination.has_prev %}
+      <li class="page-item">
+        <a class="page-link" href="{{ url_for('sitios.index',
+          page=pagination.prev_num,
+          nombre=request.args.get('nombre'),
+          ciudad=request.args.get('ciudad'),
+          provincia=request.args.get('provincia'),
+          categoria=request.args.get('categoria'),
+          estado=request.args.get('estado'),
+          visible=request.args.get('visible')
+        ) }}">&laquo; Anterior</a>
+      </li>
+    {% else %}
+      <li class="page-item disabled"><span class="page-link">&laquo; Anterior</span></li>
+    {% endif %}
+
+    {% for p in pagination.iter_pages(left_edge=1, left_current=2, right_current=2, right_edge=1) %}
+      {% if p %}
+        {% if p == pagination.page %}
+          <li class="page-item active"><span class="page-link">{{ p }}</span></li>
+        {% else %}
+          <li class="page-item">
+            <a class="page-link" href="{{ url_for('sitios.index',
+              page=p,
+              nombre=request.args.get('nombre'),
+              ciudad=request.args.get('ciudad'),
+              provincia=request.args.get('provincia'),
+              categoria=request.args.get('categoria'),
+              estado=request.args.get('estado'),
+              visible=request.args.get('visible')
+            ) }}">{{ p }}</a>
+          </li>
+        {% endif %}
+      {% else %}
+        <li class="page-item disabled"><span class="page-link">…</span></li>
+      {% endif %}
+    {% endfor %}
+
+    {% if pagination.has_next %}
+      <li class="page-item">
+        <a class="page-link" href="{{ url_for('sitios.index',
+          page=pagination.next_num,
+          nombre=request.args.get('nombre'),
+          ciudad=request.args.get('ciudad'),
+          provincia=request.args.get('provincia'),
+          categoria=request.args.get('categoria'),
+          estado=request.args.get('estado'),
+          visible=request.args.get('visible')
+        ) }}">Siguiente &raquo;</a>
+      </li>
+    {% else %}
+      <li class="page-item disabled"><span class="page-link">Siguiente &raquo;</span></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endblock %}

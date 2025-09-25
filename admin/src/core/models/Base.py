@@ -6,7 +6,7 @@ class BaseModel(db.Model):
 
     __abstract__ = True
 
-    id = db.Column(db.Integer, primary_key=True, unique=True, autoincrement=True)
+    id = db.Column(db.Integer, primary_key=True, unique=True)
     creado = db.Column(db.DateTime, default=datetime.utcnow)
     actualizado = db.Column(db.DateTime, default=datetime.utcnow,
                             onupdate=datetime.utcnow)
@@ -26,7 +26,6 @@ class BaseModel(db.Model):
         db.session.commit()
         return instance
 
-    @classmethod
     def update(self, **kwargs) -> None:
         """Actualiza los atributos del objeto y guarda los cambios en la base de datos
 
@@ -36,8 +35,7 @@ class BaseModel(db.Model):
         for key, value in kwargs.items():
             setattr(self, key, value)
         db.session.commit()
-
-    @classmethod    
+    
     def borrado_logico(self) -> None:
         """Marca el objeto como borrado sin eliminarlo de la base de datos"""
         if hasattr(self, 'deleted'):
@@ -74,19 +72,14 @@ class BaseModel(db.Model):
 
     @classmethod
     def buscar_por(cls, **kwargs) -> list:
-        """Busca objetos que coincidan con los filtros dados. 
-        Ignora los borrados lógicos si el modelo tiene el campo 'deleted'.
-        Ignora los campos en la lista negra __filter_blacklist__ si está definida en la clase.
+        """Busca objetos que coincidan con los filtros dados. Ignora los borrados lógicos si el modelo tiene el campo 'deleted'
 
         Params:
             kwargs: filtros para la búsqueda
         Returns:
             list: lista de objetos que coinciden con los filtros
         """
-        blacklist = getattr(cls, "__filter_blacklist__", [])
-        safe_kwargs = {k: v for k, v in kwargs.items() if k not in blacklist}
-        
-        query = db.session.query(cls).filter_by(**safe_kwargs)
+        query = db.session.query(cls).filter_by(**kwargs)
         if hasattr(cls, 'deleted'):
             query = query.filter_by(deleted=False)
         return query.all()

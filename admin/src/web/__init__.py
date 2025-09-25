@@ -21,6 +21,9 @@ def create_app(env="development", static_folder="../../static"):
     from src.web.controllers.users import bp as users_bp
     # Register blueprints
     app.register_blueprint(users_bp)
+
+    from src.web.controllers.historic_sites import bp as sites_bp
+    app.register_blueprint(sites_bp)
     
     # Register error handlers
     app.register_error_handler(404, error.not_found)

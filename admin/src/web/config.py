@@ -5,7 +5,8 @@ load_dotenv()
 
 class Config:
     TESTING = False
-    FLASK_SECRET = 'your_secret_key_here'
+    SECRET_KEY = getenv("SECRET_KEY")  # ✅ lee del .env
+
     FLASK_SESSION_TYPE = 'filesystem'
 
 class ProductionConfig(Config):
