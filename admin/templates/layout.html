@@ -1,3 +1,4 @@
+<!-- DEBUG: layout correcto -->
 <!doctype html>
 <html lang="es">
 <head>
@@ -52,12 +53,8 @@
             Cuenta ▾
           </button>
           <div class="account-menu" id="accountMenu" hidden>
-            <a href="{{ url_for('home')}}">Ver perfil</a>
-            <form method="get" action="{{ url_for('home') }}"> <!-- Cambiar por Post y logout-->
-              <button type="submit" class="linklike">Cerrar sesión</button>
-            </form>
-            
-          </div>
+          <a href="{{ url_for('home')}}">Ver perfil</a>
+        </div>
         </div>
       </div>
     </header>

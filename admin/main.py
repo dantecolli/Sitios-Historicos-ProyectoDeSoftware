@@ -1,7 +1,6 @@
 from flask import Flask, render_template, request, redirect, url_for, session
 from flask_session import Session
 from werkzeug.security import generate_password_hash, check_password_hash
-from werkzeug.security import check_password_hash
 import psycopg2
 from functools import wraps
 
@@ -43,12 +42,12 @@ def login():
         if user:
             user_id, user_password, user_activo, user_rol = user
 
-            # Si activo = NO, bloqueamos
+            # Verificamos si el usuario está activo
             if not user_activo:
                 return render_template("login.html", error="Usuario inactivo")
 
-            # Por ahora (fase de prueba) vamos a comparar texto plano
-            if password == user_password:
+            # Validamos la contraseña usando hash
+            if check_password_hash(user_password, password):
                 session["user_id"] = user_id
                 session["email"] = email
                 session["rol"] = user_rol
@@ -66,3 +65,12 @@ def home():
     if "user_id" not in session:
         return redirect(url_for("login"))
     return render_template("home.html")
+
+@app.route("/logout", methods=["POST", "GET"])
+def logout():
+    session.clear()
+    return redirect(url_for("logout_success"))
+
+@app.route("/logout_success")
+def logout_success():
+    return render_template("logout_success.html")
