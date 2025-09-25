@@ -5,6 +5,8 @@ class BaseModel(db.Model):
     """Clase abstracta que proporciona operaciones CRUD para los modelos"""
 
     __abstract__ = True
+    __paginates__ = False
+    __paginates_per_page__ = 25
 
     id = db.Column(db.Integer, primary_key=True, unique=True)
     creado = db.Column(db.DateTime, default=datetime.utcnow)
@@ -59,7 +61,7 @@ class BaseModel(db.Model):
         return query.first()
 
     @classmethod
-    def listar_todos(cls) -> list:
+    def listar_todos(cls, **kwargs) -> list:
         """Obtiene todas las filas del modelo. Ignora los borrados lógicos si el modelo tiene el campo 'deleted'
 
         Returns:
@@ -68,6 +70,10 @@ class BaseModel(db.Model):
         query = db.session.query(cls)
         if hasattr(cls, 'deleted'):
             query = query.filter_by(deleted=False)
+        if cls.__paginates__:
+            ## Paginación con atributos de clase __paginates__ (bool), __paginates_per_page__ (int)
+            ## parametro page incluido en kwargs, default 1
+            return query.paginate(page=kwargs.get("page", 1), per_page=cls.__paginates_per_page__)
         return query.all()
 
     @classmethod
@@ -91,6 +97,10 @@ class BaseModel(db.Model):
 
         if hasattr(cls, "deleted"):
             query = query.filter_by(deleted=False)
+        if cls.__paginates__:
+            ## Paginación con atributos de clase __paginates__ (bool), __paginates_per_page__ (int)
+            ## parametro page incluido en kwargs, default 1
+            return query.paginate(page=kwargs.get("page", 1), per_page=cls.__paginates_per_page__)
 
         return query.all()
 

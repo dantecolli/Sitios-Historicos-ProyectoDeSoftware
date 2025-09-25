@@ -36,13 +36,8 @@ def seed():
     
     ## Usuarios
     from src.core.models.User import User
-    users = [
-        {"email": "alice@example.com", "nombre": "Alice", "apellido": "Smith", "password": "1234", "rol": "user"},
-        {"email": "bob@example.com", "nombre": "Bob", "apellido": "Jones", "password": "1234", "rol": "user"},
-        {"email": "carol@example.com", "nombre": "Carol", "apellido": "Danvers", "password": "1234", "rol": "user"},
-        {"email": "ejemplo@example.com", "nombre": "EJEMPLARDO", "apellido": "God", "password": "1234", "rol": "god"},
-    ]
-
+    users = [{"email": f"user{i}@example.com", "nombre": f"User {i}", "apellido": f"Apellido {i}", "password": "1234", "rol": "user"} for i in range(1, 75)]
+    
     for user in users:
         if User.buscar_por(email=user["email"]).__len__() == 0:
             User.crear(**user)
