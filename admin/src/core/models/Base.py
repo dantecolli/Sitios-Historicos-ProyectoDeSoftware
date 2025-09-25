@@ -61,6 +61,21 @@ class BaseModel(db.Model):
         return query.first()
 
     @classmethod
+    def existe(cls, **kwargs) -> bool:
+        """Verifica si existe un objeto que coincida con los filtros dados.
+        Ignora los borrados lógicos si el modelo tiene el campo 'deleted'.
+
+        Params:
+            kwargs: atributos a filtrar
+        Returns:
+            bool: True si existe, False si no
+        """
+        query = db.session.query(cls).filter_by(**kwargs)
+        if hasattr(cls, 'deleted'):
+            query = query.filter_by(deleted=False)
+        return db.session.query(query.exists()).scalar()
+
+    @classmethod
     def listar_todos(cls, **kwargs) -> list:
         """Obtiene todas las filas del modelo. Ignora los borrados lógicos si el modelo tiene el campo 'deleted'
 

@@ -10,9 +10,9 @@ def initialize_db(app, env):
     db.init_app(app)
     with app.app_context():
         if env == "development":        
-            ## reset_db()
-            ## load_data()
-            ## seed()
+            reset_db()
+            load_data()
+            seed()
             pass
 
         elif env == "production":
@@ -39,13 +39,14 @@ def seed():
     users = [{"email": f"user{i}@example.com", "nombre": f"User {i}", "apellido": f"Apellido {i}", "password": "1234", "rol": "user"} for i in range(1, 75)]
     
     for user in users:
-        if User.buscar_por(email=user["email"]).__len__() == 0:
+        if not User.existe(email=user["email"]):
             User.crear(**user)
         else:
             print(f"{user['nombre']} ya existe")
     
     from src.core.models.SitioHistorico import HistoricSite, Tag
     ## Sitios Históricos
+    genRandom = False
     sitios = [
         {
             "nombre": "Obelisco de Buenos Aires",
@@ -59,7 +60,7 @@ def seed():
             "anio_inauguracion": 1936,
             "categoria": "Arquitectura",
             "visible": True,
-            "tags": ["monumento","arquitectura"]
+            "tags": []
         },
         {
             "nombre": "Ruinas de San Ignacio Miní",
@@ -73,7 +74,7 @@ def seed():
             "anio_inauguracion": 1696,
             "categoria": "Sitio arqueológico",
             "visible": True,
-            "tags": ["jesuitas","unesco"]
+            "tags": []
         },
         {
             "nombre": "Teatro Colón",
@@ -87,13 +88,30 @@ def seed():
             "anio_inauguracion": 1908,
             "categoria": "Infraestructura cultural",
             "visible": True,
-            "tags": ["teatro","cultura"]
+            "tags": []
         },
     ]
+    
+    if genRandom:
+        for i in range (4, 51):
+            new_sitio = {
+                    "nombre": f"Sitio Histórico {i}",
+                    "descripcion_breve": f"Descripción breve del sitio histórico {i}.",
+                    "descripcion_completa": f"Descripción completa del sitio histórico {i}, con detalles y contexto histórico.",
+                    "ciudad": f"Ciudad {i}",
+                    "provincia": f"Provincia {i}",
+                    "latitud": -30.0000 + i * 0.1,
+                    "longitud": -60.0000 + i * 0.1,
+                    "estado_conservacion": "Bueno" if i % 2 == 0 else "Regular",
+                    "anio_inauguracion": 1800 + i,
+                    "categoria": "Arquitectura" if i % 3 == 0 else "Sitio arqueológico" if i % 3 == 1 else "Infraestructura cultural",
+                    "visible": True,
+                    "tags": []
+                }
+            sitios.append(new_sitio)
 
     for s in sitios:
-        existe = HistoricSite.buscar_por(nombre=s["nombre"])
-        if existe:
+        if HistoricSite.existe(nombre=s["nombre"]):
             print(f"{s['nombre']} ya existe")
             continue
         site = HistoricSite.crear(
@@ -112,8 +130,7 @@ def seed():
         # Asociar etiquetas
         etiquetas = []
         for tag_name in s["tags"]:
-            tag = Tag.buscar_por(nombre=tag_name)
-            if not tag:
+            if not Tag.existe(nombre=tag_name):
                 tag = Tag.crear(nombre=tag_name)
             etiquetas.append(tag)
         site.etiquetas = etiquetas
@@ -125,6 +142,5 @@ def load_data():
     from src.core.models.Base import BaseModel
     from src.core.models.User import User
     
-    admin = User.buscar_por(rol="admin")
-    if admin.__len__() == 0:
+    if not User.existe(rol="admin"):
         User.crear(nombre="Admin", apellido="Admin", password="12345", email="admin@ejemplo.com", rol="admin")
