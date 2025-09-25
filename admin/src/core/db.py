@@ -10,9 +10,9 @@ def initialize_db(app, env):
     db.init_app(app)
     with app.app_context():
         if env == "development":        
-            reset_db()
-            load_data()
-            seed()
+            ## reset_db()
+            ## load_data()
+            ## seed()
             pass
 
         elif env == "production":

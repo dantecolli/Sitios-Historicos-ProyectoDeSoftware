@@ -29,7 +29,45 @@ class HistoricSite(BaseModel):
     # M:N con etiquetas
     etiquetas = db.relationship("Tag", secondary=site_tags, back_populates="sitios")
 
+    @classmethod
+    def buscar_paginado(cls, args, page=1, per_page=25):
+        """
+        Aplica filtros y devuelve un objeto Pagination (ordenado por creado DESC).
+        Siempre excluye registros borrados lógicamente.
+        """
+        q = cls.query.filter(cls.deleted.is_(False))
+
+        nombre    = args.get("nombre")
+        ciudad    = args.get("ciudad")
+        provincia = args.get("provincia")
+        categoria = args.get("categoria")
+        estado    = args.get("estado")
+        visible   = args.get("visible")
+
+        if nombre:
+            q = q.filter(cls.nombre.ilike(f"%{nombre.strip()}%"))
+        if ciudad:
+            q = q.filter_by(ciudad=ciudad.strip())
+        if provincia:
+            q = q.filter_by(provincia=provincia.strip())
+        if categoria:
+            q = q.filter_by(categoria=categoria.strip())
+        if estado:
+            q = q.filter_by(estado_conservacion=estado.strip())
+        if visible in ("0", "1"):
+            q = q.filter_by(visible=(visible == "1"))
+
+        # Ordena y pagina (consulta ejecutada aquí)
+        return q.order_by(cls.creado.desc()).paginate(
+            page=page,
+            per_page=per_page,
+            error_out=False
+        )
+    
+    
+
 class Tag(BaseModel):
     __tablename__ = "tags"
     nombre = db.Column(db.String(60), unique=True, nullable=False, index=True)
     sitios = db.relationship("HistoricSite", secondary=site_tags, back_populates="etiquetas")
+
