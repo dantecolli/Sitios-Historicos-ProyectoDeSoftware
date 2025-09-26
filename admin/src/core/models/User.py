@@ -44,10 +44,9 @@ class User(BaseModel):
             str: hash de la contraseña
         """
         salt = bcrypt.gensalt(rounds=10)
-        return bcrypt.hashpw(password.encode(), salt)
+        return bcrypt.hashpw(password.encode(), salt).decode('utf-8')    
 
-    @classmethod
-    def check_password(cls, password: str) -> bool:
+    def check_password(self, password: str) -> bool:
         """Verifica si la contraseña dada coincide con el hash almacenado
 
         Params:
@@ -56,7 +55,7 @@ class User(BaseModel):
         Returns:
             bool: True si la contraseña coincide, False en caso contrario
         """
-        return bcrypt.checkpw(password.encode(), password)
+        return bcrypt.checkpw(password.encode(), self.password.encode())
     
     def __repr__(self):
         return f"<User {self.email, self.nombre, self.apellido, self.rol, self.activo}>"

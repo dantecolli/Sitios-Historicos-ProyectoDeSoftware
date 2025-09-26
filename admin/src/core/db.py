@@ -149,4 +149,4 @@ def load_data():
     from src.core.models.User import User
     
     if not User.existe(rol="superadmin"):
-        User.crear(nombre="Admin", apellido="Admin", password="12345", email="admin@ejemplo.com", rol="superadmin")
+        admin = User.crear(nombre="Admin", apellido="Admin", password="12345", email="admin@ejemplo.com", rol="superadmin")
