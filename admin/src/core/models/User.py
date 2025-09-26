@@ -26,9 +26,9 @@ class User(BaseModel):
             kwargs['activo'] = True
         return super().crear(**kwargs)
 
-    def update(cls, **kwargs) -> None:
+    def update(self, **kwargs) -> None:
         if 'password' in kwargs and kwargs['password']:
-            kwargs['password'] = cls().hash_password(kwargs['password'])
+            kwargs['password'] = self.hash_password(kwargs['password'])
         if 'rol' in kwargs and kwargs['rol'] == 'admin':
             kwargs['activo'] = True
         super().update(**kwargs)
