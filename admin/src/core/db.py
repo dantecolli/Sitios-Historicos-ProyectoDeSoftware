@@ -37,7 +37,7 @@ def seed(app):
     
     ## Usuarios
     from src.core.models.User import User
-    users = [{"email": f"user{i}@example.com", "nombre": f"User {i}", "apellido": f"Apellido {i}", "password": "1234", "rol": "usuario"} for i in range(1, 75)]
+    users = [{"email": f"user{i}@example.com", "nombre": f"User {i}", "apellido": f"Apellido {i}", "password": "1234", "rol": "usuario", "activo": True if i % 2 == 0 else False} for i in range(1, 75)]
     
     ## Multi-threading para acelerar la creación de usuarios. Es particularmente lento por el hasheo de contraseñas
     def create_user(user_data):

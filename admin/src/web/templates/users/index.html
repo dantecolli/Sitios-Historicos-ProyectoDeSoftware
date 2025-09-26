@@ -21,6 +21,7 @@
         <th>Apellido</th>
         <th>Email</th>
         <th>Rol</th>
+        <th>Activo</th>
         <th>Acciones</th>
     </tr>
   </thead>
@@ -32,8 +33,19 @@
         <td>{{ user.apellido }}</td>
         <td>{{ user.email }}</td>
         <td>{{ user.rol }}</td>
+        <td>
+          <form action="{{ url_for('users.toggle_activo', user_id=user.id) }}" method="POST">
+              <label class="switch">
+                  <input type="checkbox"
+                        {% if user.activo %}checked{% endif %}
+                        onchange="this.form.submit()">
+                  <span class="slider round"></span>
+              </label>
+          </form>
+        </td>
         <td class="d-flex gap-2">
-          <a class="btn btn-sm btn-outline-primary" href="{{ url_for('users.index') }}">Editar</a>
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('users.index') }}">Editar</a>
+          <form method="post" action="{{ url_for('users.toggle_activo', user_id=user.id) }}" onsubmit="return confirm('¿Eliminar usuario?');">
             <button class="btn btn-sm btn-outline-danger" type="submit">Eliminar</button>
           </form>
         </td>

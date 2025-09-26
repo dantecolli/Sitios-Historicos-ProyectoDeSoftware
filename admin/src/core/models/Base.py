@@ -82,10 +82,20 @@ class BaseModel(db.Model):
         Returns:
             list: lista de objetos
         """
-        query = db.session.query(cls)
+        blacklist = getattr(cls, "__filter_blacklist__", [])
+
+        # Extraigo order_by y order si están
+        order_by = kwargs.pop("order_by", "id")
+        order = kwargs.pop("order", "asc")
+        paginate = kwargs.pop("paginate", False)
+
+        safe_kwargs = {k: v for k, v in kwargs.items() if k not in blacklist}
+
+        query = db.session.query(cls).filter_by(**safe_kwargs)
+        query = query.order_by(getattr(getattr(cls, order_by), order)())
         if hasattr(cls, 'deleted'):
             query = query.filter_by(deleted=False)
-        if cls.__paginates__ and kwargs.get("paginate", False):
+        if cls.__paginates__ and paginate:
             ## Paginación con atributos de clase __paginates__ (bool), __paginates_per_page__ (int)
             ## parametro page incluido en kwargs, default 1
             page = kwargs.get("page", 1)
@@ -103,17 +113,19 @@ class BaseModel(db.Model):
         # Extraigo order_by y order si están
         order_by = kwargs.pop("order_by", None)
         order = kwargs.pop("order", "asc")
+        paginate = kwargs.pop("paginate", False)
 
         safe_kwargs = {k: v for k, v in kwargs.items() if k not in blacklist}
 
         query = db.session.query(cls).filter_by(**safe_kwargs)
+        query = query.order_by(getattr(getattr(cls, order_by), order)())
 
         if order_by:
             query = query.order_by(getattr(getattr(cls, order_by), order)())
 
         if hasattr(cls, "deleted"):
             query = query.filter_by(deleted=False)
-        if cls.__paginates__ and kwargs.get("paginate", False):
+        if cls.__paginates__ and paginate:
             ## Paginación con atributos de clase __paginates__ (bool), __paginates_per_page__ (int)
             ## parametro page incluido en kwargs, default 1
             page = kwargs.get("page", 1)

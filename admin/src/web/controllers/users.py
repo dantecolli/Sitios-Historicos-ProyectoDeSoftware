@@ -37,3 +37,11 @@ def edit(user_id):
         return render_template("users/index.html", users=User.listar_todos(paginate=True))
 
     return render_template("users/form.html", mode="edit", user=user)
+
+@bp.post("/<int:user_id>/toggle_activo")
+def toggle_activo(user_id):
+    user = User.get(user_id)
+    if not user:
+        return {"error": "Usuario no encontrado"}, 404
+    user.update(activo=not user.activo)
+    return render_template("users/index.html", users=User.listar_todos(paginate=True))

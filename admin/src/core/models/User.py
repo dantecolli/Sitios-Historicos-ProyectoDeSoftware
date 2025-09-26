@@ -13,7 +13,10 @@ class User(BaseModel):
     password = db.Column(db.String, nullable=False)
     rol = db.Column(db.String, nullable=False)
     
+    ## Para baneo, reversible
     activo = db.Column(db.Boolean, default=True)
+    ## Para borrado logico, irreversible; no se evalúa email de usuarios borrados
+    deleted = db.Column(db.Boolean, default=False)
     
     @classmethod
     def crear(cls, **kwargs) -> object:
