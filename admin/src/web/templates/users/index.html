@@ -3,28 +3,46 @@
 {% block title %}Usuarios{% endblock %}
 
 {% block content %}
-<h1>Lista de Usuarios</h1>
-<table>
-    <thead>
-        <tr>
-            <th>ID</th>
-            <th>Nombre</th>
-            <th>Apellido</th>
-            <th>Email</th>
-            <th>Rol</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for user in users %}
-        <tr>
-            <td>{{ user.id }}</td>
-            <td>{{ user.nombre }}</td>
-            <td>{{ user.apellido }}</td>
-            <td>{{ user.email }}</td>
-            <td>{{ user.rol }}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
+
+<!-- Botones -->
+<div class="col-12 d-flex gap-2 mt-3">
+    <!--<button class="btn btn-primary" type="submit">Buscar</button>-->
+    <a class="btn btn-success ms-auto" href="{{ url_for('users.create') }}">Nuevo usuario</a>
+</div>
+
+<!-- Listado -->
+<h1 class="mb-3">Listado de Usuarios</h1>
+<div class="table-responsive">
+<table class="table table-striped align-middle">
+  <thead>
+    <tr>
+        <th>ID</th>
+        <th>Nombre</th>
+        <th>Apellido</th>
+        <th>Email</th>
+        <th>Rol</th>
+        <th>Acciones</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for user in users %}
+      <tr>
+        <td>{{ user.id }}</td>
+        <td>{{ user.nombre }}</td>
+        <td>{{ user.apellido }}</td>
+        <td>{{ user.email }}</td>
+        <td>{{ user.rol }}</td>
+        <td class="d-flex gap-2">
+          <a class="btn btn-sm btn-outline-primary" href="{{ url_for('users.index') }}">Editar</a>
+            <button class="btn btn-sm btn-outline-danger" type="submit">Eliminar</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="10" class="text-center text-muted">Sin resultados</td></tr>
+    {% endfor %}
+  </tbody>
 </table>
+</div>
 <a href="{{ url_for('home') }}">Volver al Inicio</a>
 {% endblock %}

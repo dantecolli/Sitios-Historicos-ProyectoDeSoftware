@@ -85,10 +85,11 @@ class BaseModel(db.Model):
         query = db.session.query(cls)
         if hasattr(cls, 'deleted'):
             query = query.filter_by(deleted=False)
-        if cls.__paginates__ and kwargs.get("paginate?", False):
+        if cls.__paginates__ and kwargs.get("paginate", False):
             ## Paginación con atributos de clase __paginates__ (bool), __paginates_per_page__ (int)
             ## parametro page incluido en kwargs, default 1
-            return query.paginate(page=kwargs.get("page"), per_page=cls.__paginates_per_page__)
+            page = kwargs.get("page", 1)
+            return query.paginate(page=page, per_page=cls.__paginates_per_page__)
         return query.all()
 
     @classmethod
@@ -112,10 +113,11 @@ class BaseModel(db.Model):
 
         if hasattr(cls, "deleted"):
             query = query.filter_by(deleted=False)
-        if cls.__paginates__ and kwargs.get("paginate?", False):
+        if cls.__paginates__ and kwargs.get("paginate", False):
             ## Paginación con atributos de clase __paginates__ (bool), __paginates_per_page__ (int)
             ## parametro page incluido en kwargs, default 1
-            return query.paginate(page=kwargs.get("page"), per_page=cls.__paginates_per_page__)
+            page = kwargs.get("page", 1)
+            return query.paginate(page=page, per_page=cls.__paginates_per_page__)
 
         return query.all()
 

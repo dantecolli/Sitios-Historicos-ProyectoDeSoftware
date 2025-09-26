@@ -36,7 +36,7 @@ def seed():
     
     ## Usuarios
     from src.core.models.User import User
-    users = [{"email": f"user{i}@example.com", "nombre": f"User {i}", "apellido": f"Apellido {i}", "password": "1234", "rol": "user"} for i in range(1, 75)]
+    users = [{"email": f"user{i}@example.com", "nombre": f"User {i}", "apellido": f"Apellido {i}", "password": "1234", "rol": "usuario"} for i in range(1, 75)]
     
     for user in users:
         if not User.existe(email=user["email"]):
@@ -142,5 +142,5 @@ def load_data():
     from src.core.models.Base import BaseModel
     from src.core.models.User import User
     
-    if not User.existe(rol="admin"):
-        User.crear(nombre="Admin", apellido="Admin", password="12345", email="admin@ejemplo.com", rol="admin")
+    if not User.existe(rol="superadmin"):
+        User.crear(nombre="Admin", apellido="Admin", password="12345", email="admin@ejemplo.com", rol="superadmin")
