@@ -34,6 +34,7 @@
         <td>{{ user.email }}</td>
         <td>{{ user.rol }}</td>
         <td>
+          {% if user.rol != "superadmin" %}
           <form action="{{ url_for('users.toggle_activo', user_id=user.id) }}" method="POST">
               <label class="switch">
                   <input type="checkbox"
@@ -42,11 +43,14 @@
                   <span class="slider round"></span>
               </label>
           </form>
+          {% endif %}
         </td>
         <td class="d-flex gap-2">
-            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('users.index') }}">Editar</a>
-          <form method="post" action="{{ url_for('users.toggle_activo', user_id=user.id) }}" onsubmit="return confirm('¿Eliminar usuario?');">
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('users.edit', user_id=user.id) }}">Editar</a>
+            {% if user.rol != "superadmin" %}
+            <form method="post" action="{{ url_for('users.delete', user_id=user.id) }}" onsubmit="return confirm('¿Eliminar usuario?');">
             <button class="btn btn-sm btn-outline-danger" type="submit">Eliminar</button>
+            {% endif %}
           </form>
         </td>
       </tr>

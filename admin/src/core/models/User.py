@@ -7,7 +7,7 @@ class User(BaseModel):
     __filter_blacklist__ = ["password"]
     __paginates__ = True
     
-    email = db.Column(db.String, nullable=False, unique=True, index=True)
+    email = db.Column(db.String, nullable=False, index=True)
     nombre = db.Column(db.String, nullable=False)
     apellido = db.Column(db.String, nullable=False)
     password = db.Column(db.String, nullable=False)
