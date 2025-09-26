@@ -21,7 +21,7 @@ def create():
             return render_template("users/form.html", mode="create", error=error, user=data)
         User.crear(**data)
         flash("Usuario creado", "success")
-        return render_template("users/index.html", users=User.listar_todos(paginate=True))
+        return render_template("users/index.html", list=User.listar_todos(paginate=True))
 
     return render_template("users/form.html", mode="create")
 
@@ -32,7 +32,7 @@ def edit(user_id):
         data = request.form
         user.update(**data)
         flash("Usuario editado", "success")
-        return render_template("users/index.html", users=User.listar_todos(paginate=True))
+        return render_template("users/index.html", list=User.listar_todos(paginate=True))
 
     user.password = ""
     return render_template("users/form.html", mode="edit", user=user)
@@ -43,7 +43,7 @@ def toggle_activo(user_id):
     if not user:
         return {"error": "Usuario no encontrado"}, 404
     user.update(activo=not user.activo)
-    return render_template("users/index.html", users=User.listar_todos(paginate=True))
+    return render_template("users/index.html", list=User.listar_todos(paginate=True))
 
 @bp.post("/<int:user_id>/delete")
 def delete(user_id):
@@ -52,4 +52,4 @@ def delete(user_id):
         return {"error": "Usuario no encontrado"}, 404
     user.borrado_logico()
     flash("Usuario eliminado", "warning")
-    return render_template("users/index.html", users=User.listar_todos(paginate=True))
+    return render_template("users/index.html", list=User.listar_todos(paginate=True))
