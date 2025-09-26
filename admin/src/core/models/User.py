@@ -26,8 +26,6 @@ class User(BaseModel):
             object: objeto creado
         """
         if 'password' in kwargs:
-            ## kwargs['password'] = generate_password_hash(kwargs['password'])
-            ## Mas rapido, en teoria
             kwargs['password'] = cls().hash_password(kwargs['password'])
         instance = cls(**kwargs)
         db.session.add(instance)
