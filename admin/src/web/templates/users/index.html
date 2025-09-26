@@ -34,7 +34,7 @@
         <td>{{ user.email }}</td>
         <td>{{ user.rol }}</td>
         <td>
-          {% if user.rol != "superadmin" %}
+          {% if user.rol != "superadmin" and user.rol != "admin" %}
           <form action="{{ url_for('users.toggle_activo', user_id=user.id) }}" method="POST">
               <label class="switch">
                   <input type="checkbox"

@@ -37,6 +37,7 @@ class BaseModel(db.Model):
         for key, value in kwargs.items():
             setattr(self, key, value)
         db.session.commit()
+        return self
     
     def borrado_logico(self) -> None:
         """Marca el objeto como borrado sin eliminarlo de la base de datos"""

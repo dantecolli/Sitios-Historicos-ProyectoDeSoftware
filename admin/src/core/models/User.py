@@ -20,20 +20,18 @@ class User(BaseModel):
     
     @classmethod
     def crear(cls, **kwargs) -> object:
-        """Crea un nuevo objeto y guardarlo en la base de datos
-
-        Params:
-            kwargs: atributos del objeto a crear
-
-        Returns:
-            object: objeto creado
-        """
         if 'password' in kwargs:
             kwargs['password'] = cls().hash_password(kwargs['password'])
-        instance = cls(**kwargs)
-        db.session.add(instance)
-        db.session.commit()
-        return instance
+        if 'rol' in kwargs and kwargs['rol'] == 'admin':
+            kwargs['activo'] = True
+        return super().crear(**kwargs)
+
+    def update(cls, **kwargs) -> None:
+        if 'password' in kwargs and kwargs['password']:
+            kwargs['password'] = cls().hash_password(kwargs['password'])
+        if 'rol' in kwargs and kwargs['rol'] == 'admin':
+            kwargs['activo'] = True
+        super().update(**kwargs)
 
     ## Encriptado y desencriptado de contraseñas. Por ahi haya que ponerlo en un modulo aparte para el tema de sesiones
     def hash_password(self, password: str) -> str:
