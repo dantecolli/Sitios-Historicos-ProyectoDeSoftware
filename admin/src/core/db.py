@@ -1,4 +1,5 @@
 from flask_sqlalchemy import SQLAlchemy
+from concurrent.futures import ThreadPoolExecutor
 
 db = SQLAlchemy()
 
@@ -12,7 +13,7 @@ def initialize_db(app, env):
         if env == "development":        
             reset_db()
             load_data()
-            seed()
+            seed(app)
             pass
 
         elif env == "production":
@@ -31,18 +32,23 @@ def reset_db():
     db.create_all()
 
 ## Datos de ejemplo para poblar la base
-def seed():
+def seed(app):
     from src.core.models.Base import BaseModel
     
     ## Usuarios
     from src.core.models.User import User
     users = [{"email": f"user{i}@example.com", "nombre": f"User {i}", "apellido": f"Apellido {i}", "password": "1234", "rol": "usuario"} for i in range(1, 75)]
     
-    for user in users:
-        if not User.existe(email=user["email"]):
-            User.crear(**user)
-        else:
-            print(f"{user['nombre']} ya existe")
+    ## Multi-threading para acelerar la creación de usuarios. Es particularmente lento por el hasheo de contraseñas
+    def create_user(user_data):
+        with app.app_context():
+            if not User.existe(email=user_data["email"]):
+                User.crear(**user_data)
+            else:
+                print(f"{user_data['nombre']} ya existe")
+    
+    with ThreadPoolExecutor(max_workers=10) as executor:
+        list(executor.map(create_user, users))
     
     from src.core.models.SitioHistorico import HistoricSite, Tag
     ## Sitios Históricos
