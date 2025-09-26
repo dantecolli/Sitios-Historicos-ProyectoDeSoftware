@@ -25,7 +25,6 @@ class User(BaseModel):
         Returns:
             object: objeto creado
         """
-        print("Creating user:", kwargs['email'])
         if 'password' in kwargs:
             ## kwargs['password'] = generate_password_hash(kwargs['password'])
             ## Mas rapido, en teoria
