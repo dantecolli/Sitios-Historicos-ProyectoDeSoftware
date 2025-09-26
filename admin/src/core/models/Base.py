@@ -89,6 +89,7 @@ class BaseModel(db.Model):
         order_by = kwargs.pop("order_by", "id")
         order = kwargs.pop("order", "asc")
         paginate = kwargs.pop("paginate", False)
+        page = kwargs.pop("page", 1)
 
         safe_kwargs = {k: v for k, v in kwargs.items() if k not in blacklist}
 
@@ -99,7 +100,6 @@ class BaseModel(db.Model):
         if cls.__paginates__ and paginate:
             ## Paginación con atributos de clase __paginates__ (bool), __paginates_per_page__ (int)
             ## parametro page incluido en kwargs, default 1
-            page = kwargs.get("page", 1)
             return query.paginate(page=page, per_page=cls.__paginates_per_page__)
         return query.all()
 
@@ -115,6 +115,7 @@ class BaseModel(db.Model):
         order_by = kwargs.pop("order_by", None)
         order = kwargs.pop("order", "asc")
         paginate = kwargs.pop("paginate", False)
+        page = kwargs.get("page", 1)
 
         safe_kwargs = {k: v for k, v in kwargs.items() if k not in blacklist}
 
@@ -129,7 +130,6 @@ class BaseModel(db.Model):
         if cls.__paginates__ and paginate:
             ## Paginación con atributos de clase __paginates__ (bool), __paginates_per_page__ (int)
             ## parametro page incluido en kwargs, default 1
-            page = kwargs.get("page", 1)
             return query.paginate(page=page, per_page=cls.__paginates_per_page__)
 
         return query.all()

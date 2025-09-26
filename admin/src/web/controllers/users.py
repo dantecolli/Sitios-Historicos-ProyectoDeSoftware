@@ -6,7 +6,11 @@ bp = Blueprint("users", __name__, url_prefix="/usuarios")
 
 @bp.get("/")
 def index():
-    return render_template("users/index.html", users=User.listar_todos(paginate=True))
+    if request.args.get("page"):
+        page = int(request.args.get("page"))
+    else :
+        page = 1
+    return render_template("users/index.html", list = User.listar_todos(paginate=True, page=page))
 
 @bp.route("/new", methods=["GET", "POST"])
 def create():

@@ -26,7 +26,7 @@
     </tr>
   </thead>
   <tbody>
-    {% for user in users %}
+    {% for user in list.items %}
       <tr>
         <td>{{ user.id }}</td>
         <td>{{ user.nombre }}</td>
@@ -60,5 +60,38 @@
   </tbody>
 </table>
 </div>
-<a href="{{ url_for('home') }}">Volver al Inicio</a>
+<!-- Paginación -->
+<nav aria-label="Paginación">
+  <ul class="pagination">
+    {% if list.has_prev %}
+      <li class="page-item">
+        <a class="page-link" href="{{ url_for('users.index', paginate=True, page=list.prev_num) }}">&laquo; Anterior</a>
+      </li>
+    {% else %}
+      <li class="page-item disabled"><span class="page-link">&laquo; Anterior</span></li>
+    {% endif %}
+
+    {% for p in list.iter_pages(left_edge=1, left_current=2, right_current=2, right_edge=1) %}
+      {% if p %}
+        {% if p == list.page %}
+          <li class="page-item active"><span class="page-link">{{ p }}</span></li>
+        {% else %}
+          <li class="page-item">
+            <a class="page-link" href="{{ url_for('users.index', paginate=True, page=p) }}">{{ p }}</a>
+          </li>
+        {% endif %}
+      {% else %}
+        <li class="page-item disabled"><span class="page-link">…</span></li>
+      {% endif %}
+    {% endfor %}
+
+    {% if list.has_next %}
+      <li class="page-item">
+        <a class="page-link" href="{{ url_for('users.index', paginate=True, page=list.next_num) }}">Siguiente &raquo;</a>
+      </li>
+    {% else %}
+      <li class="page-item disabled"><span class="page-link">Siguiente &raquo;</span></li>
+    {% endif %}
+  </ul>
+</nav>
 {% endblock %}
