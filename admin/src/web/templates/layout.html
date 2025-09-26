@@ -54,6 +54,9 @@
           </button>
           <div class="account-menu" id="accountMenu" hidden>
           <a href="{{ url_for('home')}}">Ver perfil</a>
+          <form method="get" action="{{ url_for('logout') }}"> <!-- Cambiar por Post y logout-->
+            <button type="submit" class="linklike">Cerrar sesión</button>
+          </form>
         </div>
         </div>
       </div>

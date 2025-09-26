@@ -3,8 +3,9 @@ from flask_session import Session
 from werkzeug.security import generate_password_hash, check_password_hash
 import psycopg2
 from functools import wraps
+import os, psycopg2
 
-app = Flask(__name__)
+app = Flask(__name__, template_folder="src/web/templates")
 
 # 🔑 Clave secreta (necesaria para firmar cookies)
 app.secret_key = "clave_super_segura"
@@ -17,13 +18,12 @@ app.config["SESSION_COOKIE_SECURE"] = False  # ⚠️ ponelo en True en producci
 app.config["PERMANENT_SESSION_LIFETIME"] = 1800  # 30 minutos
 Session(app)
 
-# 🔗 Conexión a BD (ejemplo con Postgres)
 def get_db():
     return psycopg2.connect(
-        host="localhost",
-        database="proyecto",
-        user="postgres",
-        password="felipe"
+        host=os.environ["DB_HOST"],
+        database=os.environ["DB_NAME"],
+        user=os.environ["DB_USER"],
+        password=os.environ["DB_PASS"]
     )
 
 @app.route("/login", methods=["GET", "POST"])
@@ -66,8 +66,12 @@ def home():
         return redirect(url_for("login"))
     return render_template("home.html")
 
-@app.route("/logout", methods=["POST", "GET"])
+@app.route("/logout", methods=["GET", "POST"])
 def logout():
+    if "user_id" not in session:
+        # Si no hay sesión activa, lo mandamos al login
+        return redirect(url_for("login"))
+
     session.clear()
     return redirect(url_for("logout_success"))
 
