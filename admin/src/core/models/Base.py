@@ -115,7 +115,7 @@ class BaseModel(db.Model):
         order_by = kwargs.pop("order_by", None)
         order = kwargs.pop("order", "asc")
         paginate = kwargs.pop("paginate", False)
-        page = kwargs.get("page", 1)
+        page = kwargs.pop("page", 1)
 
         safe_kwargs = {k: v for k, v in kwargs.items() if k not in blacklist}
 
