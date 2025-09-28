@@ -22,6 +22,9 @@ class HistoricSite(BaseModel):
     anio_inauguracion = db.Column(db.Integer, nullable=True, index=True)
     categoria = db.Column(db.String(80), nullable=False, index=True)
     visible = db.Column(db.Boolean, default=False, index=True)
+    
+    ## Temporal hasta integrar el login, se usa para hardcodear ejemplos
+    user_id = 1
 
     # borrado lógico para que solo Admin pueda “eliminar”
     deleted = db.Column(db.Boolean, default=False, index=True)
@@ -34,41 +37,33 @@ class HistoricSite(BaseModel):
         from src.core.models.HistorialSitio import SiteHistory
         instance = super().crear(**kwargs)
         
-        ## Temporal hasta que se integre el login
-        user_id = 1
-        
-        SiteHistory.crear(sitio=instance, user_id=user_id, tipo="CREATE", fecha=instance.creado)
+        SiteHistory.crear(sitio=instance, user_id=instance.user_id, tipo="CREATE", fecha=instance.creado)
         return instance
     
     def update(self, **kwargs) -> object:
         from src.core.models.HistorialSitio import SiteHistory
+        
         changes = { key: value for key, value in kwargs.items() if getattr(self, key) != value }
         instance = super().update(**kwargs)
-        
-        ## Temporal hasta que se integre el login
-        user_id = 1
         
         keys = ["nombre", "descripcion_breve", "descripcion_completa", "ciudad", "provincia", "latitud", "longitud", "estado_conservacion", "anio_inauguracion", "categoria"]
         
         if "visible" in changes:
-            SiteHistory.crear(sitio=self, user_id=user_id, tipo="STATE_CHANGE", fecha=self.actualizado)
+            SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="STATE_CHANGE", fecha=self.actualizado)
         if  any(key in changes for key in keys):
-            SiteHistory.crear(sitio=self, user_id=user_id, tipo="UPDATE", fecha=self.actualizado)
+            SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="UPDATE", fecha=self.actualizado)
         
         ## No va a entrar porque no esta implementado
         if "etiquetas" in changes:
-            SiteHistory.crear(sitio=self, user_id=user_id, tipo="TAG_CHANGE", fecha=self.actualizado)
+            SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="TAG_CHANGE", fecha=self.actualizado)
         
         return instance
     
-    def borrado_logico(self) -> object:
+    def borrado_logico(self, **kwargs) -> object:
         from src.core.models.HistorialSitio import SiteHistory
         super().borrado_logico()
         
-        ## Temporal hasta que se integre el login
-        user_id = 1
-        
-        SiteHistory.crear(sitio=self, user_id=user_id, tipo="DELETE", fecha=self.actualizado)
+        SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="DELETE", fecha=self.actualizado)
 
     @classmethod
     def buscar_paginado(cls, args, page=1, per_page=25):
