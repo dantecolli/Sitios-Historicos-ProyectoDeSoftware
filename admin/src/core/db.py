@@ -26,6 +26,7 @@ def reset_db():
     from src.core.models.Base import BaseModel
     from src.core.models.User import User
     from src.core.models.SitioHistorico import HistoricSite
+    from src.core.models.HistorialSitio import SiteHistory
     
     db.drop_all()
     db.create_all()
@@ -50,6 +51,7 @@ def seed():
             print(f"{user['nombre']} ya existe")
     
     from src.core.models.SitioHistorico import HistoricSite, Tag
+    from src.core.models.HistorialSitio import SiteHistory
     ## Sitios Históricos
     sitios = [
         {

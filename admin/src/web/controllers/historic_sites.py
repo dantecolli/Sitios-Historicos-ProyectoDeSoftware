@@ -108,10 +108,7 @@ def edit(site_id):
     site = HistoricSite.get(site_id) or abort(404)
     if request.method == "POST":
         data = _validate_site_form(request.form)
-        for k, v in data.items():
-            setattr(site, k, v)
-        site.visible = request.form.get("visible") == "on"
-        db.session.commit()
+        site = site.update(**data, visible=request.form.get("visible") == "on")
         flash("Sitio actualizado", "success")
         return redirect(url_for("sitios.index"))
     return render_template("sites/form.html", mode="edit", site=site)

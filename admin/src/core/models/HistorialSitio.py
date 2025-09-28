@@ -1,0 +1,25 @@
+# src/core/models/HistoricSite.py
+from src.core.db import db
+from src.core.models.Base import BaseModel
+
+change_type = { "CREATE": "Creación",
+               "UPDATE": "Actualización", 
+               "DELETE": "Eliminado",
+               "STATE_CHANGE": "Cambio de Estado",
+               "TAG_CHANGE": "Cambio de Etiqueta" }
+
+class SiteHistory (BaseModel):
+    __tablename__ = "historial"
+    __paginates__ = True
+    
+    from src.core.models.SitioHistorico import HistoricSite
+    sitio_id = db.Column(db.Integer, db.ForeignKey("historic_sites.id"), nullable=False)
+    sitio = db.relationship("HistoricSite", backref="historial")
+    
+    
+    from src.core.models.User import User
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    user = db.relationship("User", backref="historial")
+    
+    tipo = db.Column(db.String(20), nullable=False)
+    fecha = db.Column(db.DateTime, nullable=False)
