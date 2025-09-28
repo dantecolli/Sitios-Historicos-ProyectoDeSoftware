@@ -5,6 +5,8 @@ class BaseModel(db.Model):
     """Clase abstracta que proporciona operaciones CRUD para los modelos"""
 
     __abstract__ = True
+    __paginates__ = False
+    __paginates_per_page__ = 25
 
     id = db.Column(db.Integer, primary_key=True, unique=True)
     creado = db.Column(db.DateTime, default=datetime.utcnow)
@@ -35,6 +37,7 @@ class BaseModel(db.Model):
         for key, value in kwargs.items():
             setattr(self, key, value)
         db.session.commit()
+        return self
     
     def borrado_logico(self) -> None:
         """Marca el objeto como borrado sin eliminarlo de la base de datos"""
@@ -59,29 +62,76 @@ class BaseModel(db.Model):
         return query.first()
 
     @classmethod
-    def listar_todos(cls) -> list:
+    def existe(cls, **kwargs) -> bool:
+        """Verifica si existe un objeto que coincida con los filtros dados.
+        Ignora los borrados lógicos si el modelo tiene el campo 'deleted'.
+
+        Params:
+            kwargs: atributos a filtrar
+        Returns:
+            bool: True si existe, False si no
+        """
+        query = db.session.query(cls).filter_by(**kwargs)
+        if hasattr(cls, 'deleted'):
+            query = query.filter_by(deleted=False)
+        return db.session.query(query.exists()).scalar()
+
+    @classmethod
+    def listar_todos(cls, **kwargs) -> list:
         """Obtiene todas las filas del modelo. Ignora los borrados lógicos si el modelo tiene el campo 'deleted'
 
         Returns:
             list: lista de objetos
         """
-        query = db.session.query(cls)
+        blacklist = getattr(cls, "__filter_blacklist__", [])
+
+        # Extraigo order_by y order si están
+        order_by = kwargs.pop("order_by", "id")
+        order = kwargs.pop("order", "asc")
+        paginate = kwargs.pop("paginate", False)
+        page = kwargs.pop("page", 1)
+
+        safe_kwargs = {k: v for k, v in kwargs.items() if k not in blacklist}
+
+        query = db.session.query(cls).filter_by(**safe_kwargs)
+        query = query.order_by(getattr(getattr(cls, order_by), order)())
         if hasattr(cls, 'deleted'):
             query = query.filter_by(deleted=False)
+        if cls.__paginates__ and paginate:
+            ## Paginación con atributos de clase __paginates__ (bool), __paginates_per_page__ (int)
+            ## parametro page incluido en kwargs, default 1
+            return query.paginate(page=page, per_page=cls.__paginates_per_page__)
         return query.all()
 
     @classmethod
     def buscar_por(cls, **kwargs) -> list:
-        """Busca objetos que coincidan con los filtros dados. Ignora los borrados lógicos si el modelo tiene el campo 'deleted'
-
-        Params:
-            kwargs: filtros para la búsqueda
-        Returns:
-            list: lista de objetos que coinciden con los filtros
         """
-        query = db.session.query(cls).filter_by(**kwargs)
-        if hasattr(cls, 'deleted'):
+        Busca objetos que coincidan con los filtros dados.
+        Ignora los borrados lógicos si el modelo tiene el campo 'deleted'.
+        """
+        blacklist = getattr(cls, "__filter_blacklist__", [])
+
+        # Extraigo order_by y order si están
+        order_by = kwargs.pop("order_by", None)
+        order = kwargs.pop("order", "asc")
+        paginate = kwargs.pop("paginate", False)
+        page = kwargs.pop("page", 1)
+
+        safe_kwargs = {k: v for k, v in kwargs.items() if k not in blacklist}
+
+        query = db.session.query(cls).filter_by(**safe_kwargs)
+        query = query.order_by(getattr(getattr(cls, order_by), order)())
+
+        if order_by:
+            query = query.order_by(getattr(getattr(cls, order_by), order)())
+
+        if hasattr(cls, "deleted"):
             query = query.filter_by(deleted=False)
+        if cls.__paginates__ and paginate:
+            ## Paginación con atributos de clase __paginates__ (bool), __paginates_per_page__ (int)
+            ## parametro page incluido en kwargs, default 1
+            return query.paginate(page=page, per_page=cls.__paginates_per_page__)
+
         return query.all()
 
     def __repr__(self):

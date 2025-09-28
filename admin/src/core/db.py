@@ -1,4 +1,5 @@
 from flask_sqlalchemy import SQLAlchemy
+from concurrent.futures import ThreadPoolExecutor
 
 db = SQLAlchemy()
 
@@ -12,7 +13,7 @@ def initialize_db(app, env):
         if env == "development":        
             reset_db()
             load_data()
-            seed()
+            seed(app)
             pass
 
         elif env == "production":
@@ -32,27 +33,28 @@ def reset_db():
     db.create_all()
 
 ## Datos de ejemplo para poblar la base
-def seed():
+def seed(app):
     from src.core.models.Base import BaseModel
     
     ## Usuarios
     from src.core.models.User import User
-    users = [
-        {"email": "alice@example.com", "nombre": "Alice", "apellido": "Smith", "password": "1234", "rol": "user"},
-        {"email": "bob@example.com", "nombre": "Bob", "apellido": "Jones", "password": "1234", "rol": "user"},
-        {"email": "carol@example.com", "nombre": "Carol", "apellido": "Danvers", "password": "1234", "rol": "user"},
-        {"email": "ejemplo@example.com", "nombre": "EJEMPLARDO", "apellido": "God", "password": "1234", "rol": "god"},
-    ]
-
-    for user in users:
-        if User.buscar_por(email=user["email"]).__len__() == 0:
-            User.crear(**user)
-        else:
-            print(f"{user['nombre']} ya existe")
+    users = [{"email": f"user{i}@example.com", "nombre": f"User {i}", "apellido": f"Apellido {i}", "password": "1234", "rol": "usuario" if i % 2 == 0 else "editor" if i % 3 == 0 else "admin"} for i in range(1, 75)]
+    
+    ## Multi-threading para acelerar la creación de usuarios. Es particularmente lento por el hasheo de contraseñas
+    def create_user(user_data):
+        with app.app_context():
+            if not User.existe(email=user_data["email"]):
+                User.crear(**user_data)
+            else:
+                print(f"{user_data['nombre']} ya existe")
+    
+    with ThreadPoolExecutor(max_workers=10) as executor:
+        list(executor.map(create_user, users))
     
     from src.core.models.SitioHistorico import HistoricSite, Tag
     from src.core.models.HistorialSitio import SiteHistory
     ## Sitios Históricos
+    genRandom = False
     sitios = [
         {
             "nombre": "Obelisco de Buenos Aires",
@@ -66,7 +68,7 @@ def seed():
             "anio_inauguracion": 1936,
             "categoria": "Arquitectura",
             "visible": True,
-            "tags": ["monumento","arquitectura"]
+            "tags": []
         },
         {
             "nombre": "Ruinas de San Ignacio Miní",
@@ -80,7 +82,7 @@ def seed():
             "anio_inauguracion": 1696,
             "categoria": "Sitio arqueológico",
             "visible": True,
-            "tags": ["jesuitas","unesco"]
+            "tags": []
         },
         {
             "nombre": "Teatro Colón",
@@ -94,13 +96,30 @@ def seed():
             "anio_inauguracion": 1908,
             "categoria": "Infraestructura cultural",
             "visible": True,
-            "tags": ["teatro","cultura"]
+            "tags": []
         },
     ]
+    
+    if genRandom:
+        for i in range (4, 51):
+            new_sitio = {
+                    "nombre": f"Sitio Histórico {i}",
+                    "descripcion_breve": f"Descripción breve del sitio histórico {i}.",
+                    "descripcion_completa": f"Descripción completa del sitio histórico {i}, con detalles y contexto histórico.",
+                    "ciudad": f"Ciudad {i}",
+                    "provincia": f"Provincia {i}",
+                    "latitud": -30.0000 + i * 0.1,
+                    "longitud": -60.0000 + i * 0.1,
+                    "estado_conservacion": "Bueno" if i % 2 == 0 else "Regular",
+                    "anio_inauguracion": 1800 + i,
+                    "categoria": "Arquitectura" if i % 3 == 0 else "Sitio arqueológico" if i % 3 == 1 else "Infraestructura cultural",
+                    "visible": True,
+                    "tags": []
+                }
+            sitios.append(new_sitio)
 
     for s in sitios:
-        existe = HistoricSite.buscar_por(nombre=s["nombre"])
-        if existe:
+        if HistoricSite.existe(nombre=s["nombre"]):
             print(f"{s['nombre']} ya existe")
             continue
         site = HistoricSite.crear(
@@ -119,8 +138,7 @@ def seed():
         # Asociar etiquetas
         etiquetas = []
         for tag_name in s["tags"]:
-            tag = Tag.buscar_por(nombre=tag_name)
-            if not tag:
+            if not Tag.existe(nombre=tag_name):
                 tag = Tag.crear(nombre=tag_name)
             etiquetas.append(tag)
         site.etiquetas = etiquetas
@@ -132,6 +150,5 @@ def load_data():
     from src.core.models.Base import BaseModel
     from src.core.models.User import User
     
-    admin = User.buscar_por(rol="admin")
-    if admin.__len__() == 0:
-        User.crear(nombre="Admin", apellido="Admin", password="12345", email="admin@ejemplo.com", rol="admin")
+    if not User.existe(rol="superadmin"):
+        admin = User.crear(nombre="Admin", apellido="Admin", password="12345", email="admin@ejemplo.com", rol="superadmin")
