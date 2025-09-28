@@ -29,7 +29,7 @@ def edit(site_id):
     site = HistoricSite.get(site_id) or abort(404)
     if request.method == "POST":
         data = _validate_site_form(request.form)
-        site = site.update(**data, visible=request.form.get("visible") == "on")
+        site = site.update(**data)
         flash("Sitio actualizado", "success")
         return redirect(url_for("sitios.index"))
     return render_template("sites/form.html", mode="edit", site=site)
