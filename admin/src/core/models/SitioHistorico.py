@@ -105,6 +105,10 @@ class HistoricSite(BaseModel):
             error_out=False
         )
     
+    def getHistorial(self):
+        from src.core.models.HistorialSitio import SiteHistory
+        hist = SiteHistory.buscar_por(sitio_id=self.id, order_by="fecha", order="desc")
+        return hist
     
 
 class Tag(BaseModel):

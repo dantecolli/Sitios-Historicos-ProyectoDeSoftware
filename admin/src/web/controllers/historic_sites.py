@@ -1,5 +1,6 @@
 # src/web/controllers/historic_sites.py
 from flask import Blueprint, request, render_template, redirect, url_for, flash, abort
+from src.core.models.HistorialSitio import SiteHistory
 from src.core.db import db
 from src.core.models.SitioHistorico import HistoricSite
 from src.web.utils.sites import _validate_site_form
@@ -40,4 +41,10 @@ def delete(site_id):
     site.borrado_logico()  
     flash("Sitio eliminado", "warning")
     return redirect(url_for("sitios.index"))
+
+@bp.route("/<int:site_id>/historial", methods=["GET"])
+def historial(site_id):
+    site = HistoricSite.get(site_id) or abort(404)
+    historial = site.getHistorial()
+    return render_template("sites/historial.html", historial=historial, sitio=site)
 

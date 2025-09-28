@@ -112,7 +112,7 @@ class BaseModel(db.Model):
         blacklist = getattr(cls, "__filter_blacklist__", [])
 
         # Extraigo order_by y order si están
-        order_by = kwargs.pop("order_by", None)
+        order_by = kwargs.pop("order_by", "id")
         order = kwargs.pop("order", "asc")
         paginate = kwargs.pop("paginate", False)
         page = kwargs.pop("page", 1)

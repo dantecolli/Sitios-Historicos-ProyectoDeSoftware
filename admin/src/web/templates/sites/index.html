@@ -93,6 +93,7 @@
         <td>{{ s.categoria }}</td>
         <td>{{ 'Sí' if s.visible else 'No' }}</td>
         <td class="d-flex gap-2">
+          <a class= "btn btn-sm btn-outline-primary" href="{{ url_for('sitios.historial', site_id=s.id) }}"> Ver Historial </a>
           <a class="btn btn-sm btn-outline-primary" href="{{ url_for('sitios.edit', site_id=s.id) }}">Editar</a>
           <form method="post" action="{{ url_for('sitios.delete', site_id=s.id) }}" onsubmit="return confirm('¿Eliminar sitio?');">
             <button class="btn btn-sm btn-outline-danger" type="submit">Eliminar</button>
