@@ -4,7 +4,7 @@ from src.core.db import db
 from src.core.models.SitioHistorico import HistoricSite
 from src.web.utils.sites import _validate_site_form
 
-bp = Blueprint("sitios", __name__, url_prefix="/sitios")
+bp = Blueprint("sites", __name__, url_prefix="/sitios")
 
 # ---------- Rutas ----------
 
@@ -21,7 +21,7 @@ def create():
         data = _validate_site_form(request.form)
         site = HistoricSite.crear(**data)
         flash("Sitio creado", "success")
-        return redirect(url_for("sitios.index"))
+        return redirect(url_for("sites.index"))
     return render_template("sites/form.html", mode="create")
 
 @bp.route("/<int:site_id>/edit", methods=["GET","POST"])
@@ -31,7 +31,7 @@ def edit(site_id):
         data = _validate_site_form(request.form)  
         site.update(**data)
         flash("Sitio actualizado", "success")
-        return redirect(url_for("sitios.index"))
+        return redirect(url_for("sites.index"))
     return render_template("sites/form.html", mode="edit", site=site)
 
 @bp.route("/<int:site_id>/delete", methods=["POST"])
@@ -39,5 +39,5 @@ def delete(site_id):
     site = HistoricSite.get(site_id) or abort(404)
     site.borrado_logico()  
     flash("Sitio eliminado", "warning")
-    return redirect(url_for("sitios.index"))
+    return redirect(url_for("sites.index"))
 
