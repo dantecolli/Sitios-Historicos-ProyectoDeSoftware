@@ -12,7 +12,7 @@ class Role(BaseModel):
         if es_super_admin:
             perms = Permission.listar_todos()
         else: 
-            role_perms = RolePermission.buscar_por(role_id = self.id)
+            role_perms = RolePermission.buscar_por(rol_id = self.id)
             perms = [role_perm.permission for role_perm in role_perms]
         return [perm.nombre for perm in perms]
 
