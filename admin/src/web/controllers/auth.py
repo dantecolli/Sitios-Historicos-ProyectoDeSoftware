@@ -70,8 +70,9 @@ def login():
                     if FeatureFlag.is_maintenance_active():
                         if not user.es_super_admin:
                             maintenance_msg = FeatureFlag.get_maintenance_message()
-                            flash(maintenance_msg or "Sistema en mantenimiento. Solo administradores pueden acceder.", "warning")
+                            error_message = "Acceso denegado: Sistema en mantenimiento. Solo super administradores pueden acceder."
                             return render_template("login.html", 
+                                                 error=error_message,
                                                  maintenance_mode=True, 
                                                  maintenance_message=maintenance_msg)
                     
