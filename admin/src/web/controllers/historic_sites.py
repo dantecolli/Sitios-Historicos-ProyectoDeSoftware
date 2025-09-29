@@ -44,7 +44,7 @@ def delete(site_id):
 
 @bp.route("/<int:site_id>/historial", methods=["GET"])
 def historial(site_id):
-    site = HistoricSite.get(site_id) or abort(404)
+    site = HistoricSite.get(id=site_id) or abort(404)
     historial = site.getHistorial()
     return render_template("sites/historial.html", historial=historial, sitio=site)
 
