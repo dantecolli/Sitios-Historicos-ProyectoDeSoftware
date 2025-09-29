@@ -26,23 +26,23 @@ class User(BaseModel):
     def crear(cls, **kwargs) -> object:
         if 'password' in kwargs:
             kwargs['password'] = cls().hash_password(kwargs['password'])
-        if 'rol' in kwargs and kwargs['rol'] == Role.get(name='admin'):
+        if 'rol' in kwargs and kwargs['rol'] == Role.get(nombre='admin'):
             kwargs['activo'] = True
         
         if isinstance(kwargs['rol'], str):
             rol_string = kwargs.pop('rol')
-            kwargs['rol'] = Role.get(name=rol_string).id
+            kwargs['rol'] = Role.get(nombre=rol_string).id
             
         return super().crear(**kwargs)
 
     def update(self, **kwargs) -> None:
         if 'rol' in kwargs and isinstance(kwargs['rol'], str):
             rol_string = kwargs.pop('rol')
-            kwargs['rol'] = Role.get(name=rol_string).id
+            kwargs['rol'] = Role.get(nombre=rol_string).id
         
         if 'password' in kwargs and kwargs['password']:
             kwargs['password'] = self.hash_password(kwargs['password'])
-        if 'rol' in kwargs and kwargs['rol'] == Role.get(name='admin'):
+        if 'rol' in kwargs and kwargs['rol'] == Role.get(nombre='admin'):
             kwargs['activo'] = True
         super().update(**kwargs)
 
@@ -71,4 +71,4 @@ class User(BaseModel):
         return bcrypt.checkpw(password.encode(), self.password.encode())
     
     def __repr__(self):
-        return f"<User {self.email, self.nombre, self.apellido, self.rol.name, self.activo}>"
+        return f"<User {self.email, self.nombre, self.apellido, self.rol.nombre, self.activo}>"

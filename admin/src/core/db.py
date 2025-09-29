@@ -29,6 +29,7 @@ def reset_db():
     from src.core.models.SitioHistorico import HistoricSite
     from src.core.models.HistorialSitio import SiteHistory
     from src.core.models.Role import Role, Permission, RolePermission
+    from src.core.models.FeatureFlags import FeatureFlag
     
     db.drop_all()
     db.create_all()
@@ -40,7 +41,7 @@ def seed(app):
     ## Usuarios
     from src.core.models.User import User
     from src.core.models.Role import Role
-    users = [{"email": f"user{i}@example.com", "nombre": f"User {i}", "apellido": f"Apellido {i}", "password": "1234", "rol": Role.get(name="usuario").id} for i in range(1, 75)]
+    users = [{"email": f"user{i}@example.com", "nombre": f"User {i}", "apellido": f"Apellido {i}", "password": "1234", "rol": Role.get(nombre="usuario").id} for i in range(1, 75)]
     
     ## Multi-threading para acelerar la creación de usuarios. Es particularmente lento por el hasheo de contraseñas
     def create_user(user_data):
@@ -152,23 +153,24 @@ def load_data():
     from src.core.models.Base import BaseModel
     from src.core.models.User import User
     from src.core.models.Role import Role, Permission, RolePermission
+    from src.core.models.FeatureFlags import FeatureFlag
 
     ## Roles
     roles = [{"name": "admin"}, {"name": "editor"}, {"name": "usuario"}]
     id_counter = 1
     for role in roles:
-        if not Role.existe(name=role["name"]):
-            Role.crear(name=role["name"], id=id_counter)
+        if not Role.existe(nombre=role["name"]):
+            Role.crear(nombre=role["name"], id=id_counter)
         else:
-            print(f"El rol {role["name"]} ya existe")
+            print(f"El rol {role['name']} ya existe")
         id_counter += 1
 
     ## Permisos
     permisos = ["user_index", "user_new", "user_update", "user_destroy", "user_show"]
     id_counter = 1
     for permiso in permisos:
-        if not Permission.existe(name=permiso):
-            Permission.crear(name=permiso, id=id_counter)
+        if not Permission.existe(nombre=permiso):
+            Permission.crear(nombre=permiso, id=id_counter)
         else:
             print(f"El permiso {permiso} ya existe")
         id_counter += 1
@@ -186,26 +188,35 @@ def load_data():
         if role_list:  # Si la lista no está vacía
             role = role_list[0]  # Obtener el primer (y único) elemento
             
-            for perm_name in perms:
-                is_last = (perm_name == perms[-1])
-                perm_list = Permission.buscar_por(name=perm_name)
+            for perm_nombre in perms:
+                is_last = (perm_nombre == perms[-1])
+                perm_list = Permission.buscar_por(nombre=perm_nombre)
                 if perm_list:  # Si la lista no está vacía
                     perm = perm_list[0]  # Obtener el primer elemento
-                    
-                    existing_rp = RolePermission.buscar_por(id= id_counter, role_id=role.id, permission_id=perm.id)
+
+                    existing_rp = RolePermission.buscar_por(id= id_counter, rol_id=role.id, permiso_id=perm.id)
                     if not existing_rp:  # Si la lista está vacía
-                        RolePermission.crear(id= id_counter, role_id=role.id, permission_id=perm.id)
+                        RolePermission.crear(id= id_counter, rol_id=role.id, permiso_id=perm.id)
                 else:
-                    print(f"El permiso {perm_name} no existe") 
+                    print(f"El permiso {perm_nombre} no existe")
                 if not is_last:
                     id_counter += 1
         else:
             print(f"El rol con id {role_id} no existe")
         id_counter += 1
 
+    ## Feature Flags
+    nombres_flags = ["reviews_enabled", "portal_maintenance_mode", "admin_maintenance_mode"]
+    id_counter = 1
+    for flag_name in nombres_flags:
+        if not FeatureFlag.existe(nombre=flag_name):
+            FeatureFlag.crear(id=id_counter, nombre=flag_name, esta_activa=False)
+        else:
+            print(f"La feature flag {flag_name} ya existe")
+        id_counter += 1
 
     ## Cuenta de super admin
 
     admin = User.buscar_por(es_super_admin=True)
     if not admin:
-        User.crear(nombre="Admin", apellido="Admin", password="12345", email="admin@ejemplo.com", rol=Role.get(name="admin").id, es_super_admin=True)
+        User.crear(nombre="Admin", apellido="Admin", password="12345", email="admin@ejemplo.com", rol=Role.get(nombre="admin").id, es_super_admin=True)
