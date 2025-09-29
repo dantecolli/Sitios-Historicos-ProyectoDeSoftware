@@ -27,6 +27,7 @@ def reset_db():
     from src.core.models.Base import BaseModel
     from src.core.models.User import User
     from src.core.models.SitioHistorico import HistoricSite
+    from src.core.models.HistorialSitio import SiteHistory
     from src.core.models.Role import Role, Permission, RolePermission
     
     db.drop_all()
@@ -53,6 +54,7 @@ def seed(app):
         list(executor.map(create_user, users))
     
     from src.core.models.SitioHistorico import HistoricSite, Tag
+    from src.core.models.HistorialSitio import SiteHistory
     ## Sitios Históricos
     genRandom = False
     sitios = [
