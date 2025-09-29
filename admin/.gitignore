@@ -11,6 +11,8 @@ ENV/
 .env/
 .env
 
+flask_session/
+
 # Distribution / packaging
 build/
 dist/
