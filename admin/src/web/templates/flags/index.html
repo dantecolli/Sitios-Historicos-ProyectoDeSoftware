@@ -140,6 +140,7 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
         
+        modalConfirmed = true;
         processFlagToggle(flagName, isActivating, mensaje);
         flagConfirmModal.hide();
     });
@@ -216,21 +217,34 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .then(response => response.json())
             .then(data => {
+                console.log('Maintenance response:', data);
                 if (data.success) {
                     updateToggleUI(currentToggle, data.new_state);
-                    showNotification(data.message, 'success');
+                    try {
+                        showNotification(data.message, 'success');
+                    } catch (e) {
+                        console.error('Error showing notification:', e);
+                    }
                     // Limpiar el campo de mensaje
                     document.getElementById('flagMessage').value = '';
                 } else {
                     // Revertir el toggle si hubo error
                     currentToggle.checked = !isActivating;
-                    showNotification(data.error, 'error');
+                    try {
+                        showNotification(data.error, 'error');
+                    } catch (e) {
+                        console.error('Error showing notification:', e);
+                    }
                 }
             })
             .catch(error => {
                 // Revertir el toggle si hubo error
                 currentToggle.checked = !isActivating;
-                showNotification('Error de conexión', 'error');
+                try {
+                    showNotification('Error de conexión', 'error');
+                } catch (e) {
+                    console.error('Error showing notification:', e);
+                }
                 console.error('Error:', error);
             })
             .finally(() => {
@@ -251,19 +265,32 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .then(response => response.json())
             .then(data => {
+                console.log('Normal flag response:', data);
                 if (data.success) {
                     updateToggleUI(currentToggle, data.new_state);
-                    showNotification(data.message, 'success');
+                    try {
+                        showNotification(data.message, 'success');
+                    } catch (e) {
+                        console.error('Error showing notification:', e);
+                    }
                 } else {
                     // Revertir el toggle si hubo error
                     currentToggle.checked = !isActivating;
-                    showNotification(data.error || data.message, 'error');
+                    try {
+                        showNotification(data.error || data.message, 'error');
+                    } catch (e) {
+                        console.error('Error showing notification:', e);
+                    }
                 }
             })
             .catch(error => {
                 // Revertir el toggle si hubo error
                 currentToggle.checked = !isActivating;
-                showNotification('Error de conexión', 'error');
+                try {
+                    showNotification('Error de conexión', 'error');
+                } catch (e) {
+                    console.error('Error showing notification:', e);
+                }
                 console.error('Error:', error);
             })
             .finally(() => {
@@ -279,6 +306,10 @@ document.addEventListener('DOMContentLoaded', function() {
         const flagId = toggle.dataset.flagId;
         const statusBadge = document.getElementById(`status-badge-${flagId}`);
         
+        // Actualizar el estado del checkbox
+        toggle.checked = newState;
+        
+        // Actualizar el badge
         if (newState) {
             statusBadge.className = 'badge bg-success';
             statusBadge.textContent = 'Activo';
@@ -288,13 +319,22 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
     
+    // Variable para rastrear si se confirmó la acción
+    let modalConfirmed = false;
+    
     // Manejar cancelación del modal
     document.getElementById('flagConfirmModal').addEventListener('hidden.bs.modal', function () {
-        if (currentToggle) {
-            // Revertir el toggle si se cancela
+        if (currentToggle && !modalConfirmed) {
+            // Revertir el toggle solo si se canceló (no se confirmó)
             currentToggle.checked = !currentToggle.checked;
+        }
+        
+        // Limpiar estado
+        if (currentToggle) {
             currentToggle = null;
         }
+        modalConfirmed = false;
+        
         // Limpiar el campo de mensaje
         document.getElementById('flagMessage').value = '';
     });
@@ -310,14 +350,21 @@ function showNotification(message, type) {
         </div>
     `;
     
-    // Insertar la alerta al principio del contenido
-    const container = document.querySelector('.container-fluid .col-12');
-    const firstChild = container.children[2]; // Después del título y descripción
-    firstChild.insertAdjacentHTML('beforebegin', alertHtml);
+    // Buscar un contenedor válido para insertar la notificación
+    let container = document.querySelector('.container-fluid');
+    if (!container) {
+        container = document.querySelector('main');
+    }
+    if (!container) {
+        container = document.body;
+    }
+    
+    // Insertar la alerta al principio del contenedor
+    container.insertAdjacentHTML('afterbegin', alertHtml);
     
     // Auto-eliminar después de 5 segundos
     setTimeout(() => {
-        const alert = container.querySelector('.alert');
+        const alert = document.querySelector('.alert');
         if (alert) {
             alert.remove();
         }
