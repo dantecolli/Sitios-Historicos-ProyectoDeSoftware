@@ -26,14 +26,23 @@ class User(BaseModel):
     def crear(cls, **kwargs) -> object:
         if 'password' in kwargs:
             kwargs['password'] = cls().hash_password(kwargs['password'])
-        if 'rol' in kwargs and kwargs['rol'] == 'admin':
+        if 'rol' in kwargs and kwargs['rol'] == Role.get(name='admin'):
             kwargs['activo'] = True
+        
+        if isinstance(kwargs['rol'], str):
+            rol_string = kwargs.pop('rol')
+            kwargs['rol'] = Role.get(name=rol_string).id
+            
         return super().crear(**kwargs)
 
     def update(self, **kwargs) -> None:
+        if 'rol' in kwargs and isinstance(kwargs['rol'], str):
+            rol_string = kwargs.pop('rol')
+            kwargs['rol'] = Role.get(name=rol_string).id
+        
         if 'password' in kwargs and kwargs['password']:
             kwargs['password'] = self.hash_password(kwargs['password'])
-        if 'rol' in kwargs and kwargs['rol'] == 'admin':
+        if 'rol' in kwargs and kwargs['rol'] == Role.get(name='admin'):
             kwargs['activo'] = True
         super().update(**kwargs)
 

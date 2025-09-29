@@ -1,6 +1,7 @@
 from src.core.models.User import User
 from flask import Blueprint, render_template, request, flash
-from werkzeug.security import generate_password_hash, check_password_hash
+from src.core.models.Role import Role
+
 
 bp = Blueprint("users", __name__, url_prefix="/usuarios")
 
@@ -19,6 +20,7 @@ def create():
         if User.existe(email=data.get("email")):
             error = "El email ya está en uso"
             return render_template("users/form.html", mode="create", error=error, user=data)
+        print(data)
         User.crear(**data)
         flash("Usuario creado", "success")
         return render_template("users/index.html", list=User.listar_todos(paginate=True))
@@ -27,7 +29,7 @@ def create():
 
 @bp.route("/<int:user_id>/edit", methods=["GET", "POST"])
 def edit(user_id):
-    user = User.get(user_id)
+    user = User.get(id=user_id)
     if request.method == "POST":
         data = request.form
         user.update(**data)
@@ -39,7 +41,7 @@ def edit(user_id):
 
 @bp.post("/<int:user_id>/toggle_activo")
 def toggle_activo(user_id):
-    user = User.get(user_id)
+    user = User.get(id=user_id)
     if not user:
         return {"error": "Usuario no encontrado"}, 404
     user.update(activo=not user.activo)
@@ -47,7 +49,7 @@ def toggle_activo(user_id):
 
 @bp.post("/<int:user_id>/delete")
 def delete(user_id):
-    user = User.get(user_id)
+    user = User.get(id=user_id)
     if not user:
         return {"error": "Usuario no encontrado"}, 404
     user.borrado_logico()
