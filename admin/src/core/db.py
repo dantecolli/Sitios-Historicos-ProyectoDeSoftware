@@ -46,7 +46,7 @@ def seed(app):
     def create_user(user_data):
         with app.app_context():
             if not User.existe(email=user_data["email"]):
-                User.crear(**user_data)
+                user = User.crear(**user_data)
             else:
                 print(f"{user_data['nombre']} ya existe")
     
@@ -202,10 +202,13 @@ def load_data():
         else:
             print(f"El rol con id {role_id} no existe")
         id_counter += 1
+    
+    ## for role in roles:
+        ## print(f"Los permisos del rol {role['name']} son: {Role.get(name=role['name']).getPermissions(es_super_admin=False)}")
 
 
     ## Cuenta de super admin
 
     admin = User.buscar_por(es_super_admin=True)
     if not admin:
-        User.crear(nombre="Admin", apellido="Admin", password="12345", email="admin@ejemplo.com", rol=Role.get(name="admin").id, es_super_admin=True)
+        admin = User.crear(nombre="Admin", apellido="Admin", password="12345", email="admin@ejemplo.com", rol=Role.get(name="admin").id, es_super_admin=True)

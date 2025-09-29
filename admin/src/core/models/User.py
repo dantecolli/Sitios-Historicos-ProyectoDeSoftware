@@ -70,5 +70,9 @@ class User(BaseModel):
         """
         return bcrypt.checkpw(password.encode(), self.password.encode())
     
+    def getPermissions(self):
+        perms = self.rol_relacion.getPermissions(self.es_super_admin)
+        return perms
+    
     def __repr__(self):
         return f"<User {self.email, self.nombre, self.apellido, self.rol.name, self.activo}>"

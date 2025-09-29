@@ -6,6 +6,14 @@ class Role(BaseModel):
 
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)
+    
+    def getPermissions(self, es_super_admin):
+        if es_super_admin:
+            perms = Permission.listar_todos()
+        else: 
+            role_perms = RolePermission.buscar_por(role_id = self.id)
+            perms = [role_perm.permission for role_perm in role_perms]
+        return [perm.name for perm in perms]
 
     def __repr__(self):
         return f"<Role(id={self.id}, name={self.name})>"

@@ -34,6 +34,7 @@ def login():
                     session["rol_id"] = user.rol
                     session["rol_name"] = user.rol_relacion.name  
                     session["es_super_admin"] = user.es_super_admin
+                    session["permissions"] = user.getPermissions()
                     session.permanent = True
                     print("Login exitoso")
                     return redirect(url_for("home"))
