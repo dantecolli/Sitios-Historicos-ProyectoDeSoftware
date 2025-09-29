@@ -23,9 +23,11 @@ def create_app(env="development", static_folder="../../static"):
     # Importar dentro de la funcion para evitar problemas de importación circular
     from src.web.controllers.auth import bp as auth_bp
     from src.web.controllers.users import bp as users_bp
+    from src.web.controllers.Flags import bp as flags_bp
     # Register blueprints
     app.register_blueprint(auth_bp)
     app.register_blueprint(users_bp)
+    app.register_blueprint(flags_bp)
 
     from src.web.controllers.historic_sites import bp as sites_bp
     app.register_blueprint(sites_bp)

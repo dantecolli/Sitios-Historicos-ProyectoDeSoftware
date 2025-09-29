@@ -32,7 +32,7 @@
         <td>{{ user.nombre }}</td>
         <td>{{ user.apellido }}</td>
         <td>{{ user.email }}</td>
-        <td>{{ user.rol_relacion.name }}</td>
+        <td>{{ user.rol_relacion.nombre }}</td>
         <td>
           {% if not user.es_super_admin and not user.rol_relacion.name == "admin" %}
           <form action="{{ url_for('users.toggle_activo', user_id=user.id) }}" method="POST">
