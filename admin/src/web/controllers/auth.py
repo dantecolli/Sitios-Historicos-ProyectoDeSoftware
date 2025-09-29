@@ -42,7 +42,7 @@ def login():
                     session["user_id"] = user.id
                     session["email"] = email
                     session["rol_id"] = user.rol
-                    session["rol_name"] = user.rol_relacion.name  
+                    session["rol_name"] = user.rol_relacion.nombre  
                     session["es_super_admin"] = user.es_super_admin
                     session["permissions"] = user.getPermissions()
                     session.permanent = True
