@@ -1,7 +1,8 @@
-from flask import Blueprint, request, render_template, redirect, url_for, flash, abort, jsonify
+from flask import Blueprint, request, render_template, redirect, url_for, flash, abort, jsonify, session
 from src.core.models.FeatureFlags import FeatureFlag
+from src.core.models.User import User
 from src.core.db import db
-from src.web.controllers.auth import login_required
+from src.web.controllers.auth import login_required, super_admin_required
 
 bp = Blueprint("flags", __name__, url_prefix="/flags")
 
@@ -12,12 +13,15 @@ def index():
     """Lista todas las feature flags con sus estados"""
     try:
         flags = FeatureFlag.listar_todos()
-        return render_template("flags/index.html", flags=flags)
+        user_list = User.buscar_por(id=session["user_id"])
+        user = user_list[0] if user_list else None
+        return render_template("flags/index.html", flags=flags, user=user)
     except Exception as e:
         flash(f"Error al cargar las flags: {str(e)}", "error")
         return render_template("flags/index.html", flags=[])
 
 @bp.route("/<int:flag_id>/toggle", methods=["POST"])
+@login_required
 def toggle(flag_id):
     """Activa o desactiva una feature flag"""
     try:
@@ -30,6 +34,15 @@ def toggle(flag_id):
             return redirect(url_for("flags.index"))
         
         flag = flag_list[0]
+        
+        # Si es la flag de mantenimiento, verificar que sea super admin
+        if flag.nombre == "admin_maintenance_mode":
+            user_list = User.buscar_por(id=session["user_id"])
+            if not (user_list and user_list[0].es_super_admin):
+                if request.is_json:
+                    return jsonify({"success": False, "message": "Solo super administradores pueden modificar el modo mantenimiento"}), 403
+                flash("Solo super administradores pueden modificar el modo mantenimiento", "error")
+                return redirect(url_for("flags.index"))
         
         # Cambiar el estado
         new_state = not flag.esta_activa
@@ -55,3 +68,80 @@ def toggle(flag_id):
             return jsonify({"success": False, "error": error_msg}), 500
         flash(error_msg, "error")
         return redirect(url_for("flags.index"))
+
+@bp.route("/toggle_maintenance", methods=["POST"])
+@super_admin_required
+def toggle_maintenance():
+    """Toggle específico para la flag de mantenimiento con mensaje"""
+    try:
+        maintenance_flag = FeatureFlag.get_maintenance_mode()
+        action = request.json.get("action")
+        
+        if action == "activate":
+            mensaje = request.json.get("mensaje_mantenimiento")
+            if not mensaje or not mensaje.strip():
+                return jsonify({"success": False, "error": "Debe proporcionar un mensaje de mantenimiento"}), 400
+            
+            if maintenance_flag:
+                maintenance_flag.update(esta_activa=True, mensaje_mantenimiento=mensaje.strip())
+            else:
+                FeatureFlag.crear(
+                    nombre="admin_maintenance_mode",
+                    descripcion="Modo de mantenimiento del sistema",
+                    esta_activa=True,
+                    mensaje_mantenimiento=mensaje.strip()
+                )
+            
+            return jsonify({
+                "success": True,
+                "message": "Modo mantenimiento activado",
+                "new_state": True
+            })
+            
+        elif action == "deactivate":
+            if maintenance_flag:
+                maintenance_flag.update(esta_activa=False)
+                return jsonify({
+                    "success": True,
+                    "message": "Modo mantenimiento desactivado",
+                    "new_state": False
+                })
+            else:
+                return jsonify({"success": False, "error": "Flag de mantenimiento no encontrada"}), 404
+                
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
+
+@bp.route("/maintenance", methods=["GET", "POST"])
+@super_admin_required
+def maintenance_settings():
+    """Configurar el modo mantenimiento"""
+    maintenance_flag = FeatureFlag.get_maintenance_mode()
+    
+    if request.method == "POST":
+        action = request.form.get("action")
+        
+        if action == "activate":
+            mensaje = request.form.get("mensaje_mantenimiento")
+            if not mensaje:
+                flash("Debe proporcionar un mensaje de mantenimiento", "error")
+            else:
+                if maintenance_flag:
+                    maintenance_flag.update(esta_activa=True, mensaje_mantenimiento=mensaje)
+                else:
+                    FeatureFlag.crear(
+                        nombre="admin_maintenance_mode",
+                        descripcion="Modo de mantenimiento del sistema",
+                        esta_activa=True,
+                        mensaje_mantenimiento=mensaje
+                    )
+                flash("Modo mantenimiento activado", "success")
+                
+        elif action == "deactivate":
+            if maintenance_flag:
+                maintenance_flag.update(esta_activa=False)
+                flash("Modo mantenimiento desactivado", "success")
+        
+        return redirect(url_for("flags.maintenance_settings"))
+    
+    return render_template("flags/maintenance.html", maintenance_flag=maintenance_flag)
