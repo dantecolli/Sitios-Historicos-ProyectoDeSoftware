@@ -4,12 +4,14 @@ from src.core.models.HistorialSitio import SiteHistory
 from src.core.db import db
 from src.core.models.SitioHistorico import HistoricSite
 from src.web.utils.sites import _validate_site_form
+from src.web.controllers.auth import login_required
 
 bp = Blueprint("sites", __name__, url_prefix="/sitios")
 
 # ---------- Rutas ----------
 
 @bp.route("/", methods=["GET"])
+@login_required
 def index():
     page = max(int(request.args.get("page", 1)), 1)
     per_page = 25

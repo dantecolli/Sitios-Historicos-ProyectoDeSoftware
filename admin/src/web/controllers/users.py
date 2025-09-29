@@ -1,11 +1,12 @@
 from src.core.models.User import User
 from flask import Blueprint, render_template, request, flash
 from src.core.models.Role import Role
-
+from src.web.controllers.auth import login_required
 
 bp = Blueprint("users", __name__, url_prefix="/usuarios")
 
 @bp.get("/")
+@login_required
 def index():
     if request.args.get("page"):
         page = int(request.args.get("page"))

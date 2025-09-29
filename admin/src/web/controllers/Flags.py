@@ -1,11 +1,13 @@
 from flask import Blueprint, request, render_template, redirect, url_for, flash, abort, jsonify
 from src.core.models.FeatureFlags import FeatureFlag
 from src.core.db import db
+from src.web.controllers.auth import login_required
 
 bp = Blueprint("flags", __name__, url_prefix="/flags")
 
 # ---------- Rutas ----------
 @bp.route("/", methods=["GET"])
+@login_required
 def index():
     """Lista todas las feature flags con sus estados"""
     try:

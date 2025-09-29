@@ -4,6 +4,16 @@ from src.core.models.User import User
 
 bp = Blueprint("auth", __name__)
 
+def protect_blueprint(blueprint):
+    """Aplica login_required a todas las rutas de un blueprint, excepto las de auth"""
+    # No proteger las rutas de autenticación
+    if blueprint.name == "auth":
+        return blueprint
+        
+    for endpoint, view_func in blueprint.view_functions.items():
+        blueprint.view_functions[endpoint] = login_required(view_func)
+    return blueprint
+
 def login_required(f):
     """Decorador para rutas que requieren autenticación"""
     @wraps(f)

@@ -1,6 +1,7 @@
 from flask import Flask, app, render_template
 from src.web.handlers import error
 from src.core.db import initialize_db, reset_db, seed, load_data, db
+from src.web.controllers.auth import protect_blueprint
 
 def create_app(env="development", static_folder="../../static"):
     app = Flask(__name__, static_folder=static_folder)
@@ -26,11 +27,11 @@ def create_app(env="development", static_folder="../../static"):
     from src.web.controllers.Flags import bp as flags_bp
     # Register blueprints
     app.register_blueprint(auth_bp)
-    app.register_blueprint(users_bp)
-    app.register_blueprint(flags_bp)
+    app.register_blueprint(protect_blueprint(users_bp))
+    app.register_blueprint(protect_blueprint(flags_bp))
 
     from src.web.controllers.historic_sites import bp as sites_bp
-    app.register_blueprint(sites_bp)
+    app.register_blueprint(protect_blueprint(sites_bp))
     
     # Register error handlers
     app.register_error_handler(404, error.not_found)
