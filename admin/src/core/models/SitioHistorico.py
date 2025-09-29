@@ -35,13 +35,19 @@ class HistoricSite(BaseModel):
     @classmethod
     def crear(cls, **kwargs) -> object:
         from src.core.models.HistorialSitio import SiteHistory
+        
         instance = super().crear(**kwargs)
+        
+        if "user_id" in kwargs:
+            instance.user_id = kwargs.pop("user_id")
         
         SiteHistory.crear(sitio=instance, user_id=instance.user_id, tipo="CREATE", fecha=instance.creado)
         return instance
     
     def update(self, **kwargs) -> object:
         from src.core.models.HistorialSitio import SiteHistory
+        if "user_id" in kwargs:
+            self.user_id = kwargs.pop("user_id")
         
         changes = { key: value for key, value in kwargs.items() if getattr(self, key) != value }
         instance = super().update(**kwargs)
@@ -61,6 +67,9 @@ class HistoricSite(BaseModel):
     
     def borrado_logico(self, **kwargs) -> object:
         from src.core.models.HistorialSitio import SiteHistory
+        if "user_id" in kwargs:
+            self.user_id = kwargs.pop("user_id")
+        
         super().borrado_logico()
         
         SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="DELETE", fecha=self.actualizado)

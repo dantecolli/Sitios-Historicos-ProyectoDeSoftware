@@ -20,7 +20,7 @@ def index():
 def create():
     if request.method == "POST":
         data = _validate_site_form(request.form)
-        site = HistoricSite.crear(**data)
+        site = HistoricSite.crear(**data, user_id=session.get("user_id"))
         flash("Sitio creado", "success")
         return redirect(url_for("sites.index"))
     return render_template("sites/form.html", mode="create")
@@ -30,7 +30,7 @@ def edit(site_id):
     site = HistoricSite.get(id=site_id) or abort(404)
     if request.method == "POST":
         data = _validate_site_form(request.form)
-        site = site.update(**data)
+        site = site.update(**data, user_id=session.get("user_id"))
         flash("Sitio actualizado", "success")
         return redirect(url_for("sites.index"))
     return render_template("sites/form.html", mode="edit", site=site)
@@ -38,7 +38,7 @@ def edit(site_id):
 @bp.route("/<int:site_id>/delete", methods=["POST"])
 def delete(site_id):
     site = HistoricSite.get(id=site_id) or abort(404)
-    site.borrado_logico()  
+    site.borrado_logico(user_id=session.get("user_id"))  
     flash("Sitio eliminado", "warning")
     return redirect(url_for("sites.index"))
 
