@@ -1,19 +1,8 @@
 from flask import Blueprint, render_template, request, redirect, url_for, session
-from werkzeug.security import generate_password_hash, check_password_hash
-import psycopg2
 from functools import wraps
-import os
+from src.core.models.User import User
 
 bp = Blueprint("auth", __name__)
-
-def get_db():
-    """Conexión a la base de datos"""
-    return psycopg2.connect(
-        host=os.environ["DB_HOST"],
-        database=os.environ["DB_NAME"],
-        user=os.environ["DB_USER"],
-        password=os.environ["DB_PASS"]  # Usando la variable correcta
-    )
 
 def login_required(f):
     """Decorador para rutas que requieren autenticación"""
@@ -30,35 +19,28 @@ def login():
         email = request.form["email"]
         password = request.form["password"]
         
-        conn = get_db()
-        cur = conn.cursor()
-        
         try:
-            cur.execute("SELECT id, password, activo, rol_id FROM users WHERE email = %s", (email,))
-            user = cur.fetchone()
-            
-            if user:
-                user_id, user_password, user_activo, user_rol = user
-                
+            if User.existe(email=email):
+                user = User.get(email=email)
                 # Verificamos si el usuario está activo
-                if not user_activo:
+                if not user.activo:
+                    ## Redundante, pero queda por las dudas
                     return render_template("login.html", error="Usuario inactivo")
                 
                 # Validamos la contraseña usando hash
-                if check_password_hash(user_password, password):
-                    session["user_id"] = user_id
+                if user.check_password(password):
+                    session["user_id"] = user.id
                     session["email"] = email
-                    session["rol_id"] = user_rol
+                    session["rol_id"] = user.rol
                     session.permanent = True
+                    print("Login exitoso")
                     return redirect(url_for("home"))
                 else:
                     return render_template("login.html", error="Contraseña incorrecta")
             
             return render_template("login.html", error="Usuario no encontrado")
-            
-        finally:
-            cur.close()
-            conn.close()
+        except Exception as e:
+            return render_template("login.html", error=str(e))
 
     return render_template("login.html")
 
@@ -68,6 +50,7 @@ def logout():
         return redirect(url_for("auth.login"))
     
     session.clear()
+    print("Sesion cerrada")
     return redirect(url_for("auth.logout_success"))
 
 @bp.route("/logout_success")

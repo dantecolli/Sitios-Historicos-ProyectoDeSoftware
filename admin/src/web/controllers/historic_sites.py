@@ -26,7 +26,7 @@ def create():
 
 @bp.route("/<int:site_id>/edit", methods=["GET","POST"])
 def edit(site_id):
-    site = HistoricSite.get(site_id) or abort(404)
+    site = HistoricSite.get(id=site_id) or abort(404)
     if request.method == "POST":
         data = _validate_site_form(request.form)  
         site.update(**data)
@@ -36,7 +36,7 @@ def edit(site_id):
 
 @bp.route("/<int:site_id>/delete", methods=["POST"])
 def delete(site_id):
-    site = HistoricSite.get(site_id) or abort(404)
+    site = HistoricSite.get(id=site_id) or abort(404)
     site.borrado_logico()  
     flash("Sitio eliminado", "warning")
     return redirect(url_for("sites.index"))

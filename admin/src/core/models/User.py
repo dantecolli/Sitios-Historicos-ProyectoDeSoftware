@@ -13,7 +13,7 @@ class User(BaseModel):
     apellido = db.Column(db.String, nullable=False)
     password = db.Column(db.String, nullable=False)
     rol = db.Column(db.Integer, db.ForeignKey("roles.id"), nullable=False)
-    es_super_admin = db.Column(db.Boolean, default=False)
+    es_super_admin = db.Column(db.Boolean, default=False, nullable=False)
 
     rol_relacion = db.relationship("Role", backref=db.backref("users", lazy=True))
     

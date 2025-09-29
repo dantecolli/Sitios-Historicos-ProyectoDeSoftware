@@ -11,9 +11,9 @@ def initialize_db(app, env):
     db.init_app(app)
     with app.app_context():
         if env == "development":        
-            ## reset_db()
-            ## load_data()
-            ## seed()
+            reset_db()
+            load_data()
+            seed(app)
             pass
 
         elif env == "production":
@@ -154,17 +154,17 @@ def load_data():
     roles = [{"name": "admin"}, {"name": "editor"}, {"name": "usuario"}]
     id_counter = 1
     for role in roles:
-        if Role.buscar_por(name=role["name"]).__len__() == 0:
+        if not Role.existe(name=role["name"]):
             Role.crear(name=role["name"], id=id_counter)
         else:
-            print(f"El rol {role_name} ya existe")
+            print(f"El rol {role["name"]} ya existe")
         id_counter += 1
 
     ## Permisos
     permisos = ["user_index", "user_new", "user_update", "user_destroy", "user_show"]
     id_counter = 1
     for permiso in permisos:
-        if Permission.buscar_por(name=permiso).__len__() == 0:
+        if not Permission.existe(name=permiso):
             Permission.crear(name=permiso, id=id_counter)
         else:
             print(f"El permiso {permiso} ya existe")

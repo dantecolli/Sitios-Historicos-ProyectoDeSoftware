@@ -48,7 +48,7 @@ class BaseModel(db.Model):
             raise AttributeError("El modelo no tiene el atributo 'deleted' para borrado lógico.")
 
     @classmethod
-    def get(cls, id: int) -> object:
+    def get(cls, **kwargs) -> object:
         """Busca un objeto por su id
 
         Params:
@@ -56,7 +56,7 @@ class BaseModel(db.Model):
         Returns:
             object: objeto encontrado
         """
-        query = db.session.query(cls).filter_by(id=id)
+        query = db.session.query(cls).filter_by(**kwargs)
         if hasattr(cls, 'deleted'):
             query = query.filter_by(deleted=False)
         return query.first()
@@ -108,11 +108,11 @@ class BaseModel(db.Model):
         """
         Busca objetos que coincidan con los filtros dados.
         Ignora los borrados lógicos si el modelo tiene el campo 'deleted'.
-        """
+        """        
         blacklist = getattr(cls, "__filter_blacklist__", [])
 
         # Extraigo order_by y order si están
-        order_by = kwargs.pop("order_by", None)
+        order_by = kwargs.pop("order_by", "id")
         order = kwargs.pop("order", "asc")
         paginate = kwargs.pop("paginate", False)
         page = kwargs.pop("page", 1)
