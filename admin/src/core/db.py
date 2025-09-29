@@ -47,7 +47,7 @@ def seed(app):
     def create_user(user_data):
         with app.app_context():
             if not User.existe(email=user_data["email"]):
-                User.crear(**user_data)
+                user = User.crear(**user_data)
             else:
                 print(f"{user_data['nombre']} ya existe")
     

@@ -58,7 +58,12 @@
     <!-- Botones -->
     <div class="col-12 d-flex gap-2 mt-3">
       <button class="btn btn-primary" type="submit">Buscar</button>
-      <a class="btn btn-success ms-auto" href="{{ url_for('sites.create') }}">Nuevo sitio</a>
+      <div class="ms-auto d-flex gap-2">
+        {% if session.get("rol_name") == "admin" %}
+          <a class="btn btn-success" href="{{ url_for('sites.export_csv', **request.args) }}">Exportar CSV</a>
+        {% endif %}
+          <a class="btn btn-success" href="{{ url_for('sites.create') }}">Nuevo sitio</a>
+      </div>
     </div>
 
   </div>
@@ -165,4 +170,5 @@
     {% endif %}
   </ul>
 </nav>
+
 {% endblock %}

@@ -48,3 +48,56 @@ def historial(site_id):
     historial = site.getHistorial()
     return render_template("sites/historial.html", historial=historial, sitio=site)
 
+import csv
+import io
+from datetime import datetime
+from flask import Response, session
+
+@bp.route("/exportar", methods=["GET"])
+def export_csv():
+    # --- chequeo de permisos ---
+    if session.get("rol_name") != "admin" and not session.get("es_super_admin"):
+        flash("No tenés permisos para exportar", "danger")
+        return redirect(url_for("sites.index"))
+
+    # --- armar query con filtros ---
+    sitios = HistoricSite.buscar_filtrado(request.args).all()
+
+    if not sitios:
+        flash("No hay datos para exportar", "warning")
+        return redirect(url_for("sites.index"))
+
+    # --- generar CSV en memoria ---
+    output = io.StringIO()
+    writer = csv.writer(output)
+
+    # encabezados
+    writer.writerow([
+        "ID", "Nombre", "Descripción breve", "Ciudad", "Provincia",
+        "Estado de conservación", "Fecha de registro", "Latitud", "Longitud", "Tags"
+    ])
+
+    for sitio in sitios:
+        fecha_registro = sitio.creado.strftime("%Y-%m-%d %H:%M") if getattr(sitio, "creado", None) else ""
+        tags = ", ".join([t.nombre for t in getattr(sitio, "etiquetas", [])]) if hasattr(sitio, "etiquetas") else ""
+
+        writer.writerow([
+            sitio.id or "",
+            sitio.nombre or "",
+            sitio.descripcion_breve or "",
+            sitio.ciudad or "",
+            sitio.provincia or "",
+            sitio.estado_conservacion or "",
+            fecha_registro,
+            sitio.latitud or "",
+            sitio.longitud or "",
+            tags
+        ])
+
+    # nombre de archivo dinámico
+    filename = f"sitios_{datetime.now().strftime('%Y%m%d_%H%M')}.csv"
+
+    # respuesta HTTP con attachment
+    response = Response(output.getvalue(), mimetype="text/csv")
+    response.headers["Content-Disposition"] = f"attachment; filename={filename}"
+    return response

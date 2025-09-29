@@ -100,6 +100,24 @@ class HistoricSite(BaseModel):
             error_out=False
         )
     
+    @classmethod
+    def buscar_filtrado(cls, args):
+        q = cls.query.filter(cls.deleted.is_(False))
+
+        if args.get("nombre"):
+            q = q.filter(cls.nombre.ilike(f"%{args['nombre'].strip()}%"))
+        if args.get("ciudad"):
+            q = q.filter_by(ciudad=args["ciudad"].strip())
+        if args.get("provincia"):
+            q = q.filter_by(provincia=args["provincia"].strip())
+        if args.get("categoria"):
+            q = q.filter_by(categoria=args["categoria"].strip())
+        if args.get("estado"):
+            q = q.filter_by(estado_conservacion=args["estado"].strip())
+        if args.get("visible") in ("0", "1"):
+            q = q.filter_by(visible=(args["visible"] == "1"))
+        return q.order_by(cls.creado.desc())
+    
     def getHistorial(self):
         from src.core.models.HistorialSitio import SiteHistory
         hist = SiteHistory.buscar_por(sitio_id=self.id, order_by="fecha", order="desc")
