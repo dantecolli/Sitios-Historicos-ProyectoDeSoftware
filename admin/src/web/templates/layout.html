@@ -24,21 +24,23 @@
       <a class="nav-link" href="{{ url_for('home') }}">
         - Inicio
       </a>
-      <a class="nav-link" href="{{ url_for('sites.index') }}">
-        - Gestión de sitios históricos
-      </a>
-      <a class="nav-link" href="{{ url_for('home') }}">
-        - Validación de propuestas
-      </a>
-      <a class="nav-link" href="{{ url_for('home') }}">
-        - Moderación de reseñas
-      </a>
-      <a class="nav-link" href="{{ url_for('users.index') }}">
-        - Gestión de usuarios
-      </a>
-      <a class="nav-link" href="{{ url_for('flags.index') }}">
-        - Feature Flags
-      </a>
+      {% if is_authenticated(session) %}
+          <a class="nav-link" href="{{ url_for('sites.index') }}">
+            - Gestión de sitios históricos
+          </a>
+          <a class="nav-link" href="{{ url_for('home') }}">
+            - Validación de propuestas
+          </a>
+          <a class="nav-link" href="{{ url_for('home') }}">
+            - Moderación de reseñas
+          </a>
+          <a class="nav-link" href="{{ url_for('users.index') }}">
+            - Gestión de usuarios
+          </a>
+          <a class="nav-link" href="{{ url_for('flags.index') }}">
+            - Feature Flags
+          </a>
+      {% endif %}
       <a class="nav-link" 
     </nav>
   </aside>

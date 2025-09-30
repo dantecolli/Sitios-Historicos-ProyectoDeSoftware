@@ -1,7 +1,11 @@
 from flask import Flask, app, render_template
 from src.web.handlers import error
+from flask_session import Session
+from src.web.handlers.auth import is_authenticated
 from src.core.db import initialize_db, reset_db, seed, load_data, db
 from src.web.controllers.auth import protect_blueprint
+
+session = Session()
 
 def create_app(env="development", static_folder="../../static"):
     app = Flask(__name__, static_folder=static_folder)
@@ -37,6 +41,9 @@ def create_app(env="development", static_folder="../../static"):
     app.register_error_handler(404, error.not_found)
     app.register_error_handler(401, error.unauthorized)
     app.register_error_handler(500, error.internal_server_error)
+    
+    # Register jinja globals
+    app.jinja_env.globals["is_authenticated"] = is_authenticated
 
     # Register commands
     # Al ejecutar estos comandos se inicia la app, tecnicamente. Asi que las funciones que se llaman al iniciar la app también se ejecutan.
