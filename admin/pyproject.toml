@@ -3,9 +3,8 @@ name = "web"
 version = "0.1.0"
 description = ""
 authors = [
-    {name = "MRmateoricci",email = "riccimatu@gmail.com"
-    name = "dantecolli" ,email = "dantecolli7@gmail.com"
-    }
+    { name = "MRmateoricci", email = "riccimatu@gmail.com" },
+    { name = "dantecolli",   email = "dantecolli7@gmail.com" }
 ]
 readme = "README.md"
 requires-python = ">=3.12"
