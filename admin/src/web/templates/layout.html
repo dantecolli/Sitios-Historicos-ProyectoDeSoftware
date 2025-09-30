@@ -24,7 +24,7 @@
       <a class="nav-link" href="{{ url_for('home') }}">
         - Inicio
       </a>
-      {% if is_authenticated(session) %}
+      {% if is_authenticated() %}
           <a class="nav-link" href="{{ url_for('sites.index') }}">
             - Gestión de sitios históricos
           </a>

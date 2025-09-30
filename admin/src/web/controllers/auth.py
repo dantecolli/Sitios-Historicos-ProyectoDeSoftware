@@ -5,6 +5,9 @@ from src.core.models.FeatureFlags import FeatureFlag
 
 bp = Blueprint("auth", __name__)
 
+def is_authenticated():
+    return session.get("user_id") is not None
+
 def protect_blueprint(blueprint):
     """Aplica login_required a todas las rutas de un blueprint, excepto las de auth"""
     # No proteger las rutas de autenticación

@@ -1,7 +1,6 @@
 from flask import Flask, app, render_template
 from src.web.handlers import error
 from flask_session import Session
-from src.web.handlers.auth import is_authenticated
 from src.core.db import initialize_db, reset_db, seed, load_data, db
 from src.web.controllers.auth import protect_blueprint
 
@@ -43,6 +42,7 @@ def create_app(env="development", static_folder="../../static"):
     app.register_error_handler(500, error.internal_server_error)
     
     # Register jinja globals
+    from src.web.controllers.auth import is_authenticated
     app.jinja_env.globals["is_authenticated"] = is_authenticated
 
     # Register commands
