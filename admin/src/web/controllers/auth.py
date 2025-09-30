@@ -1,6 +1,7 @@
-from flask import Blueprint, render_template, request, redirect, url_for, session
+from flask import Blueprint, render_template, request, redirect, url_for, session, flash
 from functools import wraps
 from src.core.models.User import User
+from src.core.models.FeatureFlags import FeatureFlag
 
 bp = Blueprint("auth", __name__)
 
@@ -18,8 +19,34 @@ def login_required(f):
     """Decorador para rutas que requieren autenticación"""
     @wraps(f)
     def decorated_function(*args, **kwargs):
+        # Verificar modo mantenimiento primero
+        if FeatureFlag.is_maintenance_active():
+            if "user_id" not in session:
+                return redirect(url_for("auth.login"))
+            
+            # Verificar si el usuario es super admin
+            user_list = User.buscar_por(id=session["user_id"])
+            if not (user_list and user_list[0].es_super_admin):
+                session.clear()
+                return redirect(url_for("auth.login"))
+        
         if "user_id" not in session:
             return redirect(url_for("auth.login"))
+        return f(*args, **kwargs)
+    return decorated_function
+
+def super_admin_required(f):
+    """Decorador para rutas que solo pueden acceder super admins"""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if "user_id" not in session:
+            return redirect(url_for("auth.login"))
+        
+        user_list = User.buscar_por(id=session["user_id"])
+        if not (user_list and user_list[0].es_super_admin):
+            flash("Acceso denegado. Solo super administradores.", "error")
+            return redirect(url_for("home"))
+        
         return f(*args, **kwargs)
     return decorated_function
 
@@ -34,11 +61,22 @@ def login():
                 user = User.get(email=email)
                 # Verificamos si el usuario está activo
                 if not user.activo:
-                    ## Redundante, pero queda por las dudas
                     return render_template("login.html", error="Usuario inactivo")
                 
                 # Validamos la contraseña usando hash
                 if user.check_password(password):
+                    
+                    # Verificar modo mantenimiento
+                    if FeatureFlag.is_maintenance_active():
+                        if not user.es_super_admin:
+                            maintenance_msg = FeatureFlag.get_maintenance_message()
+                            error_message = "Acceso denegado: Sistema en mantenimiento. Solo super administradores pueden acceder."
+                            return render_template("login.html", 
+                                                 error=error_message,
+                                                 maintenance_mode=True, 
+                                                 maintenance_message=maintenance_msg)
+                    
+                    # Login exitoso
                     session["user_id"] = user.id
                     session["email"] = email
                     session["rol_id"] = user.rol
@@ -55,7 +93,13 @@ def login():
         except Exception as e:
             return render_template("login.html", error=str(e))
 
-    return render_template("login.html")
+    # Obtener información de mantenimiento para mostrar en el template
+    maintenance_active = FeatureFlag.is_maintenance_active()
+    maintenance_message = FeatureFlag.get_maintenance_message() if maintenance_active else None
+    
+    return render_template("login.html", 
+                         maintenance_mode=maintenance_active, 
+                         maintenance_message=maintenance_message)
 
 @bp.route("/logout", methods=["GET", "POST"])
 def logout():
