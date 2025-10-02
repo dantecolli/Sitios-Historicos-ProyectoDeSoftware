@@ -31,8 +31,8 @@ def reset_db():
     from src.core.models.Role import Role, Permission, RolePermission
     from src.core.models.FeatureFlags import FeatureFlag
     
-    db.drop_all()
-    db.create_all()
+    #db.drop_all()
+    #db.create_all() // lo comento para poder crear usuarios y q no se borren
 
 ## Datos de ejemplo para poblar la base
 def seed(app):
@@ -54,7 +54,8 @@ def seed(app):
     with ThreadPoolExecutor(max_workers=10) as executor:
         list(executor.map(create_user, users))
     
-    from src.core.models.SitioHistorico import HistoricSite, Tag
+    from src.core.models.SitioHistorico import HistoricSite
+    from src.core.models.Tag import Tag
     from src.core.models.HistorialSitio import SiteHistory
     ## Sitios Históricos
     genRandom = False

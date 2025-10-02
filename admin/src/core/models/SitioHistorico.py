@@ -1,12 +1,9 @@
 # src/core/models/HistoricSite.py
 from src.core.db import db
 from src.core.models.Base import BaseModel
+from src.core.models.Tag import site_tags
 
-site_tags = db.Table(
-    "site_tags",
-    db.Column("site_id", db.Integer, db.ForeignKey("historic_sites.id"), primary_key=True),
-    db.Column("tag_id", db.Integer, db.ForeignKey("tags.id"), primary_key=True),
-)
+
 
 class HistoricSite(BaseModel):
     __tablename__ = "historic_sites"
@@ -132,9 +129,4 @@ class HistoricSite(BaseModel):
         hist = SiteHistory.buscar_por(sitio_id=self.id, order_by="fecha", order="desc")
         return hist
     
-
-class Tag(BaseModel):
-    __tablename__ = "tags"
-    nombre = db.Column(db.String(60), unique=True, nullable=False, index=True)
-    sitios = db.relationship("HistoricSite", secondary=site_tags, back_populates="etiquetas")
 

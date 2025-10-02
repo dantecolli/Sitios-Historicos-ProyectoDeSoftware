@@ -3,6 +3,7 @@ from src.web.handlers import error
 from flask_session import Session
 from src.core.db import initialize_db, reset_db, seed, load_data, db
 from src.web.controllers.auth import protect_blueprint
+from src.web.controllers import tags
 
 session = Session()
 
@@ -15,7 +16,9 @@ def create_app(env="development", static_folder="../../static"):
     
     ## Init DB
     initialize_db(app, env)
-
+    
+    #Blueprints
+    app.register_blueprint(tags.bp)
 
     @app.route('/')
     def home():
