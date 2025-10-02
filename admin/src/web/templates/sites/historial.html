@@ -1,0 +1,30 @@
+{% extends "layout.html" %}
+{% block title %}Historial{% endblock %}
+
+{% block content %}
+<h1 class="mb-3">Historial de {{ sitio.nombre }}</h1>
+<!-- Listado -->
+<div class="table-responsive">
+<table class="table table-striped align-middle">
+  <thead>
+    <tr>
+        <th>Tipo</th>
+        <th>Usuario</th>
+        <th>Fecha</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for entry in historial %}
+      <tr>
+        <td>{{ entry.tipo_string }}</td>
+        <td>{{ entry.user.email }}</td>
+        <td>{{ entry.fecha }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="10" class="text-center text-muted">Sin resultados</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% endblock %}

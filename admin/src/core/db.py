@@ -1,0 +1,223 @@
+from flask_sqlalchemy import SQLAlchemy
+from concurrent.futures import ThreadPoolExecutor
+
+db = SQLAlchemy()
+
+## Por ahi tengamos que llamarla init_app por temas de compatibilidad con frameworks. 
+## Tener en cuenta por si hay un problema mas adelante
+def initialize_db(app, env):
+    from src.core.models.User import User
+    
+    db.init_app(app)
+    with app.app_context():
+        if env == "development":        
+            reset_db()
+            load_data()
+            seed(app)
+            pass
+
+        elif env == "production":
+            ## db.create_all()
+            ## load_data()
+            pass
+
+def reset_db():
+    ## IMPORTANTE: Importar todos los modelos para que se registren en SQLAlchemy
+    ## Si no se hace esto, no se crean ni eliminan las tablas
+    from src.core.models.Base import BaseModel
+    from src.core.models.User import User
+    from src.core.models.SitioHistorico import HistoricSite
+    from src.core.models.HistorialSitio import SiteHistory
+    from src.core.models.Role import Role, Permission, RolePermission
+    from src.core.models.FeatureFlags import FeatureFlag
+    
+    #db.drop_all()
+    #db.create_all() // lo comento para poder crear usuarios y q no se borren
+
+## Datos de ejemplo para poblar la base
+def seed(app):
+    from src.core.models.Base import BaseModel
+    
+    ## Usuarios
+    from src.core.models.User import User
+    from src.core.models.Role import Role
+    users = [{"email": f"user{i}@example.com", "nombre": f"User {i}", "apellido": f"Apellido {i}", "password": "12345", "rol": Role.get(nombre="usuario").id} for i in range(1, 75)]
+    
+    ## Multi-threading para acelerar la creación de usuarios. Es particularmente lento por el hasheo de contraseñas
+    def create_user(user_data):
+        with app.app_context():
+            if not User.existe(email=user_data["email"]):
+                user = User.crear(**user_data)
+            else:
+                print(f"{user_data['nombre']} ya existe")
+    
+    with ThreadPoolExecutor(max_workers=10) as executor:
+        list(executor.map(create_user, users))
+    
+    from src.core.models.SitioHistorico import HistoricSite
+    from src.core.models.Tag import Tag
+    from src.core.models.HistorialSitio import SiteHistory
+    ## Sitios Históricos
+    genRandom = False
+    sitios = [
+        {
+            "nombre": "Obelisco de Buenos Aires",
+            "descripcion_breve": "Monumento histórico en la Plaza de la República.",
+            "descripcion_completa": "Construido en 1936 para conmemorar el cuarto centenario de la fundación de la ciudad.",
+            "ciudad": "Buenos Aires",
+            "provincia": "Buenos Aires",
+            "latitud": -34.6037,
+            "longitud": -58.3816,
+            "estado_conservacion": "Bueno",
+            "anio_inauguracion": 1936,
+            "categoria": "Arquitectura",
+            "visible": True,
+            "tags": []
+        },
+        {
+            "nombre": "Ruinas de San Ignacio Miní",
+            "descripcion_breve": "Restos de una misión jesuítica en Misiones.",
+            "descripcion_completa": "Patrimonio de la Humanidad UNESCO, fundada en el siglo XVII.",
+            "ciudad": "San Ignacio",
+            "provincia": "Misiones",
+            "latitud": -27.2550,
+            "longitud": -55.5350,
+            "estado_conservacion": "Regular",
+            "anio_inauguracion": 1696,
+            "categoria": "Sitio arqueológico",
+            "visible": True,
+            "tags": []
+        },
+        {
+            "nombre": "Teatro Colón",
+            "descripcion_breve": "Ópera icónica de la ciudad.",
+            "descripcion_completa": "Considerado uno de los teatros líricos más importantes del mundo, inaugurado en 1908.",
+            "ciudad": "Buenos Aires",
+            "provincia": "Buenos Aires",
+            "latitud": -34.6019,
+            "longitud": -58.3831,
+            "estado_conservacion": "Bueno",
+            "anio_inauguracion": 1908,
+            "categoria": "Infraestructura cultural",
+            "visible": True,
+            "tags": []
+        },
+    ]
+    
+    if genRandom:
+        for i in range (4, 51):
+            new_sitio = {
+                    "nombre": f"Sitio Histórico {i}",
+                    "descripcion_breve": f"Descripción breve del sitio histórico {i}.",
+                    "descripcion_completa": f"Descripción completa del sitio histórico {i}, con detalles y contexto histórico.",
+                    "ciudad": f"Ciudad {i}",
+                    "provincia": f"Provincia {i}",
+                    "latitud": -30.0000 + i * 0.1,
+                    "longitud": -60.0000 + i * 0.1,
+                    "estado_conservacion": "Bueno" if i % 2 == 0 else "Regular",
+                    "anio_inauguracion": 1800 + i,
+                    "categoria": "Arquitectura" if i % 3 == 0 else "Sitio arqueológico" if i % 3 == 1 else "Infraestructura cultural",
+                    "visible": True,
+                    "tags": []
+                }
+            sitios.append(new_sitio)
+
+    for s in sitios:
+        if HistoricSite.existe(nombre=s["nombre"]):
+            print(f"{s['nombre']} ya existe")
+            continue
+        site = HistoricSite.crear(
+            nombre=s["nombre"],
+            descripcion_breve=s["descripcion_breve"],
+            descripcion_completa=s["descripcion_completa"],
+            ciudad=s["ciudad"],
+            provincia=s["provincia"],
+            latitud=s["latitud"],
+            longitud=s["longitud"],
+            estado_conservacion=s["estado_conservacion"],
+            anio_inauguracion=s["anio_inauguracion"],
+            categoria=s["categoria"],
+            visible=s["visible"],
+        )
+        # Asociar etiquetas
+        etiquetas = []
+        for tag_name in s["tags"]:
+            if not Tag.existe(nombre=tag_name):
+                tag = Tag.crear(nombre=tag_name)
+            etiquetas.append(tag)
+        site.etiquetas = etiquetas
+        db.session.commit()
+
+## Datos importantes para el normal funcionamiento de la app
+## Ej: roles, permisos, cuenta de admin, etc.
+def load_data():
+    from src.core.models.Base import BaseModel
+    from src.core.models.User import User
+    from src.core.models.Role import Role, Permission, RolePermission
+    from src.core.models.FeatureFlags import FeatureFlag
+
+    ## Roles
+    roles = [{"name": "admin"}, {"name": "editor"}, {"name": "usuario"}]
+    id_counter = 1
+    for role in roles:
+        if not Role.existe(nombre=role["name"]):
+            Role.crear(nombre=role["name"], id=id_counter)
+        else:
+            print(f"El rol {role['name']} ya existe")
+        id_counter += 1
+
+    ## Permisos
+    permisos = ["user_index", "user_new", "user_update", "user_destroy", "user_show"]
+    id_counter = 1
+    for permiso in permisos:
+        if not Permission.existe(nombre=permiso):
+            Permission.crear(nombre=permiso, id=id_counter)
+        else:
+            print(f"El permiso {permiso} ya existe")
+        id_counter += 1
+
+    ## Asignar permisos a roles
+    role_permissions = {
+        1: permisos,  # Admin tiene todos los permisos
+        2: ["user_index", "user_show"],  # Editor tiene permisos limitados
+        3: []  # Usuario no tiene permisos especiales
+    }
+    id_counter = 1
+    for role_id, perms in role_permissions.items():
+    # Corregir: obtener el primer elemento de la lista
+        role_list = Role.buscar_por(id=role_id)
+        if role_list:  # Si la lista no está vacía
+            role = role_list[0]  # Obtener el primer (y único) elemento
+            
+            for perm_nombre in perms:
+                is_last = (perm_nombre == perms[-1])
+                perm_list = Permission.buscar_por(nombre=perm_nombre)
+                if perm_list:  # Si la lista no está vacía
+                    perm = perm_list[0]  # Obtener el primer elemento
+
+                    existing_rp = RolePermission.buscar_por(id= id_counter, rol_id=role.id, permiso_id=perm.id)
+                    if not existing_rp:  # Si la lista está vacía
+                        RolePermission.crear(id= id_counter, rol_id=role.id, permiso_id=perm.id)
+                else:
+                    print(f"El permiso {perm_nombre} no existe")
+                if not is_last:
+                    id_counter += 1
+        else:
+            print(f"El rol con id {role_id} no existe")
+        id_counter += 1
+
+    ## Feature Flags
+    nombres_flags = ["reviews_enabled", "portal_maintenance_mode", "admin_maintenance_mode"]
+    id_counter = 1
+    for flag_name in nombres_flags:
+        if not FeatureFlag.existe(nombre=flag_name):
+            FeatureFlag.crear(id=id_counter, nombre=flag_name, esta_activa=False)
+        else:
+            print(f"La feature flag {flag_name} ya existe")
+        id_counter += 1
+
+    ## Cuenta de super admin
+
+    admin = User.buscar_por(es_super_admin=True)
+    if not admin:
+        User.crear(nombre="Admin", apellido="Admin", password="12345", email="admin@ejemplo.com", rol=Role.get(nombre="admin").id, es_super_admin=True)
