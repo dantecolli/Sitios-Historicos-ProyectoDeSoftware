@@ -46,7 +46,11 @@ def create_app(env="development", static_folder="../../static"):
     
     # Register jinja globals
     from src.web.controllers.auth import is_authenticated
+    from src.web.controllers.auth import has_permission
+
     app.jinja_env.globals["is_authenticated"] = is_authenticated
+    app.jinja_env.globals["has_permission"] = has_permission
+
 
     # Register commands
     # Al ejecutar estos comandos se inicia la app, tecnicamente. Asi que las funciones que se llaman al iniciar la app también se ejecutan.

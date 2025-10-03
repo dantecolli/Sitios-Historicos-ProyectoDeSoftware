@@ -179,7 +179,7 @@ def load_data():
         id_counter += 1
 
     ## Permisos
-    permisos = ["user_index", "user_new", "user_update", "user_destroy", "user_show"]
+    permisos = ["user_index", "user_new", "user_update", "user_destroy", "user_show", "site_index", "site_new", "site_update", "site_destroy", "site_show"]
     id_counter = 1
     for permiso in permisos:
         if not Permission.existe(nombre=permiso):
