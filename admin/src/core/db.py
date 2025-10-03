@@ -17,7 +17,7 @@ def initialize_db(app, env):
             pass
 
         elif env == "production":
-            db.create_all()
+            create_tables()
             load_data()
             pass
 
@@ -35,6 +35,17 @@ def reset_db():
     #db.drop_all()
     #db.create_all() // lo comento para poder crear usuarios y q no se borren
 
+def create_tables():
+    from src.core.models.Base import BaseModel
+    from src.core.models.User import User
+    from src.core.models.SitioHistorico import HistoricSite
+    from src.core.models.HistorialSitio import SiteHistory
+    from src.core.models.Role import Role, Permission, RolePermission
+    from src.core.models.FeatureFlags import FeatureFlag
+    from src.core.models.Tag import Tag
+    
+    db.create_all()# Crea las tablas si no existen para prod
+    
 ## Datos de ejemplo para poblar la base
 def seed(app):
     from src.core.models.Base import BaseModel
