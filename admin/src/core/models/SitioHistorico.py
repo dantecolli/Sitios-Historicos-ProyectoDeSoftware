@@ -17,7 +17,6 @@ class HistoricSite(BaseModel):
     longitud = db.Column(db.Float, nullable=False)
     estado_conservacion = db.Column(db.Enum("Bueno","Regular","Malo", name="estado_conservacion"), nullable=False, index=True)
     anio_inauguracion = db.Column(db.Integer, nullable=True, index=True)
-    categoria = db.Column(db.String(80), nullable=False, index=True)
     visible = db.Column(db.Boolean, default=False, index=True)
     
     ## Temporal hasta integrar el login, se usa para hardcodear ejemplos

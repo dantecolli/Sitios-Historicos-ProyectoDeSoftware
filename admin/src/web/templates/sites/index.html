@@ -26,10 +26,10 @@
       <input class="form-control" type="text" name="provincia" value="{{ request.args.get('provincia','') }}">
     </div>
 
-    <!-- Categoría -->
+    <!-- Etiquetas -->
     <div class="col-md-4">
-      <label class="form-label text-black">Categoría</label>
-      <input class="form-control" type="text" name="categoria" value="{{ request.args.get('categoria','') }}">
+      <label class="form-label text-black">Etiquetas</label>
+      <input class="form-control" type="text" name="etiqueta" value="{{ request.args.get('etiquetas','') }}">
     </div>
 
     <!-- Estado de conservación -->
@@ -80,7 +80,7 @@
       <th>Lat</th>
       <th>Lng</th>
       <th>Estado</th>
-      <th>Categoría</th>
+      <th>Etiquetas</th>
       <th>Visible</th>
       <th>Acciones</th>
     </tr>
@@ -95,7 +95,7 @@
         <td>{{ '%.5f'|format(s.latitud) }}</td>
         <td>{{ '%.5f'|format(s.longitud) }}</td>
         <td>{{ s.estado_conservacion }}</td>
-        <td>{{ s.categoria }}</td>
+        <td> {% for e in s.etiquetas%} [ {{ e.nombre }} ] {%endfor%}</td>
         <td>{{ 'Sí' if s.visible else 'No' }}</td>
         <td class="d-flex gap-2">
           <a class="btn btn-sm btn-outline-primary" href="{{ url_for('sites.historial', site_id=s.id) }}">Historial</a>
@@ -122,7 +122,7 @@
           nombre=request.args.get('nombre'),
           ciudad=request.args.get('ciudad'),
           provincia=request.args.get('provincia'),
-          categoria=request.args.get('categoria'),
+          etiquetas=request.args.get('etiquetas'),
           estado=request.args.get('estado'),
           visible=request.args.get('visible')
         ) }}">&laquo; Anterior</a>
@@ -142,7 +142,7 @@
               nombre=request.args.get('nombre'),
               ciudad=request.args.get('ciudad'),
               provincia=request.args.get('provincia'),
-              categoria=request.args.get('categoria'),
+              etiquetas=request.args.get('etiquetas'),
               estado=request.args.get('estado'),
               visible=request.args.get('visible')
             ) }}">{{ p }}</a>
@@ -160,7 +160,7 @@
           nombre=request.args.get('nombre'),
           ciudad=request.args.get('ciudad'),
           provincia=request.args.get('provincia'),
-          categoria=request.args.get('categoria'),
+          etiquetas=request.args.get('etiquetas'),
           estado=request.args.get('estado'),
           visible=request.args.get('visible')
         ) }}">Siguiente &raquo;</a>

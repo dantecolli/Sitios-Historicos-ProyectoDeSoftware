@@ -16,6 +16,7 @@ def index():
     page = max(int(request.args.get("page", 1)), 1)
     per_page = 25
     pagination = HistoricSite.buscar_paginado(request.args, page, per_page)
+    print(pagination.items[1].etiquetas[0].nombre)
     return render_template("sites/index.html", pagination=pagination, items=pagination.items) # se revuelven la cantidad por pagina en el servidor 
 
 @bp.route("/new", methods=["GET","POST"])

@@ -32,9 +32,9 @@ def reset_db():
     from src.core.models.FeatureFlags import FeatureFlag
     from src.core.models.Tag import Tag
     
-    #db.drop_all()
-    #db.create_all() // lo comento para poder crear usuarios y q no se borren
-
+    db.drop_all()
+    db.create_all()
+    
 def create_tables():
     from src.core.models.Base import BaseModel
     from src.core.models.User import User
@@ -82,7 +82,7 @@ def seed(app):
             "longitud": -58.3816,
             "estado_conservacion": "Bueno",
             "anio_inauguracion": 1936,
-            "categoria": "Arquitectura",
+            "etiquetas": { "Arquitectura", "Monumento" },
             "visible": True,
             "tags": []
         },
@@ -96,7 +96,7 @@ def seed(app):
             "longitud": -55.5350,
             "estado_conservacion": "Regular",
             "anio_inauguracion": 1696,
-            "categoria": "Sitio arqueológico",
+            "etiquetas": { "Sitio arqueológico", "Jesuita", "Historia" },
             "visible": True,
             "tags": []
         },
@@ -110,7 +110,7 @@ def seed(app):
             "longitud": -58.3831,
             "estado_conservacion": "Bueno",
             "anio_inauguracion": 1908,
-            "categoria": "Infraestructura cultural",
+            "etiquetas": {"Arquitectura", "Infraestructura cultural"},
             "visible": True,
             "tags": []
         },
@@ -128,7 +128,7 @@ def seed(app):
                     "longitud": -60.0000 + i * 0.1,
                     "estado_conservacion": "Bueno" if i % 2 == 0 else "Regular",
                     "anio_inauguracion": 1800 + i,
-                    "categoria": "Arquitectura" if i % 3 == 0 else "Sitio arqueológico" if i % 3 == 1 else "Infraestructura cultural",
+                    "etiquetas": {"Arquitectura", "Infraestructura cultural", "Sitio arqueológico"},
                     "visible": True,
                     "tags": []
                 }
@@ -148,14 +148,14 @@ def seed(app):
             longitud=s["longitud"],
             estado_conservacion=s["estado_conservacion"],
             anio_inauguracion=s["anio_inauguracion"],
-            categoria=s["categoria"],
             visible=s["visible"],
         )
         # Asociar etiquetas
         etiquetas = []
-        for tag_name in s["tags"]:
+        for tag_name in s["etiquetas"]:
             if not Tag.existe(nombre=tag_name):
                 tag = Tag.crear(nombre=tag_name)
+            else: tag = Tag.get(nombre=tag_name)
             etiquetas.append(tag)
         site.etiquetas = etiquetas
         db.session.commit()
@@ -217,6 +217,16 @@ def load_data():
         else:
             print(f"El rol con id {role_id} no existe")
         id_counter += 1
+        
+    ## Tags iniciales
+    from src.core.models.Tag import Tag
+    tags = ["Monumento", "Museo", "Edificio", "Sitio arqueológico", "Infraestructura cultural", "Arquitectura", "Colonial", "Brutalista", "Postmodernismo", "Plaza"]
+    for tag in tags:
+        if not Tag.existe(nombre=tag):
+            Tag.crear(nombre=tag)
+        else:
+            print(f"El tag {tag} ya existe")
+        id_counter += 1
 
     ## Feature Flags
     nombres_flags = ["reviews_enabled", "portal_maintenance_mode", "admin_maintenance_mode"]
@@ -229,7 +239,6 @@ def load_data():
         id_counter += 1
 
     ## Cuenta de super admin
-
     admin = User.buscar_por(es_super_admin=True)
     if not admin:
         User.crear(nombre="Admin", apellido="Admin", password="12345", email="admin@ejemplo.com", rol=Role.get(nombre="admin").id, es_super_admin=True)
