@@ -48,14 +48,12 @@ class HistoricSite(BaseModel):
         changes = { key: value for key, value in kwargs.items() if getattr(self, key) != value }
         instance = super().update(**kwargs)
         
-        keys = ["nombre", "descripcion_breve", "descripcion_completa", "ciudad", "provincia", "latitud", "longitud", "estado_conservacion", "anio_inauguracion", "categoria"]
+        keys = ["nombre", "descripcion_breve", "descripcion_completa", "ciudad", "provincia", "latitud", "longitud", "estado_conservacion", "anio_inauguracion", "etiquetas"]
         
         if "visible" in changes:
             SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="STATE_CHANGE", fecha=self.actualizado)
         if  any(key in changes for key in keys):
             SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="UPDATE", fecha=self.actualizado)
-        
-        ## No va a entrar porque no esta implementado
         if "etiquetas" in changes:
             SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="TAG_CHANGE", fecha=self.actualizado)
         

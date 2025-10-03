@@ -82,7 +82,7 @@ def seed(app):
             "longitud": -58.3816,
             "estado_conservacion": "Bueno",
             "anio_inauguracion": 1936,
-            "etiquetas": { "Arquitectura", "Monumento" },
+            "etiquetas": [ "Arquitectura", "Monumento" ],
             "visible": True,
             "tags": []
         },
@@ -96,7 +96,7 @@ def seed(app):
             "longitud": -55.5350,
             "estado_conservacion": "Regular",
             "anio_inauguracion": 1696,
-            "etiquetas": { "Sitio arqueológico", "Jesuita", "Historia" },
+            "etiquetas": [ "Sitio arqueológico", "Jesuita", "Historia" ],
             "visible": True,
             "tags": []
         },
@@ -110,7 +110,7 @@ def seed(app):
             "longitud": -58.3831,
             "estado_conservacion": "Bueno",
             "anio_inauguracion": 1908,
-            "etiquetas": {"Arquitectura", "Infraestructura cultural"},
+            "etiquetas": ["Arquitectura", "Infraestructura cultural"],
             "visible": True,
             "tags": []
         },
@@ -128,7 +128,7 @@ def seed(app):
                     "longitud": -60.0000 + i * 0.1,
                     "estado_conservacion": "Bueno" if i % 2 == 0 else "Regular",
                     "anio_inauguracion": 1800 + i,
-                    "etiquetas": {"Arquitectura", "Infraestructura cultural", "Sitio arqueológico"},
+                    "etiquetas": ["Arquitectura", "Infraestructura cultural", "Sitio arqueológico"],
                     "visible": True,
                     "tags": []
                 }
@@ -138,6 +138,16 @@ def seed(app):
         if HistoricSite.existe(nombre=s["nombre"]):
             print(f"{s['nombre']} ya existe")
             continue
+        
+        tag_objects = []
+        for t in s["etiquetas"]:
+            if not Tag.existe(nombre=t):
+                tag_objects.append(Tag.crear(nombre=t))
+            else: 
+                tag_objects.append(Tag.get(nombre=t))
+
+        s["etiquetas"] = tag_objects
+            
         site = HistoricSite.crear(
             nombre=s["nombre"],
             descripcion_breve=s["descripcion_breve"],
@@ -149,17 +159,9 @@ def seed(app):
             estado_conservacion=s["estado_conservacion"],
             anio_inauguracion=s["anio_inauguracion"],
             visible=s["visible"],
+            etiquetas=s["etiquetas"]
         )
-        # Asociar etiquetas
-        etiquetas = []
-        for tag_name in s["etiquetas"]:
-            if not Tag.existe(nombre=tag_name):
-                tag = Tag.crear(nombre=tag_name)
-            else: tag = Tag.get(nombre=tag_name)
-            etiquetas.append(tag)
-        site.etiquetas = etiquetas
-        db.session.commit()
-
+        
 ## Datos importantes para el normal funcionamiento de la app
 ## Ej: roles, permisos, cuenta de admin, etc.
 def load_data():
@@ -222,11 +224,7 @@ def load_data():
     from src.core.models.Tag import Tag
     tags = ["Monumento", "Museo", "Edificio", "Sitio arqueológico", "Infraestructura cultural", "Arquitectura", "Colonial", "Brutalista", "Postmodernismo", "Plaza"]
     for tag in tags:
-        if not Tag.existe(nombre=tag):
-            Tag.crear(nombre=tag)
-        else:
-            print(f"El tag {tag} ya existe")
-        id_counter += 1
+        if not Tag.existe(nombre=tag): Tag.crear(nombre=tag)
 
     ## Feature Flags
     nombres_flags = ["reviews_enabled", "portal_maintenance_mode", "admin_maintenance_mode"]
