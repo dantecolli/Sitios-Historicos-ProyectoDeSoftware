@@ -30,6 +30,7 @@ def reset_db():
     from src.core.models.HistorialSitio import SiteHistory
     from src.core.models.Role import Role, Permission, RolePermission
     from src.core.models.FeatureFlags import FeatureFlag
+    from src.core.models.Tag import Tag
     
     #db.drop_all()
     #db.create_all() // lo comento para poder crear usuarios y q no se borren
