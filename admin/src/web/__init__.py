@@ -9,6 +9,7 @@ session = Session()
 
 def create_app(env="development", static_folder="../../static"):
     app = Flask(__name__, static_folder=static_folder)
+    app.jinja_env.date_format = "%d-%m-%Y"
     
     ## Configuracion
     from src.web.config import config

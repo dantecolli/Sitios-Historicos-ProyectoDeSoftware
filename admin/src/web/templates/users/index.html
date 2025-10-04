@@ -19,6 +19,25 @@
         <th>Nombre</th>
         <th>Apellido</th>
         <th>Email</th>
+        <th>
+          <a href="{{ url_for('users.index', paginate=True, order_by='creado', order=('asc' if current_sort != 'creado' or current_order == 'desc' else 'desc'), page=request.args.get('page', 1)) }}" 
+             class="text-decoration-none text-dark align-items-center gap-1">
+            Creación
+            {% if current_sort == 'creado' %}
+              {% if current_order == 'asc' %}
+                <i class="bi bi-arrow-up"> ↑ </i>
+              {% else %}
+                <i class="bi bi-arrow-down"> ↓ </i>
+              {% endif %}
+                <a href="{{ url_for('users.index', paginate=True, order_by='id', order='asc', page=request.args.get('page', 1)) }}" 
+                  class="text-muted text-decoration-none" title="Quitar ordenamiento">
+                 <i class="bi bi-x"> x </i>
+                </a>
+            {% else %}
+              <i class="bi bi-arrow-down-up text-muted"> ↕ </i>
+            {% endif %}
+          </a>
+        </th>
         <th>Rol</th>
         <th>Activo</th>
         <th>Acciones</th>
@@ -30,6 +49,7 @@
         <td>{{ user.nombre }}</td>
         <td>{{ user.apellido }}</td>
         <td>{{ user.email }}</td>
+        <td>{{ user.creado.strftime('%d-%m-%Y') }}</td>
         <td>{{ user.rol_relacion.nombre }}</td>
         <td>
           {% if not user.es_super_admin and not user.rol_relacion.nombre == "admin" %}

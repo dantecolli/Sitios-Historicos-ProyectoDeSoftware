@@ -8,11 +8,8 @@ bp = Blueprint("users", __name__, url_prefix="/usuarios")
 @bp.get("/")
 @login_required
 def index():
-    if request.args.get("page"):
-        page = int(request.args.get("page"))
-    else :
-        page = 1
-    return render_template("users/index.html", list = User.listar_todos(paginate=True, page=page))
+    list = User.listar_todos(paginate=True, order_by=request.args.get("order_by", "id"), order=request.args.get("order", "asc"))
+    return render_template("users/index.html", list=list, current_sort=request.args.get("order_by", "id"), current_order=request.args.get("order", "asc"))
 
 @bp.route("/new", methods=["GET", "POST"])
 def create():
@@ -25,7 +22,6 @@ def create():
         User.crear(**data)
         flash("Usuario creado", "success")
         return render_template("users/index.html", list=User.listar_todos(paginate=True))
-
     return render_template("users/form.html", mode="create")
 
 @bp.route("/<int:user_id>/edit", methods=["GET", "POST"])
