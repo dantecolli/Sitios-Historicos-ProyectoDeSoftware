@@ -16,7 +16,6 @@
 <table class="table table-striped align-middle">
   <thead>
     <tr>
-        <th>ID</th>
         <th>Nombre</th>
         <th>Apellido</th>
         <th>Email</th>
@@ -28,13 +27,12 @@
   <tbody>
     {% for user in list.items %}
       <tr>
-        <td>{{ user.id }}</td>
         <td>{{ user.nombre }}</td>
         <td>{{ user.apellido }}</td>
         <td>{{ user.email }}</td>
         <td>{{ user.rol_relacion.nombre }}</td>
         <td>
-          {% if not user.es_super_admin and not user.rol_relacion.name == "admin" %}
+          {% if not user.es_super_admin and not user.rol_relacion.nombre == "admin" %}
           <form action="{{ url_for('users.toggle_activo', user_id=user.id) }}" method="POST">
               <label class="switch">
                   <input type="checkbox"
