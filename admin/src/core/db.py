@@ -17,7 +17,7 @@ def initialize_db(app, env):
             pass
 
         elif env == "production":
-            create_tables()
+            reset_db()
             load_data()
             pass
 
