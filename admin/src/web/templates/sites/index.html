@@ -26,6 +26,12 @@
       <input class="form-control" type="text" name="provincia" value="{{ request.args.get('provincia','') }}">
     </div>
 
+    <!-- Categoría -->
+    <div class="col-md-4">
+      <label class="form-label text-black">Categoría</label>
+      <input class="form-control" type="text" name="provincia" value="{{ request.args.get('categoria','') }}">
+    </div>   
+
     <!-- Etiquetas -->
     <div class="col-md-4">
       <label class="form-label text-black">Etiquetas</label>
@@ -75,7 +81,6 @@
 <table class="table table-striped align-middle">
   <thead>
     <tr>
-      <th>ID</th>
       <th>Nombre</th>
       <th>Ciudad</th>
       <th>Prov.</th>
@@ -93,7 +98,6 @@
   <tbody>
     {% for s in items %}
       <tr>
-        <td>{{ s.id }}</td>
         <td>{{ s.nombre }}</td>
         <td>{{ s.ciudad }}</td>
         <td>{{ s.provincia }}</td>

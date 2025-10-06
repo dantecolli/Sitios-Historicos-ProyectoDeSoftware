@@ -16,7 +16,6 @@ def index():
     page = max(int(request.args.get("page", 1)), 1)
     per_page = 25
     pagination = HistoricSite.buscar_paginado(request.args, page, per_page)
-    print(pagination.items[1].etiquetas[0].nombre)
     return render_template("sites/index.html", pagination=pagination, items=pagination.items) # se revuelven la cantidad por pagina en el servidor 
 
 from src.core.models.Tag import Tag
@@ -45,12 +44,7 @@ def edit(site_id):
     site = HistoricSite.get(id=site_id) or abort(404)
     if request.method == "POST":
         data = _validate_site_form(request.form)
-        site = site.update(**data, user_id=session.get("user_id"))
-        
-        # Actualizar etiquetas
-        tag_ids = request.form.getlist("etiquetas")
-        site.etiquetas = Tag.query.filter(Tag.id.in_(tag_ids)).all()
-        db.session.commit()
+        site = site.update(**data, user_id=session.get("user_id"), etiquetas=Tag.query.filter(Tag.id.in_(request.form.getlist("etiquetas"))).all())
 
         flash("Sitio actualizado", "success")
         return redirect(url_for("sites.index"))

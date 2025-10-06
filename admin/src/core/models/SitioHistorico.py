@@ -13,6 +13,7 @@ class HistoricSite(BaseModel):
     descripcion_completa = db.Column(db.Text, nullable=False)
     ciudad = db.Column(db.String(100), nullable=False, index=True)
     provincia = db.Column(db.String(100), nullable=False, index=True)
+    categoria = db.Column(db.String(100), nullable=False, index=True)
     latitud = db.Column(db.Float, nullable=False)
     longitud = db.Column(db.Float, nullable=False)
     estado_conservacion = db.Column(db.Enum("Bueno","Regular","Malo", name="estado_conservacion"), nullable=False, index=True)
@@ -45,10 +46,12 @@ class HistoricSite(BaseModel):
         if "user_id" in kwargs:
             self.user_id = kwargs.pop("user_id")
         
+        print(kwargs)
+        
         changes = { key: value for key, value in kwargs.items() if getattr(self, key) != value }
         instance = super().update(**kwargs)
         
-        keys = ["nombre", "descripcion_breve", "descripcion_completa", "ciudad", "provincia", "latitud", "longitud", "estado_conservacion", "anio_inauguracion", "etiquetas"]
+        keys = ["nombre", "descripcion_breve", "descripcion_completa", "ciudad", "provincia", "latitud", "longitud", "estado_conservacion", "anio_inauguracion", "categoria"]
         
         if "visible" in changes:
             SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="STATE_CHANGE", fecha=self.actualizado)
