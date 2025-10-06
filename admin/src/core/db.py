@@ -34,7 +34,7 @@ def reset_db():
     
     db.drop_all()
     db.create_all()
-    
+
 def create_tables():
     from src.core.models.Base import BaseModel
     from src.core.models.User import User
@@ -181,7 +181,9 @@ def load_data():
         id_counter += 1
 
     ## Permisos
-    permisos = ["user_index", "user_new", "user_update", "user_destroy", "user_show"]
+    permisos = ["user_index", "user_new", "user_update", "user_destroy", "user_show",
+     "site_index", "site_new", "site_update", "site_destroy", "site_show",
+      "site_export", "site_view_history", "tag_index", "tag_new", "tag_update", "tag_destroy"]
     id_counter = 1
     for permiso in permisos:
         if not Permission.existe(nombre=permiso):
@@ -193,8 +195,9 @@ def load_data():
     ## Asignar permisos a roles
     role_permissions = {
         1: permisos,  # Admin tiene todos los permisos
-        2: ["user_index", "user_show"],  # Editor tiene permisos limitados
-        3: []  # Usuario no tiene permisos especiales
+        2: ["user_index", "user_show", "user_update", "site_index", "site_show", "site_update"
+        , "tag_index", "tag_new", "tag_update", "tag_destroy"],  # Editor tiene permisos limitados
+        3: ["site_index"]  # Usuario no tiene permisos especiales
     }
     id_counter = 1
     for role_id, perms in role_permissions.items():

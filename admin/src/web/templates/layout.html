@@ -25,21 +25,27 @@
         - Inicio
       </a>
       {% if is_authenticated() %}
-          <a class="nav-link" href="{{ url_for('sites.index') }}">
-            - Gestión de sitios históricos
-          </a>
+          {% if has_permission('site_index') or session.get('is_super_admin') %}
+            <a class="nav-link" href="{{ url_for('sites.index') }}">
+              - Gestión de sitios históricos
+            </a>
+          {% endif %}
           <a class="nav-link" href="{{ url_for('home') }}">
             - Validación de propuestas
           </a>
           <a class="nav-link" href="{{ url_for('home') }}">
             - Moderación de reseñas
           </a>
-          <a class="nav-link" href="{{ url_for('users.index') }}">
-            - Gestión de usuarios
-          </a>
-          <a class="nav-link" href="{{ url_for('flags.index') }}">
-            - Feature Flags
-          </a>
+          {% if has_permission('user_index') or session.get('is_super_admin') %}
+            <a class="nav-link" href="{{ url_for('users.index') }}">
+              - Gestión de usuarios
+            </a>
+          {% endif %}
+          {% if session.get('es_super_admin') %}
+            <a class="nav-link" href="{{ url_for('flags.index') }}">
+              - Feature Flags
+            </a>
+          {% endif %}
       {% endif %}
       <a class="nav-link" 
     </nav>

@@ -1,17 +1,18 @@
 from src.core.models.User import User
 from flask import Blueprint, render_template, request, flash
 from src.core.models.Role import Role
-from src.web.controllers.auth import login_required
+from src.web.controllers.auth import login_required, permission_required
 
 bp = Blueprint("users", __name__, url_prefix="/usuarios")
 
 @bp.get("/")
-@login_required
+@permission_required('user_index')
 def index():
     list = User.listar_todos(paginate=True, order_by=request.args.get("order_by", "id"), order=request.args.get("order", "asc"))
     return render_template("users/index.html", list=list, current_sort=request.args.get("order_by", "id"), current_order=request.args.get("order", "asc"))
 
 @bp.route("/new", methods=["GET", "POST"])
+@permission_required('user_create')
 def create():
     if request.method == "POST":
         data = request.form
@@ -25,6 +26,7 @@ def create():
     return render_template("users/form.html", mode="create")
 
 @bp.route("/<int:user_id>/edit", methods=["GET", "POST"])
+@permission_required('user_update')
 def edit(user_id):
     user = User.get(id=user_id)
     if request.method == "POST":
@@ -37,6 +39,7 @@ def edit(user_id):
     return render_template("users/form.html", mode="edit", user=user)
 
 @bp.post("/<int:user_id>/toggle_activo")
+@permission_required('user_update')
 def toggle_activo(user_id):
     user = User.get(id=user_id)
     if not user:
@@ -45,6 +48,7 @@ def toggle_activo(user_id):
     return render_template("users/index.html", list=User.listar_todos(paginate=True))
 
 @bp.post("/<int:user_id>/delete")
+@permission_required('user_destroy')
 def delete(user_id):
     user = User.get(id=user_id)
     if not user:

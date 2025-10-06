@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from src.core.models.Tag import Tag, slugify_unicode
 from src.core.db import db
-from src.web.controllers.auth import login_required
+from src.web.controllers.auth import login_required, permission_required
 from functools import wraps
 
 bp = Blueprint("tags", __name__, url_prefix="/tags")
@@ -19,8 +19,7 @@ def editor_or_admin_required(f):
 
 # --- Listar tags ---
 @bp.route("/")
-@login_required
-@editor_or_admin_required
+@permission_required('tag_index')
 def index():
     q = request.args.get("q", "")
     order = request.args.get("order", "nombre")
@@ -42,7 +41,7 @@ def index():
 # --- Crear tag ---
 @bp.route("/create", methods=["GET", "POST"])
 @login_required
-@editor_or_admin_required
+@permission_required('tag_new')
 def create():
     if request.method == "POST":
         nombre = request.form.get("nombre")
@@ -58,7 +57,7 @@ def create():
 # --- Editar tag ---
 @bp.route("/<int:id>/edit", methods=["GET", "POST"])
 @login_required
-@editor_or_admin_required
+@permission_required('tag_update')
 def edit(id):
     tag = Tag.query.get_or_404(id)
     if request.method == "POST":
@@ -75,8 +74,7 @@ def edit(id):
 
 # --- Eliminar tag ---
 @bp.route("/<int:id>/delete", methods=["POST"])
-@login_required
-@editor_or_admin_required
+@permission_required('tag_destroy')
 def delete(id):
     tag = Tag.query.get_or_404(id)
     try:
