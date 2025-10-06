@@ -74,6 +74,7 @@ def super_admin_required(f):
         if not session.get("es_super_admin"):
             flash("Acceso denegado. Solo super administradores pueden acceder.", "error")
             return redirect(url_for("home"))
+        return f(*args, **kwargs)
     return decorated_function
 
 @bp.route("/login", methods=["GET", "POST"])

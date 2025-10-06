@@ -25,7 +25,7 @@
         - Inicio
       </a>
       {% if is_authenticated() %}
-          {% if has_permission('site_index') or session.get('is_super_admin') %}
+          {% if has_permission('site_index') or session.get('es_super_admin') %}
             <a class="nav-link" href="{{ url_for('sites.index') }}">
               - Gestión de sitios históricos
             </a>
@@ -36,7 +36,7 @@
           <a class="nav-link" href="{{ url_for('home') }}">
             - Moderación de reseñas
           </a>
-          {% if has_permission('user_index') or session.get('is_super_admin') %}
+          {% if has_permission('user_index') or session.get('es_super_admin') %}
             <a class="nav-link" href="{{ url_for('users.index') }}">
               - Gestión de usuarios
             </a>
