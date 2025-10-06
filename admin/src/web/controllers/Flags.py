@@ -8,7 +8,7 @@ bp = Blueprint("flags", __name__, url_prefix="/flags")
 
 # ---------- Rutas ----------
 @bp.route("/", methods=["GET"])
-@login_required
+@super_admin_required
 def index():
     """Lista todas las feature flags con sus estados"""
     try:
@@ -21,7 +21,7 @@ def index():
         return render_template("flags/index.html", flags=[])
 
 @bp.route("/<int:flag_id>/toggle", methods=["POST"])
-@login_required
+@super_admin_required
 def toggle(flag_id):
     """Activa o desactiva una feature flag"""
     try:

@@ -55,11 +55,9 @@ def permission_required(*required_permissions):
                     return redirect(url_for("auth.login"))
             
             # Verificar permisos
-            user_permissions = session.get("permissions", [])
-            print(f"User permissions: {user_permissions}, Required: {required_permissions}")
-            
+            user_permissions = session.get("permissions", [])            
             # Si tiene al menos uno de los permisos requeridos, permite acceso
-            if not any(perm in user_permissions for perm in required_permissions):
+            if not session.get("es_super_admin") and not any(perm in user_permissions for perm in required_permissions):
                 flash(f"Acceso denegado. No tienes permisos suficientes.", "error")
                 return redirect(url_for("home"))
             
@@ -71,15 +69,11 @@ def super_admin_required(f):
     """Decorador para rutas que solo pueden acceder super admins"""
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        if "user_id" not in session:
+        if not is_authenticated():
             return redirect(url_for("auth.login"))
-        
-        user_list = User.buscar_por(id=session["user_id"])
-        if not (user_list and user_list[0].es_super_admin):
-            flash("Acceso denegado. Solo super administradores.", "error")
+        if not session.get("es_super_admin"):
+            flash("Acceso denegado. Solo super administradores pueden acceder.", "error")
             return redirect(url_for("home"))
-        
-        return f(*args, **kwargs)
     return decorated_function
 
 @bp.route("/login", methods=["GET", "POST"])

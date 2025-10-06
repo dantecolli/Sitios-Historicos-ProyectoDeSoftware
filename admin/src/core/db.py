@@ -32,8 +32,8 @@ def reset_db():
     from src.core.models.FeatureFlags import FeatureFlag
     from src.core.models.Tag import Tag
     
-    #db.drop_all()
-    #db.create_all() // lo comento para poder crear usuarios y q no se borren
+    db.drop_all()
+    db.create_all() #// lo comento para poder crear usuarios y q no se borren
 
 def create_tables():
     from src.core.models.Base import BaseModel
@@ -179,7 +179,9 @@ def load_data():
         id_counter += 1
 
     ## Permisos
-    permisos = ["user_index", "user_new", "user_update", "user_destroy", "user_show", "site_index", "site_new", "site_update", "site_destroy", "site_show"]
+    permisos = ["user_index", "user_new", "user_update", "user_destroy", "user_show",
+     "site_index", "site_new", "site_update", "site_destroy", "site_show",
+      "site_export", "site_view_history", "tag_index", "tag_new", "tag_update", "tag_destroy"]
     id_counter = 1
     for permiso in permisos:
         if not Permission.existe(nombre=permiso):
@@ -191,7 +193,8 @@ def load_data():
     ## Asignar permisos a roles
     role_permissions = {
         1: permisos,  # Admin tiene todos los permisos
-        2: ["user_index", "user_show"],  # Editor tiene permisos limitados
+        2: ["user_index", "user_show", "user_update", "site_index", "site_show", "site_update"
+        , "tag_index", "tag_new", "tag_update", "tag_destroy"],  # Editor tiene permisos limitados
         3: []  # Usuario no tiene permisos especiales
     }
     id_counter = 1
