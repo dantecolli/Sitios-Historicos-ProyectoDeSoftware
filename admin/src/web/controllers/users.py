@@ -8,7 +8,19 @@ bp = Blueprint("users", __name__, url_prefix="/usuarios")
 @bp.get("/")
 @permission_required('user_index')
 def index():
-    list = User.listar_todos(paginate=True, order_by=request.args.get("order_by", "id"), order=request.args.get("order", "asc"))
+    order_by = request.args.get("order_by", "id")
+    order = request.args.get("order", "asc")
+    page = max(int(request.args.get("page", 1)), 1)
+    
+    search_args = {}
+    if request.args.get("email"):
+        search_args["email"] = request.args.get("email")
+    if request.args.get("activo"):
+        search_args["activo"] = request.args.get("activo")
+    if request.args.get("rol"):
+        search_args["rol"] = Role.get(nombre=request.args.get("rol")).id
+        
+    list = User.listar_todos(paginate=True, order_by=order_by, order=order, page=page, **search_args)
     return render_template("users/index.html", list=list, current_sort=request.args.get("order_by", "id"), current_order=request.args.get("order", "asc"))
 
 @bp.route("/new", methods=["GET", "POST"])
