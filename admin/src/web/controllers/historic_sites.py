@@ -86,8 +86,15 @@ def export_csv():
     ])
 
     for sitio in sitios:
-        fecha_registro = sitio.creado.strftime("%Y-%m-%d %H:%M") if getattr(sitio, "creado", None) else ""
-        tags = ", ".join([t.nombre for t in getattr(sitio, "etiquetas", [])]) if hasattr(sitio, "etiquetas") else ""
+        # Evita errores si algún campo está vacío
+        fecha_registro = (
+            sitio.creado.strftime("%Y-%m-%d %H:%M") if getattr(sitio, "creado", None) else ""
+        )
+
+        # Si hay tags, los exporta ordenados alfabéticamente y separados por "; "
+        tags = ""
+        if hasattr(sitio, "etiquetas") and sitio.etiquetas:
+            tags = "; ".join(sorted([t.nombre for t in sitio.etiquetas]))
 
         writer.writerow([
             sitio.id or "",
