@@ -18,7 +18,7 @@
       <tr>
         <td>{{ entry.tipo_string }}</td>
         <td>{{ entry.user.email }}</td>
-        <td>{{ entry.fecha }}</td>
+        <td>{{ entry.creado.strftime('%d-%m-%Y - %H:%M:%S') }}</td>
       </tr>
     {% else %}
       <tr><td colspan="10" class="text-center text-muted">Sin resultados</td></tr>

@@ -93,7 +93,18 @@ class BaseModel(db.Model):
 
         safe_kwargs = {k: v for k, v in kwargs.items() if k not in blacklist}
 
-        query = db.session.query(cls).filter_by(**safe_kwargs)
+        query = db.session.query(cls)
+        for key, value in safe_kwargs.items():
+            if value is not None and value != '':
+                column = getattr(cls, key, None)
+                if column is not None:
+                    # Para strings
+                    if isinstance(value, str):
+                        query = query.filter(column.ilike(f"%{value}%"))
+                    else:
+                        # Para no strings
+                        query = query.filter(column == value)
+        
         query = query.order_by(getattr(getattr(cls, order_by), order)())
         if hasattr(cls, 'deleted'):
             query = query.filter_by(deleted=False)
@@ -101,6 +112,7 @@ class BaseModel(db.Model):
             ## Paginación con atributos de clase __paginates__ (bool), __paginates_per_page__ (int)
             ## parametro page incluido en kwargs, default 1
             return query.paginate(page=page, per_page=cls.__paginates_per_page__)
+        
         return query.all()
 
     @classmethod

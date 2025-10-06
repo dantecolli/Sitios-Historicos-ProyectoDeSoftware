@@ -13,7 +13,7 @@ class Role(BaseModel):
             perms = Permission.listar_todos()
         else: 
             role_perms = RolePermission.buscar_por(rol_id = self.id)
-            perms = [role_perm.permission for role_perm in role_perms]
+            perms = [role_perm.permiso for role_perm in role_perms]  # Cambiado de .permission a .permiso
         return [perm.nombre for perm in perms]
 
 
