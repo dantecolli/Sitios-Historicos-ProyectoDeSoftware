@@ -200,8 +200,7 @@ def load_data():
     ## Asignar permisos a roles
     role_permissions = {
         1: permisos,  # Admin tiene todos los permisos
-        2: ["user_index", "user_show", "user_update", "site_index", "site_show", "site_update"
-        , "tag_index", "tag_new", "tag_update", "tag_destroy"],  # Editor tiene permisos limitados
+        2: ["site_index", "site_new", "site_show", "site_update", "site_view_history", "tag_index", "tag_new", "tag_update", "tag_destroy"],  # Editor tiene permisos limitados
         3: ["site_index"]  # Usuario no tiene permisos especiales
     }
     id_counter = 1

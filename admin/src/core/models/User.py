@@ -40,7 +40,9 @@ class User(BaseModel):
             rol_string = kwargs.pop('rol')
             kwargs['rol'] = Role.get(nombre=rol_string).id
         
-        if 'password' in kwargs:
+        print(kwargs)
+        
+        if 'password' in kwargs and kwargs['password'] != "":
             kwargs['password'] = self.hash_password(kwargs['password'])
         else:
             kwargs['password'] = self.password
