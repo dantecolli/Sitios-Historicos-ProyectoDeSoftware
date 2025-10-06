@@ -4,40 +4,54 @@ from src.core.models.HistorialSitio import SiteHistory
 from src.core.db import db
 from src.core.models.SitioHistorico import HistoricSite
 from src.web.utils.sites import _validate_site_form
-from src.web.controllers.auth import login_required
+from src.web.controllers.auth import login_required, permission_required
 
 bp = Blueprint("sites", __name__, url_prefix="/sitios")
 
 # ---------- Rutas ----------
 
 @bp.route("/", methods=["GET"])
-@login_required
+@permission_required('site_index')
 def index():
     page = max(int(request.args.get("page", 1)), 1)
     per_page = 25
     pagination = HistoricSite.buscar_paginado(request.args, page, per_page)
     return render_template("sites/index.html", pagination=pagination, items=pagination.items) # se revuelven la cantidad por pagina en el servidor 
 
+from src.core.models.Tag import Tag
 @bp.route("/new", methods=["GET","POST"])
+@permission_required('site_create')
 def create():
     if request.method == "POST":
         data = _validate_site_form(request.form)
         site = HistoricSite.crear(**data, user_id=session.get("user_id"))
+                # Obtener IDs de las etiquetas seleccionadas
+        tag_ids = request.form.getlist("etiquetas")
+        tags = Tag.query.filter(Tag.id.in_(tag_ids)).all()
+
+        # Crear sitio con etiquetas
+        site = HistoricSite.crear(**data)
+        site.etiquetas = tags
+        db.session.commit()
         flash("Sitio creado", "success")
         return redirect(url_for("sites.index"))
     return render_template("sites/form.html", mode="create")
 
+from src.core.models.Tag import Tag
 @bp.route("/<int:site_id>/edit", methods=["GET","POST"])
+@permission_required('site_update')
 def edit(site_id):
     site = HistoricSite.get(id=site_id) or abort(404)
     if request.method == "POST":
         data = _validate_site_form(request.form)
-        site = site.update(**data, user_id=session.get("user_id"))
+        site = site.update(**data, user_id=session.get("user_id"), etiquetas=Tag.query.filter(Tag.id.in_(request.form.getlist("etiquetas"))).all())
+
         flash("Sitio actualizado", "success")
         return redirect(url_for("sites.index"))
     return render_template("sites/form.html", mode="edit", site=site)
 
 @bp.route("/<int:site_id>/delete", methods=["POST"])
+@permission_required('site_destroy')
 def delete(site_id):
     site = HistoricSite.get(id=site_id) or abort(404)
     site.borrado_logico(user_id=session.get("user_id"))  
@@ -45,6 +59,7 @@ def delete(site_id):
     return redirect(url_for("sites.index"))
 
 @bp.route("/<int:site_id>/historial", methods=["GET"])
+@permission_required('site_view_history')
 def historial(site_id):
     site = HistoricSite.get(id=site_id) or abort(404)
     historial = site.getHistorial()
@@ -56,6 +71,7 @@ from datetime import datetime
 from flask import Response, session
 
 @bp.route("/exportar", methods=["GET"])
+@permission_required('site_export')
 def export_csv():
     # --- chequeo de permisos ---
     if session.get("rol_name") != "admin" and not session.get("es_super_admin"):
@@ -80,8 +96,15 @@ def export_csv():
     ])
 
     for sitio in sitios:
-        fecha_registro = sitio.creado.strftime("%Y-%m-%d %H:%M") if getattr(sitio, "creado", None) else ""
-        tags = ", ".join([t.nombre for t in getattr(sitio, "etiquetas", [])]) if hasattr(sitio, "etiquetas") else ""
+        # Evita errores si algún campo está vacío
+        fecha_registro = (
+            sitio.creado.strftime("%Y-%m-%d %H:%M") if getattr(sitio, "creado", None) else ""
+        )
+
+        # Si hay tags, los exporta ordenados alfabéticamente y separados por "; "
+        tags = ""
+        if hasattr(sitio, "etiquetas") and sitio.etiquetas:
+            tags = "; ".join(sorted([t.nombre for t in sitio.etiquetas]))
 
         writer.writerow([
             sitio.id or "",

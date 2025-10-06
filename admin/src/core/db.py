@@ -32,8 +32,8 @@ def reset_db():
     from src.core.models.FeatureFlags import FeatureFlag
     from src.core.models.Tag import Tag
     
-    #db.drop_all()
-    #db.create_all() // lo comento para poder crear usuarios y q no se borren
+    db.drop_all()
+    db.create_all()
 
 def create_tables():
     from src.core.models.Base import BaseModel
@@ -78,11 +78,12 @@ def seed(app):
             "descripcion_completa": "Construido en 1936 para conmemorar el cuarto centenario de la fundación de la ciudad.",
             "ciudad": "Buenos Aires",
             "provincia": "Buenos Aires",
+            "categoria": "Monumento",
             "latitud": -34.6037,
             "longitud": -58.3816,
             "estado_conservacion": "Bueno",
             "anio_inauguracion": 1936,
-            "categoria": "Arquitectura",
+            "etiquetas": [ "Arquitectura", "Monumento" ],
             "visible": True,
             "tags": []
         },
@@ -92,11 +93,12 @@ def seed(app):
             "descripcion_completa": "Patrimonio de la Humanidad UNESCO, fundada en el siglo XVII.",
             "ciudad": "San Ignacio",
             "provincia": "Misiones",
+            "categoria": "Sitio Arqueológico",
             "latitud": -27.2550,
             "longitud": -55.5350,
             "estado_conservacion": "Regular",
             "anio_inauguracion": 1696,
-            "categoria": "Sitio arqueológico",
+            "etiquetas": [ "Sitio arqueológico", "Jesuita", "Historia" ],
             "visible": True,
             "tags": []
         },
@@ -106,11 +108,12 @@ def seed(app):
             "descripcion_completa": "Considerado uno de los teatros líricos más importantes del mundo, inaugurado en 1908.",
             "ciudad": "Buenos Aires",
             "provincia": "Buenos Aires",
+            "categoria": "Teatro",
             "latitud": -34.6019,
             "longitud": -58.3831,
             "estado_conservacion": "Bueno",
             "anio_inauguracion": 1908,
-            "categoria": "Infraestructura cultural",
+            "etiquetas": ["Arquitectura", "Infraestructura cultural"],
             "visible": True,
             "tags": []
         },
@@ -128,7 +131,8 @@ def seed(app):
                     "longitud": -60.0000 + i * 0.1,
                     "estado_conservacion": "Bueno" if i % 2 == 0 else "Regular",
                     "anio_inauguracion": 1800 + i,
-                    "categoria": "Arquitectura" if i % 3 == 0 else "Sitio arqueológico" if i % 3 == 1 else "Infraestructura cultural",
+                    "categoria": "Museo" if i % 2 == 0 else "Monumento",
+                    "etiquetas": ["Arquitectura", "Infraestructura cultural", "Sitio arqueológico"],
                     "visible": True,
                     "tags": []
                 }
@@ -138,28 +142,31 @@ def seed(app):
         if HistoricSite.existe(nombre=s["nombre"]):
             print(f"{s['nombre']} ya existe")
             continue
+        
+        tag_objects = []
+        for t in s["etiquetas"]:
+            if not Tag.existe(nombre=t):
+                tag_objects.append(Tag.crear(nombre=t))
+            else: 
+                tag_objects.append(Tag.get(nombre=t))
+
+        s["etiquetas"] = tag_objects
+            
         site = HistoricSite.crear(
             nombre=s["nombre"],
             descripcion_breve=s["descripcion_breve"],
             descripcion_completa=s["descripcion_completa"],
             ciudad=s["ciudad"],
             provincia=s["provincia"],
+            categoria=s["categoria"],
             latitud=s["latitud"],
             longitud=s["longitud"],
             estado_conservacion=s["estado_conservacion"],
             anio_inauguracion=s["anio_inauguracion"],
-            categoria=s["categoria"],
             visible=s["visible"],
+            etiquetas=s["etiquetas"]
         )
-        # Asociar etiquetas
-        etiquetas = []
-        for tag_name in s["tags"]:
-            if not Tag.existe(nombre=tag_name):
-                tag = Tag.crear(nombre=tag_name)
-            etiquetas.append(tag)
-        site.etiquetas = etiquetas
-        db.session.commit()
-
+        
 ## Datos importantes para el normal funcionamiento de la app
 ## Ej: roles, permisos, cuenta de admin, etc.
 def load_data():
@@ -179,7 +186,9 @@ def load_data():
         id_counter += 1
 
     ## Permisos
-    permisos = ["user_index", "user_new", "user_update", "user_destroy", "user_show"]
+    permisos = ["user_index", "user_new", "user_update", "user_destroy", "user_show",
+     "site_index", "site_new", "site_update", "site_destroy", "site_show",
+      "site_export", "site_view_history", "tag_index", "tag_new", "tag_update", "tag_destroy"]
     id_counter = 1
     for permiso in permisos:
         if not Permission.existe(nombre=permiso):
@@ -191,8 +200,8 @@ def load_data():
     ## Asignar permisos a roles
     role_permissions = {
         1: permisos,  # Admin tiene todos los permisos
-        2: ["user_index", "user_show"],  # Editor tiene permisos limitados
-        3: []  # Usuario no tiene permisos especiales
+        2: ["site_index", "site_new", "site_show", "site_update", "site_view_history", "tag_index", "tag_new", "tag_update", "tag_destroy"],  # Editor tiene permisos limitados
+        3: ["site_index"]  # Usuario no tiene permisos especiales
     }
     id_counter = 1
     for role_id, perms in role_permissions.items():
@@ -217,6 +226,12 @@ def load_data():
         else:
             print(f"El rol con id {role_id} no existe")
         id_counter += 1
+        
+    ## Tags iniciales
+    from src.core.models.Tag import Tag
+    tags = ["Monumento", "Museo", "Edificio", "Sitio arqueológico", "Infraestructura cultural", "Arquitectura", "Colonial", "Brutalista", "Postmodernismo", "Plaza"]
+    for tag in tags:
+        if not Tag.existe(nombre=tag): Tag.crear(nombre=tag)
 
     ## Feature Flags
     nombres_flags = ["reviews_enabled", "portal_maintenance_mode", "admin_maintenance_mode"]
@@ -229,7 +244,6 @@ def load_data():
         id_counter += 1
 
     ## Cuenta de super admin
-
     admin = User.buscar_por(es_super_admin=True)
     if not admin:
         User.crear(nombre="Admin", apellido="Admin", password="12345", email="admin@ejemplo.com", rol=Role.get(nombre="admin").id, es_super_admin=True)

@@ -40,10 +40,16 @@ class User(BaseModel):
             rol_string = kwargs.pop('rol')
             kwargs['rol'] = Role.get(nombre=rol_string).id
         
-        if 'password' in kwargs and kwargs['password']:
+        print(kwargs)
+        
+        if 'password' in kwargs and kwargs['password'] != "":
             kwargs['password'] = self.hash_password(kwargs['password'])
+        else:
+            kwargs['password'] = self.password
+        
         if 'rol' in kwargs and kwargs['rol'] == Role.get(nombre='admin'):
             kwargs['activo'] = True
+            
         super().update(**kwargs)
 
     ## Encriptado y desencriptado de contraseñas. Por ahi haya que ponerlo en un modulo aparte para el tema de sesiones
@@ -75,4 +81,4 @@ class User(BaseModel):
         return perms
     
     def __repr__(self):
-        return f"<User {self.email, self.nombre, self.apellido, self.rol.nombre, self.activo}>"
+        return f"<User {self.email, self.nombre, self.apellido, self.rol, self.activo}>"

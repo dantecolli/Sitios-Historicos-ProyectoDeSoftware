@@ -4,10 +4,49 @@
 
 {% block content %}
 
-<!-- Botones -->
-<div class="col-12 d-flex gap-2 mt-3">
-    <!--<button class="btn btn-primary" type="submit">Buscar</button>-->
-    <a class="btn btn-success ms-auto" href="{{ url_for('users.create') }}">Nuevo usuario</a>
+<!-- Filtros / Búsqueda avanzada -->
+<form class="card card-body mb-3" method="get" action="{{ url_for('users.index') }}">
+  <div class="row g-3">
+
+    <!-- Email -->
+    <div class="col-md-4">
+      <label class="form-label text-black">Email</label>
+      <input class="form-control" type="text" name="email" value="{{ request.args.get('email','') }}">
+    </div>
+
+    <!-- Rol -->
+    <div class="col-md-4">
+      <label class="form-label text-black">Rol</label>
+      <select class="form-select" name="rol">
+        <option value="">-- Todos --</option>
+        {% for opt in ['usuario', 'editor', 'admin'] %}
+          <option value="{{ opt }}" {{ 'selected' if request.args.get('rol')==opt else '' }}>{{ opt }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Activo -->
+    <div class="col-md-4">
+      <label class="form-label text-black">Activo</label>
+      <select class="form-select" name="activo">
+        <option value="">-- Todos --</option>
+        <option value="1" {{ 'selected' if request.args.get('activo')=='1' else '' }}>Sí</option>
+        <option value="0" {{ 'selected' if request.args.get('activo')=='0' else '' }}>No</option>
+      </select>
+    </div>
+
+    <!-- Botones -->
+    <div class="col-12 d-flex gap-2 mt-3">
+      <button class="btn btn-primary" type="submit">Buscar</button>
+    </div>
+
+  </div>
+</form>
+
+<div class="ms-auto d-flex gap-2">
+  {% if has_permission('user_new') %}
+    <a class="btn btn-success" href="{{ url_for('users.create') }}">Nuevo usuario</a>
+  {% endif %}
 </div>
 
 <!-- Listado -->
@@ -16,10 +55,28 @@
 <table class="table table-striped align-middle">
   <thead>
     <tr>
-        <th>ID</th>
         <th>Nombre</th>
         <th>Apellido</th>
         <th>Email</th>
+        <th>
+          <a href="{{ url_for('users.index', paginate=True, order_by='creado', order=('asc' if current_sort != 'creado' or current_order == 'desc' else 'desc'), page=request.args.get('page', 1)) }}" 
+             class="text-decoration-none text-dark align-items-center gap-1">
+            Creación
+            {% if current_sort == 'creado' %}
+              {% if current_order == 'asc' %}
+                <i class="bi bi-arrow-up"> ↑ </i>
+              {% else %}
+                <i class="bi bi-arrow-down"> ↓ </i>
+              {% endif %}
+                <a href="{{ url_for('users.index', paginate=True, order_by='id', order='asc', page=request.args.get('page', 1)) }}" 
+                  class="text-muted text-decoration-none" title="Quitar ordenamiento">
+                 <i class="bi bi-x"> x </i>
+                </a>
+            {% else %}
+              <i class="bi bi-arrow-down-up text-muted"> ↕ </i>
+            {% endif %}
+          </a>
+        </th>
         <th>Rol</th>
         <th>Activo</th>
         <th>Acciones</th>
@@ -28,29 +85,35 @@
   <tbody>
     {% for user in list.items %}
       <tr>
-        <td>{{ user.id }}</td>
         <td>{{ user.nombre }}</td>
         <td>{{ user.apellido }}</td>
         <td>{{ user.email }}</td>
+        <td>{{ user.creado.strftime('%d-%m-%Y - %H:%M:%S') }}</td>
         <td>{{ user.rol_relacion.nombre }}</td>
         <td>
-          {% if not user.es_super_admin and not user.rol_relacion.name == "admin" %}
-          <form action="{{ url_for('users.toggle_activo', user_id=user.id) }}" method="POST">
-              <label class="switch">
-                  <input type="checkbox"
-                        {% if user.activo %}checked{% endif %}
-                        onchange="this.form.submit()">
-                  <span class="slider round"></span>
-              </label>
-          </form>
+          {% if has_permission('user_update') %}
+            {% if not user.es_super_admin and not user.rol_relacion.nombre == "admin" %}
+            <form action="{{ url_for('users.toggle_activo', user_id=user.id) }}" method="POST">
+                <label class="switch">
+                    <input type="checkbox"
+                          {% if user.activo %}checked{% endif %}
+                          onchange="this.form.submit()">
+                    <span class="slider round"></span>
+                </label>
+            </form>
+            {% endif %}
           {% endif %}
         </td>
         <td class="d-flex gap-2">
+          {% if has_permission('user_update') or session.get('es_super_admin') %}
             <a class="btn btn-sm btn-outline-primary" href="{{ url_for('users.edit', user_id=user.id) }}">Editar</a>
+          {% endif %}
+          {% if has_permission('user_destroy') %}
             {% if user.rol != "superadmin" %}
             <form method="post" action="{{ url_for('users.delete', user_id=user.id) }}" onsubmit="return confirm('¿Eliminar usuario?');">
             <button class="btn btn-sm btn-outline-danger" type="submit">Eliminar</button>
             {% endif %}
+          {% endif %}
           </form>
         </td>
       </tr>

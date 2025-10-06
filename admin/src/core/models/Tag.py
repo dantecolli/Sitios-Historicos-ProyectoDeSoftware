@@ -1,5 +1,6 @@
 import unicodedata
 from src.core.db import db
+from src.core.models.Base import BaseModel
 
 def slugify_unicode(value: str) -> str:
     value = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii")
@@ -11,7 +12,7 @@ site_tags = db.Table(
     db.Column("tag_id", db.Integer, db.ForeignKey("tags.id"), primary_key=True)
 )
 
-class Tag(db.Model):
+class Tag(BaseModel):
     __tablename__ = "tags"
 
     id = db.Column(db.Integer, primary_key=True)

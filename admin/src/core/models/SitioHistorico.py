@@ -13,11 +13,11 @@ class HistoricSite(BaseModel):
     descripcion_completa = db.Column(db.Text, nullable=False)
     ciudad = db.Column(db.String(100), nullable=False, index=True)
     provincia = db.Column(db.String(100), nullable=False, index=True)
+    categoria = db.Column(db.String(100), nullable=False, index=True)
     latitud = db.Column(db.Float, nullable=False)
     longitud = db.Column(db.Float, nullable=False)
     estado_conservacion = db.Column(db.Enum("Bueno","Regular","Malo", name="estado_conservacion"), nullable=False, index=True)
     anio_inauguracion = db.Column(db.Integer, nullable=True, index=True)
-    categoria = db.Column(db.String(80), nullable=False, index=True)
     visible = db.Column(db.Boolean, default=False, index=True)
     
     ## Temporal hasta integrar el login, se usa para hardcodear ejemplos
@@ -38,7 +38,7 @@ class HistoricSite(BaseModel):
         if "user_id" in kwargs:
             instance.user_id = kwargs.pop("user_id")
         
-        SiteHistory.crear(sitio=instance, user_id=instance.user_id, tipo="CREATE", fecha=instance.creado)
+        SiteHistory.crear(sitio=instance, user_id=instance.user_id, tipo="CREATE")
         return instance
     
     def update(self, **kwargs) -> object:
@@ -52,13 +52,11 @@ class HistoricSite(BaseModel):
         keys = ["nombre", "descripcion_breve", "descripcion_completa", "ciudad", "provincia", "latitud", "longitud", "estado_conservacion", "anio_inauguracion", "categoria"]
         
         if "visible" in changes:
-            SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="STATE_CHANGE", fecha=self.actualizado)
+            SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="STATE_CHANGE")
         if  any(key in changes for key in keys):
-            SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="UPDATE", fecha=self.actualizado)
-        
-        ## No va a entrar porque no esta implementado
+            SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="UPDATE")
         if "etiquetas" in changes:
-            SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="TAG_CHANGE", fecha=self.actualizado)
+            SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="TAG_CHANGE")
         
         return instance
     
@@ -69,7 +67,7 @@ class HistoricSite(BaseModel):
         
         super().borrado_logico()
         
-        SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="DELETE", fecha=self.actualizado)
+        SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="DELETE")
 
     @classmethod
     def buscar_paginado(cls, args, page=1, per_page=25):
@@ -126,7 +124,7 @@ class HistoricSite(BaseModel):
     
     def getHistorial(self):
         from src.core.models.HistorialSitio import SiteHistory
-        hist = SiteHistory.buscar_por(sitio_id=self.id, order_by="fecha", order="desc")
+        hist = SiteHistory.buscar_por(sitio_id=self.id, order_by="creado", order="desc")
         return hist
     
 
