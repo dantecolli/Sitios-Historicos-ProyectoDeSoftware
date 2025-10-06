@@ -6,22 +6,24 @@ load_dotenv()
 
 class Config:
     TESTING = False
-    SECRET_KEY = getenv("SECRET_KEY")  # ✅ lee del .env
-
     FLASK_SESSION_TYPE = 'filesystem'
     
-    print("=== ALL ENVIRONMENT VARIABLES ===")
-    for key, value in os.environ.items():
-        print(f"{key}: {value}")
+    ## Por si falla algo de las env variables
+    ## print("=== ALL ENVIRONMENT VARIABLES ===")
+    ## for key, value in os.environ.items():
+    ##     print(f"{key}: {value}")
 
 class ProductionConfig(Config):
     ## Segun la practica, hay que hacer esto:
     ## SQLALCHEMY_ENGINES = { "default" : environ.get("DATABASE_URL") }
     ## Lo siguiente es consistente con la arquitectura actual. Depende de cómo encaremos la clase base para los modelos.
+    SECRET_KEY = environ.get(".ENV_SECRET_KEY")
+    
     SQLALCHEMY_DATABASE_URI = environ.get("DATABASE_URL")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
 class DevelopmentConfig(Config):
+    SECRET_KEY = getenv("SECRET_KEY")
     DEBUG = True
     SQLALCHEMY_DATABASE_URI = getenv("SQLALCHEMY_DATABASE_URI")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
