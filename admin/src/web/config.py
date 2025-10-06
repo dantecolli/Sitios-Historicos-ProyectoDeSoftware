@@ -1,4 +1,5 @@
 from os import environ, getenv
+import os
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -8,6 +9,10 @@ class Config:
     SECRET_KEY = getenv("SECRET_KEY")  # ✅ lee del .env
 
     FLASK_SESSION_TYPE = 'filesystem'
+    
+    print("=== ALL ENVIRONMENT VARIABLES ===")
+    for key, value in os.environ.items():
+        print(f"{key}: {value}")
 
 class ProductionConfig(Config):
     ## Segun la practica, hay que hacer esto:
