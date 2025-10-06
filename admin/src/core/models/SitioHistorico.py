@@ -38,7 +38,7 @@ class HistoricSite(BaseModel):
         if "user_id" in kwargs:
             instance.user_id = kwargs.pop("user_id")
         
-        SiteHistory.crear(sitio=instance, user_id=instance.user_id, tipo="CREATE", fecha=instance.creado)
+        SiteHistory.crear(sitio=instance, user_id=instance.user_id, tipo="CREATE")
         return instance
     
     def update(self, **kwargs) -> object:
@@ -46,19 +46,17 @@ class HistoricSite(BaseModel):
         if "user_id" in kwargs:
             self.user_id = kwargs.pop("user_id")
         
-        print(kwargs)
-        
         changes = { key: value for key, value in kwargs.items() if getattr(self, key) != value }
         instance = super().update(**kwargs)
         
         keys = ["nombre", "descripcion_breve", "descripcion_completa", "ciudad", "provincia", "latitud", "longitud", "estado_conservacion", "anio_inauguracion", "categoria"]
         
         if "visible" in changes:
-            SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="STATE_CHANGE", fecha=self.actualizado)
+            SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="STATE_CHANGE")
         if  any(key in changes for key in keys):
-            SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="UPDATE", fecha=self.actualizado)
+            SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="UPDATE")
         if "etiquetas" in changes:
-            SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="TAG_CHANGE", fecha=self.actualizado)
+            SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="TAG_CHANGE")
         
         return instance
     
@@ -69,7 +67,7 @@ class HistoricSite(BaseModel):
         
         super().borrado_logico()
         
-        SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="DELETE", fecha=self.actualizado)
+        SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="DELETE")
 
     @classmethod
     def buscar_paginado(cls, args, page=1, per_page=25):
@@ -126,7 +124,7 @@ class HistoricSite(BaseModel):
     
     def getHistorial(self):
         from src.core.models.HistorialSitio import SiteHistory
-        hist = SiteHistory.buscar_por(sitio_id=self.id, order_by="fecha", order="desc")
+        hist = SiteHistory.buscar_por(sitio_id=self.id, order_by="creado", order="desc")
         return hist
     
 
