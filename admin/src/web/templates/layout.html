@@ -46,6 +46,11 @@
               - Feature Flags
             </a>
           {% endif %}
+          {% if has_permission('tag_index') or session.get('es_super_admin') %}
+          <a class="nav-link" href="{{ url_for('tags.index') }}">
+            - Gestión de Tags
+          </a>
+          {% endif %}
       {% endif %}
       <a class="nav-link" 
     </nav>
