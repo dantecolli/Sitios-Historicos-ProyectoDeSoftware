@@ -59,10 +59,12 @@
     <div class="col-12 d-flex gap-2 mt-3">
       <button class="btn btn-primary" type="submit">Buscar</button>
       <div class="ms-auto d-flex gap-2">
-        {% if session.get("rol_name") == "admin" %}
+        {% if has_permission('site_export') %}
           <a class="btn btn-success" href="{{ url_for('sites.export_csv', **request.args) }}">Exportar CSV</a>
         {% endif %}
+        {% if has_permission('site_new') %}
           <a class="btn btn-success" href="{{ url_for('sites.create') }}">Nuevo sitio</a>
+        {% endif %}
       </div>
     </div>
 
@@ -81,8 +83,10 @@
       <th>Lng</th>
       <th>Estado</th>
       <th>Categoría</th>
-      <th>Visible</th>
-      <th>Acciones</th>
+      {% if has_permission('site_view_history') or has_permission('site_update') or has_permission('site_destroy') %}  
+        <th>Visible</th>
+        <th>Acciones</th>
+      {% endif %}
     </tr>
   </thead>
   <tbody>
@@ -96,14 +100,22 @@
         <td>{{ '%.5f'|format(s.longitud) }}</td>
         <td>{{ s.estado_conservacion }}</td>
         <td>{{ s.categoria }}</td>
-        <td>{{ 'Sí' if s.visible else 'No' }}</td>
-        <td class="d-flex gap-2">
-          <a class="btn btn-sm btn-outline-primary" href="{{ url_for('sites.historial', site_id=s.id) }}">Historial</a>
-          <a class="btn btn-sm btn-outline-primary" href="{{ url_for('sites.edit', site_id=s.id) }}">Editar</a>
-          <form method="post" action="{{ url_for('sites.delete', site_id=s.id) }}" onsubmit="return confirm('¿Eliminar sitio?');">
-            <button class="btn btn-sm btn-outline-danger" type="submit">Eliminar</button>
-          </form>
-        </td>
+        {% if has_permission('site_view_history') or has_permission('site_update') or has_permission('site_destroy') %}
+          <td>{{ 'Sí' if s.visible else 'No' }}</td>
+          <td class="d-flex gap-2">
+            {% if has_permission('site_view_history') %}
+              <a class="btn btn-sm btn-outline-primary" href="{{ url_for('sites.historial', site_id=s.id) }}">Historial</a>
+            {% endif %}
+            {% if has_permission('site_update') %}
+              <a class="btn btn-sm btn-outline-primary" href="{{ url_for('sites.edit', site_id=s.id) }}">Editar</a>
+            {% endif %}
+            {% if has_permission('site_destroy') %}
+              <form method="post" action="{{ url_for('sites.delete', site_id=s.id) }}" onsubmit="return confirm('¿Eliminar sitio?');" class="d-inline">
+                <button class="btn btn-sm btn-outline-danger" type="submit">Eliminar</button>
+              </form>
+            {% endif %}
+          </td>
+        {% endif %}
       </tr>
     {% else %}
       <tr><td colspan="10" class="text-center text-muted">Sin resultados</td></tr>

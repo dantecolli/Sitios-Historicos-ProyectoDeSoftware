@@ -41,7 +41,7 @@
               - Gestión de usuarios
             </a>
           {% endif %}
-          {% if session.get('is_super_admin') %}
+          {% if session.get('es_super_admin') %}
             <a class="nav-link" href="{{ url_for('flags.index') }}">
               - Feature Flags
             </a>

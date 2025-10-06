@@ -195,7 +195,7 @@ def load_data():
         1: permisos,  # Admin tiene todos los permisos
         2: ["user_index", "user_show", "user_update", "site_index", "site_show", "site_update"
         , "tag_index", "tag_new", "tag_update", "tag_destroy"],  # Editor tiene permisos limitados
-        3: []  # Usuario no tiene permisos especiales
+        3: ["site_index"]  # Usuario no tiene permisos especiales
     }
     id_counter = 1
     for role_id, perms in role_permissions.items():
