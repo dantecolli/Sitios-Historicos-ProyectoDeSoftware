@@ -19,16 +19,26 @@ def index():
     print(pagination.items[1].etiquetas[0].nombre)
     return render_template("sites/index.html", pagination=pagination, items=pagination.items) # se revuelven la cantidad por pagina en el servidor 
 
+from src.core.models.Tag import Tag
 @bp.route("/new", methods=["GET","POST"])
 @permission_required('site_create')
 def create():
     if request.method == "POST":
         data = _validate_site_form(request.form)
         site = HistoricSite.crear(**data, user_id=session.get("user_id"))
+                # Obtener IDs de las etiquetas seleccionadas
+        tag_ids = request.form.getlist("etiquetas")
+        tags = Tag.query.filter(Tag.id.in_(tag_ids)).all()
+
+        # Crear sitio con etiquetas
+        site = HistoricSite.crear(**data)
+        site.etiquetas = tags
+        db.session.commit()
         flash("Sitio creado", "success")
         return redirect(url_for("sites.index"))
     return render_template("sites/form.html", mode="create")
 
+from src.core.models.Tag import Tag
 @bp.route("/<int:site_id>/edit", methods=["GET","POST"])
 @permission_required('site_update')
 def edit(site_id):
@@ -36,6 +46,12 @@ def edit(site_id):
     if request.method == "POST":
         data = _validate_site_form(request.form)
         site = site.update(**data, user_id=session.get("user_id"))
+        
+        # Actualizar etiquetas
+        tag_ids = request.form.getlist("etiquetas")
+        site.etiquetas = Tag.query.filter(Tag.id.in_(tag_ids)).all()
+        db.session.commit()
+
         flash("Sitio actualizado", "success")
         return redirect(url_for("sites.index"))
     return render_template("sites/form.html", mode="edit", site=site)
