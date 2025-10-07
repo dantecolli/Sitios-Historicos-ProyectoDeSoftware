@@ -1,2 +1,0 @@
-SQLALCHEMY_DATABASE_URI=postgresql+psycopg2://username:password@host:port/database
-SQLALCHEMY_TRACK_MODIFICATIONS=False

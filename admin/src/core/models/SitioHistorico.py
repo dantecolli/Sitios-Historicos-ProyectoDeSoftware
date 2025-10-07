@@ -84,7 +84,7 @@ class HistoricSite(BaseModel):
         categoria = args.get("categoria")
         estado    = args.get("estado")
         visible   = args.get("visible")
-        etiquetas_id = args.getlist("etiquetas")
+        etiquetas_id = args.getlist("etiquetas") if args.get("etiquetas") else None
 
         if nombre:
             q = q.filter(cls.nombre.ilike(f"%{nombre.strip()}%"))

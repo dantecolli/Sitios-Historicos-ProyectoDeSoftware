@@ -1,5 +1,4 @@
 from os import environ, getenv
-import os
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -12,6 +11,12 @@ class Config:
     ## print("=== ALL ENVIRONMENT VARIABLES ===")
     ## for key, value in os.environ.items():
     ##     print(f"{key}: {value}")
+    
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        'pool_size': 10,
+        'pool_recycle': 60,
+        'pool_pre_ping': True,
+    }
 
 class ProductionConfig(Config):
     ## Segun la practica, hay que hacer esto:

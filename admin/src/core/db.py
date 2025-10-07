@@ -1,3 +1,4 @@
+from os import environ
 from flask_sqlalchemy import SQLAlchemy
 from concurrent.futures import ThreadPoolExecutor
 
@@ -9,16 +10,19 @@ def initialize_db(app, env):
     from src.core.models.User import User
     
     db.init_app(app)
+    
     with app.app_context():
         if env == "development":        
-            reset_db()
-            load_data()
-            seed(app)
+            if environ.get("AUTO_RESET_DB") == "True" or environ.get("AUTO_RESET_DB") is None:
+                reset_db()
+                load_data()
+                seed(app)
             pass
 
         elif env == "production":
             reset_db()
             load_data()
+            seed(app)
             pass
 
 def reset_db():
