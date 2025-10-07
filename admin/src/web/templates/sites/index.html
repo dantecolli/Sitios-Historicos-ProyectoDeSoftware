@@ -34,9 +34,18 @@
 
     <!-- Etiquetas -->
     <div class="col-md-4">
-      <label class="form-label text-black">Etiquetas</label>
-      <input class="form-control" type="text" name="etiqueta" value="{{ request.args.get('etiquetas','') }}">
+     <label class="form-label text-black">Etiquetas</label>
+      <select class="form-select" name="etiquetas" multiple>
+      <option value="">-- Todas --</option>
+      {% for tag in etiquetas_lista %}
+        <option value="{{ tag.id }}"
+          {% if tag.id|string in request.args.getlist('etiquetas') %}selected{% endif %}>
+          {{ tag.nombre }}
+        </option>
+      {% endfor %}
+      </select>
     </div>
+
 
     <!-- Estado de conservación -->
     <div class="col-md-4">

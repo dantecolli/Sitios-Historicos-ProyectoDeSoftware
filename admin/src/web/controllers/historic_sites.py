@@ -5,6 +5,7 @@ from src.core.db import db
 from src.core.models.SitioHistorico import HistoricSite
 from src.web.utils.sites import _validate_site_form
 from src.web.controllers.auth import login_required, permission_required
+from src.core.models.Tag import Tag
 
 bp = Blueprint("sites", __name__, url_prefix="/sitios")
 
@@ -16,9 +17,19 @@ def index():
     page = max(int(request.args.get("page", 1)), 1)
     per_page = 25
     pagination = HistoricSite.buscar_paginado(request.args, page, per_page)
-    return render_template("sites/index.html", pagination=pagination, items=pagination.items) # se revuelven la cantidad por pagina en el servidor 
 
-from src.core.models.Tag import Tag
+    # Obtener todas las etiquetas ordenadas alfabéticamente
+    etiquetas_lista = Tag.query.order_by(Tag.nombre).all()
+
+    # Renderizar el template pasando también las etiquetas
+    return render_template(
+        "sites/index.html",
+        pagination=pagination,
+        items=pagination.items,
+        etiquetas_lista=etiquetas_lista
+    )
+
+
 @bp.route("/new", methods=["GET","POST"])
 @permission_required('site_create')
 def create():
