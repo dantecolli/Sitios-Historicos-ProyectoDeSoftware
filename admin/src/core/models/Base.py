@@ -49,10 +49,10 @@ class BaseModel(db.Model):
 
     @classmethod
     def get(cls, **kwargs) -> object:
-        """Busca un objeto por su id
+        """Busca un objeto por los parametros dados
 
         Params:
-            id: id del objeto a buscar
+            kwargs: atributos a filtrar
         Returns:
             object: objeto encontrado
         """
@@ -79,9 +79,16 @@ class BaseModel(db.Model):
     @classmethod
     def listar_todos(cls, **kwargs) -> list:
         """Obtiene todas las filas del modelo. Ignora los borrados lógicos si el modelo tiene el campo 'deleted'
+        
+        Params:
+            order_by: atributo para ordenar los resultados
+            order: asc o desc
+            paginate: True para paginar los resultados
+            page: numero de la pagina
+            kwargs adicionales: atributos a filtrar
 
         Returns:
-            list: lista de objetos
+            list: lista de objetos (objeto pagination si paginate=True)
         """
         blacklist = getattr(cls, "__filter_blacklist__", [])
 
@@ -120,6 +127,16 @@ class BaseModel(db.Model):
         """
         Busca objetos que coincidan con los filtros dados.
         Ignora los borrados lógicos si el modelo tiene el campo 'deleted'.
+        
+        Params:
+            order_by: atributo para ordenar los resultados
+            order: asc o desc
+            paginate: True para paginar los resultados
+            page: numero de la pagina
+            kwargs adicionales: atributos a filtrar
+
+        Returns:
+            list: lista de objetos
         """        
         blacklist = getattr(cls, "__filter_blacklist__", [])
 

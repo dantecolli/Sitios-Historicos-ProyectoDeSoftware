@@ -1,0 +1,4 @@
+SQLALCHEMY_DATABASE_URI=postgresql+psycopg2://username:password@host:port/database
+SQLALCHEMY_TRACK_MODIFICATIONS=False
+SECRET_KEY="Una clave secreta"
+AUTO_RESET_DB=True

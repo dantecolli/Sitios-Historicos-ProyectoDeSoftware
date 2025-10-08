@@ -9,6 +9,7 @@ class Role(BaseModel):
     nombre = db.Column(db.String(100), nullable=False)
     
     def getPermissions(self, es_super_admin):
+        ## Retorna la lista de permisos de un rol
         if es_super_admin:
             perms = Permission.listar_todos()
         else: 
