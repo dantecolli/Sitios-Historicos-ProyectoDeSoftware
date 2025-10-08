@@ -8,6 +8,8 @@ from src.core.models.Tag import Tag
 
 class HistoricSite(BaseModel):
     __tablename__ = "historic_sites"
+    # Valores para calcular unicidad
+    __content_hash_attrs__ = ["nombre", "ciudad", "provincia"]
 
     nombre = db.Column(db.String(150), nullable=False, index=True)
     descripcion_breve = db.Column(db.String(300), nullable=False)
