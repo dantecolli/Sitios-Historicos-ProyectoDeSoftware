@@ -1,4 +1,5 @@
 from datetime import datetime
+import hashlib
 from src.web import db
 
 class BaseModel(db.Model):
@@ -12,6 +13,8 @@ class BaseModel(db.Model):
     creado = db.Column(db.DateTime, default=datetime.utcnow)
     actualizado = db.Column(db.DateTime, default=datetime.utcnow,
                             onupdate=datetime.utcnow)
+    
+    content_hash = db.Column(db.String(64), unique=True, nullable=True, index=True)
 
     @classmethod
     def crear(cls, **kwargs) -> object:
@@ -23,7 +26,13 @@ class BaseModel(db.Model):
         Returns:
             object: objeto creado
         """
+        content_hash = cls.calculate_content_hash(**kwargs)
+        if content_hash != None and cls.existe(content_hash=content_hash):
+            return cls.get(content_hash=content_hash)
+        
         instance = cls(**kwargs)
+        instance.content_hash = content_hash
+        
         db.session.add(instance)
         db.session.commit()
         return instance
@@ -162,6 +171,22 @@ class BaseModel(db.Model):
             return query.paginate(page=page, per_page=cls.__paginates_per_page__)
 
         return query.all()
+    
+    @classmethod
+    def calculate_content_hash(cls, **kwargs) -> str:
+        """
+        Calcula el hash del contenido del objeto y retorna el valor hasheado.
+        Usa una lista de atributos clave para calcular el hash.
+        """
+        hash_values = []
+        if not hasattr(cls, '__content_hash_attrs__'):
+            return None
+        
+        for attr in cls.__content_hash_attrs__:
+            value = kwargs.get(attr)
+            if value is not None:
+                hash_values.append(str(value))
+        return hashlib.sha256("".join(hash_values).encode()).hexdigest()
 
     def __repr__(self):
         return f"<{self.__class__.__name__} id={self.id}>"

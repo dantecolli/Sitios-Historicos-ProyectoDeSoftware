@@ -121,6 +121,21 @@ def seed(app):
             "visible": True,
             "tags": []
         },
+                {
+            "nombre": "Teatro Colón",
+            "descripcion_breve": "Ópera icónica de la ciudad.",
+            "descripcion_completa": "Considerado uno de los teatros líricos más importantes del mundo, inaugurado en 1908.",
+            "ciudad": "Buenos Aires",
+            "provincia": "Buenos Aires",
+            "categoria": "Teatro",
+            "latitud": -34.6019,
+            "longitud": -58.3831,
+            "estado_conservacion": "Bueno",
+            "anio_inauguracion": 1908,
+            "etiquetas": ["Arquitectura", "Infraestructura cultural"],
+            "visible": True,
+            "tags": []
+        },
     ]
     
     if genRandom:
