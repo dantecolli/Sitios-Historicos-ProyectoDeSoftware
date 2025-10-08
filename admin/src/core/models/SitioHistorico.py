@@ -2,6 +2,7 @@
 from src.core.db import db
 from src.core.models.Base import BaseModel
 from src.core.models.Tag import site_tags
+from src.core.models.Tag import Tag
 
 
 
@@ -83,6 +84,7 @@ class HistoricSite(BaseModel):
         categoria = args.get("categoria")
         estado    = args.get("estado")
         visible   = args.get("visible")
+        etiquetas_id = args.getlist("etiquetas") if args.get("etiquetas") else None
 
         if nombre:
             q = q.filter(cls.nombre.ilike(f"%{nombre.strip()}%"))
@@ -96,7 +98,8 @@ class HistoricSite(BaseModel):
             q = q.filter_by(estado_conservacion=estado.strip())
         if visible in ("0", "1"):
             q = q.filter_by(visible=(visible == "1"))
-
+        if etiquetas_id:
+            q = q.filter(cls.etiquetas.any(Tag.id.in_(etiquetas_id)))
         # Ordena y pagina (consulta ejecutada aquí)
         return q.order_by(cls.creado.desc()).paginate(
             page=page,

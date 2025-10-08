@@ -1,3 +1,4 @@
+from src.web.utils.users import _validate_site_form, _validate_site_edit_form
 from src.core.models.User import User
 from flask import Blueprint, render_template, request, flash
 from src.core.models.Role import Role
@@ -27,11 +28,10 @@ def index():
 @permission_required('user_create')
 def create():
     if request.method == "POST":
-        data = request.form
+        data = _validate_site_form(request.form)
         if User.existe(email=data.get("email")):
             error = "El email ya está en uso"
             return render_template("users/form.html", mode="create", error=error, user=data)
-        print(data)
         User.crear(**data)
         flash("Usuario creado", "success")
         return render_template("users/index.html", list=User.listar_todos(paginate=True))
@@ -42,7 +42,7 @@ def create():
 def edit(user_id):
     user = User.get(id=user_id)
     if request.method == "POST":
-        data = request.form
+        data = _validate_site_edit_form(request.form)
         user.update(**data)
         flash("Usuario editado", "success")
         return render_template("users/index.html", list=User.listar_todos(paginate=True))
