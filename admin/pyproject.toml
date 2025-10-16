@@ -6,7 +6,8 @@ authors = [
     { name = "MRmateoricci", email = "riccimatu@gmail.com" },
     { name = "dantecolli",   email = "dantecolli7@gmail.com" },
     { name = "matilozano96", email = "matilozano96@hotmail.com" },
-    { name = "ManuelTierno2", email = "manueltierno2003@gmail.com"}
+    { name = "ManuelTierno2", email = "manueltierno2003@gmail.com"},
+    {name = "felipeng2005", email = "felipeng2005@gmail.com"}
 ]
 readme = "README.md"
 requires-python = ">=3.12"
