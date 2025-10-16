@@ -29,9 +29,9 @@
     <div class="col-md-4">
       <label class="form-label text-black">Activo</label>
       <select class="form-select" name="activo">
-        <option value="">-- Todos --</option>
-        <option value="1" {{ 'selected' if request.args.get('activo')=='1' else '' }}>Sí</option>
-        <option value="0" {{ 'selected' if request.args.get('activo')=='0' else '' }}>No</option>
+        <option value=None>-- Todos --</option>
+        <option value=True {{ 'selected' if request.args.get('activo')==True else "" }}>Sí</option>
+        <option value=False {{ 'selected' if request.args.get('activo')==False else "" }}>No</option>
       </select>
     </div>
 

@@ -17,7 +17,10 @@ def index():
     if request.args.get("email"):
         search_args["email"] = request.args.get("email")
     if request.args.get("activo"):
-        search_args["activo"] = request.args.get("activo")
+        if request.args.get("activo") == "True":
+            search_args["activo"] = True
+        elif request.args.get("activo") == "False":
+            search_args["activo"] = False
     if request.args.get("rol"):
         search_args["rol"] = Role.get(nombre=request.args.get("rol")).id
         

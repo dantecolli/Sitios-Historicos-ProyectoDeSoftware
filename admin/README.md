@@ -15,7 +15,7 @@ Como correr localmente:
 - Ejecutar la aplicación. "flask run" funciona correctamente, pero hay varias alternativas.
 
 Por defecto, el Usuario Superadmin tiene las credenciales:
-User: admin@example.com
+User: admin@ejemplo.com
 Pw: 12345
 
 Todos los usuarios autogenerados utilizan la misma contraseña.
