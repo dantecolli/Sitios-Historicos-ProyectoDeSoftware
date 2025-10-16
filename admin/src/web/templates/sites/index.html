@@ -144,7 +144,7 @@
   <ul class="pagination">
     {% if pagination.has_prev %}
       <li class="page-item">
-        <a class="page-link" href="{{ url_for('sitios.index',
+        <a class="page-link" href="{{ url_for('sites.index',
           page=pagination.prev_num,
           nombre=request.args.get('nombre'),
           ciudad=request.args.get('ciudad'),
@@ -164,7 +164,7 @@
           <li class="page-item active"><span class="page-link">{{ p }}</span></li>
         {% else %}
           <li class="page-item">
-            <a class="page-link" href="{{ url_for('sitios.index',
+            <a class="page-link" href="{{ url_for('sites.index',
               page=p,
               nombre=request.args.get('nombre'),
               ciudad=request.args.get('ciudad'),
@@ -182,7 +182,7 @@
 
     {% if pagination.has_next %}
       <li class="page-item">
-        <a class="page-link" href="{{ url_for('sitios.index',
+        <a class="page-link" href="{{ url_for('sites.index',
           page=pagination.next_num,
           nombre=request.args.get('nombre'),
           ciudad=request.args.get('ciudad'),
