@@ -38,7 +38,7 @@
     <!-- Botones -->
     <div class="col-12 d-flex gap-2 mt-3">
       <button class="btn btn-primary" type="submit">Buscar</button>
-      <button class="btn btn-secondary" type="button" onclick="window.location='{{ url_for('users.index') }}'">Limpiar filtros</button>
+      <button class="btn btn-secondary" type="button" onclick="window.location='{{ url_for('users.index') }}'">Limpiar</button>
       <div class="ms-auto d-flex gap-2">
         {% if has_permission('user_new') %}
           <a class="btn btn-success" href="{{ url_for('users.create') }}">Nuevo usuario</a>
