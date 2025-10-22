@@ -1,11 +1,13 @@
 # src/web/controllers/historic_sites.py
-from flask import Blueprint, request, render_template, redirect, url_for, flash, abort
-from src.core.models.HistorialSitio import SiteHistory
+from flask import Blueprint, request, render_template, redirect, url_for, flash, abort, Response, session
 from src.core.db import db
 from src.core.models.SitioHistorico import HistoricSite
 from src.web.utils.sites import _validate_site_form
-from src.web.controllers.auth import login_required, permission_required
+from src.web.controllers.auth import permission_required
 from src.core.models.Tag import Tag
+import csv
+import io
+from datetime import datetime
 
 bp = Blueprint("sites", __name__, url_prefix="/sitios")
 
@@ -48,7 +50,6 @@ def create():
         return redirect(url_for("sites.index"))
     return render_template("sites/form.html", mode="create")
 
-from src.core.models.Tag import Tag
 @bp.route("/<int:site_id>/edit", methods=["GET","POST"])
 @permission_required('site_update')
 def edit(site_id):
@@ -76,10 +77,7 @@ def historial(site_id):
     historial = site.getHistorial()
     return render_template("sites/historial.html", historial=historial, sitio=site)
 
-import csv
-import io
-from datetime import datetime
-from flask import Response, session
+
 
 @bp.route("/exportar", methods=["GET"])
 @permission_required('site_export')

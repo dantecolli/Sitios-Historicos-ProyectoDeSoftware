@@ -1,4 +1,3 @@
-# src/core/models/HistoricSite.py
 from src.core.db import db
 from src.core.models.Base import BaseModel
 from src.core.models.Tag import site_tags
@@ -7,6 +6,10 @@ from src.core.models.Tag import Tag
 
 
 class HistoricSite(BaseModel):
+    """
+    Modelo que representa un sitio histórico, incluyendo su ubicación, estado de conservación,
+    visibilidad, etiquetas asociadas y soporte de historial de cambios.
+    """
     __tablename__ = "historic_sites"
     # Valores para calcular unicidad
     __content_hash_attrs__ = ["nombre", "ciudad", "provincia"]
@@ -34,6 +37,15 @@ class HistoricSite(BaseModel):
     
     @classmethod
     def crear(cls, **kwargs) -> object:
+        """
+        Crea un nuevo registro de sitio histórico y registra el evento en el historial.
+
+        Args:
+            **kwargs: Atributos del sitio histórico a crear. Puede incluir `user_id`.
+
+        Returns:
+            object: Instancia creada de `HistoricSite`.
+        """
         from src.core.models.HistorialSitio import SiteHistory
         
         instance = super().crear(**kwargs)
@@ -45,6 +57,15 @@ class HistoricSite(BaseModel):
         return instance
     
     def update(self, **kwargs) -> object:
+        """
+        Actualiza los campos del sitio histórico y registra el tipo de cambio en el historial.
+
+        Args:
+            **kwargs: Campos a actualizar. Puede incluir `user_id`.
+
+        Returns:
+            object: Instancia actualizada de `HistoricSite`.
+        """
         from src.core.models.HistorialSitio import SiteHistory
         if "user_id" in kwargs:
             self.user_id = kwargs.pop("user_id")
@@ -64,6 +85,16 @@ class HistoricSite(BaseModel):
         return instance
     
     def borrado_logico(self, **kwargs) -> object:
+        """
+        Realiza el borrado lógico del sitio (no se elimina físicamente) y
+        registra el evento en el historial.
+
+        Args:
+            **kwargs: Puede incluir `user_id` del usuario que realiza la acción.
+
+        Returns:
+            object: Instancia actualizada con `deleted=True`.
+        """
         from src.core.models.HistorialSitio import SiteHistory
         if "user_id" in kwargs:
             self.user_id = kwargs.pop("user_id")
@@ -75,8 +106,17 @@ class HistoricSite(BaseModel):
     @classmethod
     def buscar_paginado(cls, args, page=1, per_page=25):
         """
-        Aplica filtros y devuelve un objeto Pagination (ordenado por creado DESC).
-        Siempre excluye registros borrados lógicamente.
+        Aplica filtros de búsqueda sobre los sitios históricos, excluyendo los borrados,
+        y devuelve los resultados paginados.
+
+        Args:
+            args (dict): Diccionario con filtros opcionales (nombre, ciudad, provincia, 
+                         categoria, estado, visible, etiquetas).
+            page (int): Número de página actual.
+            per_page (int): Cantidad de resultados por página.
+
+        Returns:
+            Pagination: Objeto de paginación con los resultados filtrados y ordenados por fecha de creación descendente.
         """
         q = cls.query.filter(cls.deleted.is_(False))
 
@@ -91,11 +131,11 @@ class HistoricSite(BaseModel):
         if nombre:
             q = q.filter(cls.nombre.ilike(f"%{nombre.strip()}%"))
         if ciudad:
-            q = q.filter_by(ciudad=ciudad.strip())
+            q = q.filter(cls.ciudad.ilike(f"%{ciudad.strip()}%"))
         if provincia:
-            q = q.filter_by(provincia=provincia.strip())
+            q = q.filter(cls.provincia.ilike(f"%{provincia.strip()}%"))
         if categoria:
-            q = q.filter_by(categoria=categoria.strip())
+            q = q.filter(cls.categoria.ilike(f"%{categoria.strip()}%"))
         if estado:
             q = q.filter_by(estado_conservacion=estado.strip())
         if visible in ("0", "1"):
@@ -111,6 +151,16 @@ class HistoricSite(BaseModel):
     
     @classmethod
     def buscar_filtrado(cls, args):
+        """
+        Devuelve una consulta (sin paginar) con los filtros aplicados sobre sitios no borrados.
+
+        Args:
+            args (dict): Diccionario con filtros opcionales (nombre, ciudad, provincia, 
+                         categoria, estado, visible).
+
+        Returns:
+            BaseQuery: Objeto de consulta SQLAlchemy con los filtros aplicados.
+        """
         q = cls.query.filter(cls.deleted.is_(False))
 
         if args.get("nombre"):
@@ -128,6 +178,12 @@ class HistoricSite(BaseModel):
         return q.order_by(cls.creado.desc())
     
     def getHistorial(self):
+        """
+        Obtiene el historial de cambios asociados al sitio.
+
+        Returns:
+            list[SiteHistory]: Lista de entradas del historial del sitio, ordenadas por fecha descendente.
+        """
         from src.core.models.HistorialSitio import SiteHistory
         hist = SiteHistory.buscar_por(sitio_id=self.id, order_by="creado", order="desc")
         return hist

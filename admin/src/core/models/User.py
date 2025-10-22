@@ -4,6 +4,14 @@ from src.core.models.Role import Role
 import bcrypt
 
 class User(BaseModel):
+    """
+    Modelo que representa un usuario del sistema.
+
+    Cada usuario tiene un rol asociado que determina sus permisos y puede ser
+    administrador, superadministrador o usuario común. Incluye manejo de contraseñas
+    seguras mediante hashing con bcrypt, control de estado (activo/baneado) y
+    borrado lógico.
+    """
     __tablename__ = 'users'
     __filter_blacklist__ = ["password"]
     __paginates__ = True
@@ -24,6 +32,15 @@ class User(BaseModel):
     
     @classmethod
     def crear(cls, **kwargs) -> object:
+        """
+        Crea un nuevo usuario aplicando hash a la contraseña y estableciendo su rol.
+
+        Args:
+            **kwargs: Atributos del usuario, incluyendo 'password' y 'rol' (como objeto o string).
+
+        Returns:
+            object: Instancia creada de `User`.
+        """
         if 'password' in kwargs:
             kwargs['password'] = cls().hash_password(kwargs['password'])
         if 'rol' in kwargs and kwargs['rol'] == Role.get(nombre='admin'):
@@ -36,6 +53,15 @@ class User(BaseModel):
         return super().crear(**kwargs)
 
     def update(self, **kwargs) -> None:
+        """
+        Actualiza los datos del usuario, gestionando el rol y la contraseña.
+
+        Si se incluye una nueva contraseña, se vuelve a encriptar.
+        Si el rol es 'admin', el usuario se marca como activo automáticamente.
+
+        Args:
+            **kwargs: Campos a actualizar.
+        """
         if 'rol' in kwargs and isinstance(kwargs['rol'], str):
             rol_string = kwargs.pop('rol')
             kwargs['rol'] = Role.get(nombre=rol_string).id
@@ -52,31 +78,48 @@ class User(BaseModel):
 
     ## Encriptado y desencriptado de contraseñas. Por ahi haya que ponerlo en un modulo aparte para el tema de sesiones
     def hash_password(self, password: str) -> str:
-        """Genera un hash para la contraseña dada
+        """
+        Genera un hash seguro para la contraseña dada.
 
-        Params:
-            password: contraseña en texto plano
+        Args:
+            password (str): Contraseña en texto plano.
 
         Returns:
-            str: hash de la contraseña
+            str: Hash de la contraseña en formato UTF-8.
         """
         salt = bcrypt.gensalt(rounds=10)
         return bcrypt.hashpw(password.encode(), salt).decode('utf-8')    
 
     def check_password(self, password: str) -> bool:
-        """Verifica si la contraseña dada coincide con el hash almacenado
+        """
+        Verifica si la contraseña proporcionada coincide con el hash almacenado.
 
-        Params:
-            password: contraseña en texto plano
+        Args:
+            password (str): Contraseña en texto plano.
 
         Returns:
-            bool: True si la contraseña coincide, False en caso contrario
+            bool: True si la contraseña es correcta, False en caso contrario.
         """
         return bcrypt.checkpw(password.encode(), self.password.encode())
     
     def getPermissions(self):
+        """
+        Obtiene la lista de permisos asociados al usuario.
+
+        Combina los permisos derivados de su rol con la condición
+        de superadministrador si aplica.
+
+        Returns:
+            list[str]: Lista de nombres de permisos del usuario.
+        """
         perms = self.rol_relacion.getPermissions(self.es_super_admin)
         return perms
     
     def __repr__(self):
+        """
+        Retorna una representación legible del usuario, útil para depuración.
+
+        Returns:
+            str: Representación con email, nombre, apellido, rol y estado.
+        """
         return f"<User {self.email, self.nombre, self.apellido, self.rol, self.activo}>"

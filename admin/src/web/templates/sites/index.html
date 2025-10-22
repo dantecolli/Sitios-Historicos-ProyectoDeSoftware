@@ -29,7 +29,7 @@
     <!-- Categoría -->
     <div class="col-md-4">
       <label class="form-label text-black">Categoría</label>
-      <input class="form-control" type="text" name="provincia" value="{{ request.args.get('categoria','') }}">
+      <input class="form-control" type="text" name="categoria" value="{{ request.args.get('categoria','') }}">
     </div>   
 
 
@@ -66,6 +66,8 @@
         </option>
       {% endfor %}
       </select>
+      <small class="text-muted">Podés seleccionar varias etiquetas manteniendo presionada la tecla Ctrl (Windows), Cmd
+        (Mac) o presionando cada una (Movil).</small>
     </div>
 
     
@@ -73,6 +75,8 @@
     <!-- Botones -->
     <div class="col-12 d-flex gap-2 mt-3">
       <button class="btn btn-primary" type="submit">Buscar</button>
+      <button type="button" id="btn-limpiar" class="btn btn-primary">Limpiar</button>
+
       <div class="ms-auto d-flex gap-2">
         {% if has_permission('site_export') %}
           <a class="btn btn-success" href="{{ url_for('sites.export_csv', **request.args) }}">Exportar CSV</a>
@@ -197,5 +201,10 @@
     {% endif %}
   </ul>
 </nav>
+<script>
+document.getElementById('btn-limpiar').addEventListener('click', () => {
+  window.location.href = window.location.pathname;
+});
+</script>
 
 {% endblock %}
