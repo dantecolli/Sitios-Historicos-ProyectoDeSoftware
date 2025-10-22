@@ -150,19 +150,15 @@ class HistoricSite(BaseModel):
         )
     
     @classmethod
-    def buscar_filtrado(cls, args):
+    def buscar_filtrado(cls, args): 
         """
         Devuelve una consulta (sin paginar) con los filtros aplicados sobre sitios no borrados.
-
-        Args:
-            args (dict): Diccionario con filtros opcionales (nombre, ciudad, provincia, 
-                         categoria, estado, visible).
-
-        Returns:
-            BaseQuery: Objeto de consulta SQLAlchemy con los filtros aplicados.
+        Acepta tanto 'tags' como 'etiquetas' como nombre de parámetro.
         """
+        from src.core.models.Tag import Tag
         q = cls.query.filter(cls.deleted.is_(False))
 
+        # ---- filtros existentes ----
         if args.get("nombre"):
             q = q.filter(cls.nombre.ilike(f"%{args['nombre'].strip()}%"))
         if args.get("ciudad"):
@@ -175,8 +171,25 @@ class HistoricSite(BaseModel):
             q = q.filter_by(estado_conservacion=args["estado"].strip())
         if args.get("visible") in ("0", "1"):
             q = q.filter_by(visible=(args["visible"] == "1"))
+
+        #---- filtro por etiquetas/tags ----
+        tag_ids = None
+
+        if hasattr(args, "getlist"):
+            tag_ids = args.getlist("etiquetas") or args.getlist("tags")
+        else:
+            tag_ids = args.get("etiquetas") or args.get("tags")
+
+        if tag_ids:
+            try:
+                tag_ids = [int(t) for t in tag_ids if t]
+                if tag_ids:
+                    q = q.join(cls.etiquetas).filter(Tag.id.in_(tag_ids)).distinct()
+            except Exception as e:
+                print(f"[buscar_filtrado] Error filtrando por etiquetas/tags: {e}")
+
         return q.order_by(cls.creado.desc())
-    
+
 
     def getHistorial(self, **kwargs):
         """
