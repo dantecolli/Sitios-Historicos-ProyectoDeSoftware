@@ -177,7 +177,8 @@ class HistoricSite(BaseModel):
             q = q.filter_by(visible=(args["visible"] == "1"))
         return q.order_by(cls.creado.desc())
     
-    def getHistorial(self):
+
+    def getHistorial(self, **kwargs):
         """
         Obtiene el historial de cambios asociados al sitio.
 
@@ -185,7 +186,34 @@ class HistoricSite(BaseModel):
             list[SiteHistory]: Lista de entradas del historial del sitio, ordenadas por fecha descendente.
         """
         from src.core.models.HistorialSitio import SiteHistory
-        hist = SiteHistory.buscar_por(sitio_id=self.id, order_by="creado", order="desc")
-        return hist
+        from src.core.models.User import User
+        
+        user_email = None
+        if 'user' in kwargs:
+            user_email = kwargs.pop('user')
+        
+        query = db.session.query(SiteHistory).filter(SiteHistory.sitio_id == self.id)
+        
+        if 'fecha_desde' in kwargs and kwargs['fecha_desde']:
+            query = query.filter(SiteHistory.creado >= kwargs.pop('fecha_desde'))
+            
+        if 'fecha_hasta' in kwargs and kwargs['fecha_hasta']:
+            query = query.filter(SiteHistory.creado <= kwargs.pop('fecha_hasta'))
+        
+        if user_email:
+            query = query.join(User).filter(User.email.ilike(f"%{user_email}%"))
+        
+        for key, value in kwargs.items():
+            if value is not None and value != '':
+                column = getattr(SiteHistory, key, None)
+                if column is not None:
+                    if isinstance(value, str):
+                        query = query.filter(column.ilike(f"%{value}%"))
+                    else:
+                        query = query.filter(column == value)
+        
+        # Apply ordering and return
+        query = query.order_by(getattr(getattr(SiteHistory, "creado"), "desc")())
+        return query.all()
     
 

@@ -4,8 +4,8 @@ from src.core.models.Base import BaseModel
 from sqlalchemy.ext.hybrid import hybrid_property
 
 change_type = { "CREATE": "Creación",
-               "UPDATE": "Actualización", 
-               "DELETE": "Eliminado",
+               "UPDATE": "Modificación", 
+               "DELETE": "Eliminación",
                "STATE_CHANGE": "Cambio de Estado",
                "TAG_CHANGE": "Cambio de Etiqueta" }
 

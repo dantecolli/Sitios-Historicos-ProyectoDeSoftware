@@ -75,8 +75,12 @@
     <!-- Botones -->
     <div class="col-12 d-flex gap-2 mt-3">
       <button class="btn btn-primary" type="submit">Buscar</button>
+<<<<<<< HEAD
       <button type="button" id="btn-limpiar" class="btn btn-primary">Limpiar</button>
 
+=======
+      <button class="btn btn-secondary" type="button" onclick="window.location='{{ url_for('sites.index') }}'">Limpiar filtros</button>
+>>>>>>> ca02cf065d0ac4ce4c6d8cf6b8968dad6d766207
       <div class="ms-auto d-flex gap-2">
         {% if has_permission('site_export') %}
           <a class="btn btn-success" href="{{ url_for('sites.export_csv', **request.args) }}">Exportar CSV</a>
