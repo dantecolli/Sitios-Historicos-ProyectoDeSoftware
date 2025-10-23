@@ -147,3 +147,13 @@ body.app{
  transform: translateX(calc(var(--button-width) - var(--toggle-wider) - var(--button-toggle-offset)));
 }
 
+.table .badge {
+  font-size: 0.8rem;
+  line-height: 1;
+  padding-top: .35rem;
+  padding-bottom: .35rem;
+}
+
+.table .badge.rounded-pill {
+  font-size: 0.8rem;
+}

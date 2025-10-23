@@ -119,9 +119,10 @@
         <td>{{ s.estado_conservacion }}</td>
         <td>{{ s.categoria }}</td>
         {% if has_permission('site_view_history') or has_permission('site_update') or has_permission('site_destroy') %}
-          <td> {% for e in s.etiquetas%} [ {{ e.nombre }} ] {%endfor%}</td>
+          <td> {% for e in s.etiquetas%} <span class="badge bg-secondary rounded-pill me-1 mb-1">{{ e.nombre }}</span> {% endfor %} </td>
           <td>{{ 'Sí' if s.visible else 'No' }}</td>
-          <td class="d-flex gap-2">
+          <td class="align-middle">
+          <div class="d-flex gap-2 align-items-center">
             {% if has_permission('site_view_history') %}
               <a class="btn btn-sm btn-outline-primary" href="{{ url_for('sites.historial', site_id=s.id) }}">Historial</a>
             {% endif %}
@@ -133,6 +134,7 @@
                 <button class="btn btn-sm btn-outline-danger" type="submit">Eliminar</button>
               </form>
             {% endif %}
+          </div>
           </td>
         {% endif %}
       </tr>

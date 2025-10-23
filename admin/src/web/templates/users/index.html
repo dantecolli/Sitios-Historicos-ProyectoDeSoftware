@@ -103,17 +103,19 @@
             {% endif %}
           {% endif %}
         </td>
-        <td class="d-flex gap-2">
-          {% if has_permission('user_update') or session.get('es_super_admin') %}
-            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('users.edit', user_id=user.id) }}">Editar</a>
-          {% endif %}
-          {% if has_permission('user_destroy') %}
-            {% if user.rol != "superadmin" %}
-            <form method="post" action="{{ url_for('users.delete', user_id=user.id) }}" onsubmit="return confirm('¿Eliminar usuario?');">
-            <button class="btn btn-sm btn-outline-danger" type="submit">Eliminar</button>
+        <td class="align-middle">
+          <div class="d-flex gap-2">
+            {% if has_permission('user_update') or session.get('es_super_admin') %}
+              <a class="btn btn-sm btn-outline-primary" href="{{ url_for('users.edit', user_id=user.id) }}">Editar</a>
             {% endif %}
-          {% endif %}
-          </form>
+            {% if has_permission('user_destroy') %}
+              {% if user.rol != "superadmin" %}
+              <form method="post" action="{{ url_for('users.delete', user_id=user.id) }}" onsubmit="return confirm('¿Eliminar usuario?');">
+              <button class="btn btn-sm btn-outline-danger" type="submit">Eliminar</button>
+              {% endif %}
+            {% endif %}
+            </form>
+          </div>
         </td>
       </tr>
     {% else %}
