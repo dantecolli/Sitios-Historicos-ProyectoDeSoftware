@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+
 {% block title %}{{ 'Editar' if mode=='edit' else 'Crear' }} sitio{% endblock %}
 
 {% block content %}
@@ -68,18 +69,30 @@
              value="{{ site.anio_inauguracion if site and site.anio_inauguracion else '' }}">
     </div>
 
-    <div class="col-12">
-      <label class="form-label text-black">Etiquetas</label>
-      <select class="form-select" name="etiquetas" multiple size="5">
-        {% for tag in all_tags %}
-        <option value="{{ tag.id }}" {% if site and tag in site.etiquetas %}selected{% endif %}>
+  <div class="col-12">
+    <label class="form-label text-black">Etiquetas</label>
+
+    <div id="available-tags" class="d-flex flex-wrap gap-2 mb-1">
+      {% for tag in all_tags %}
+        <button type="button"
+                class="btn btn-sm btn-outline-secondary tag-btn {% if site and tag in site.etiquetas %}active{% endif %}"
+                data-id="{{ tag.id }}"
+                aria-pressed="{{ 'true' if site and tag in site.etiquetas else 'false' }}">
           {{ tag.nombre }}
-        </option>
-        {% endfor %}
-      </select>
-      <small class="text-muted">Podés seleccionar varias etiquetas manteniendo presionada la tecla Ctrl (Windows), Cmd
-        (Mac) o presionando cada una (Movil).</small>
+        </button>
+      {% endfor %}
     </div>
+
+    <div id="hidden-etiquetas">
+      {% if site %}
+        {% for tag in site.etiquetas %}
+          <input type="hidden" name="etiquetas" value="{{ tag.id }}" data-tag-id="{{ tag.id }}">
+        {% endfor %}
+      {% endif %}
+    </div>
+
+    <small class="text-muted">Toca para seleccionar/deseleccionar.</small>
+  </div>
 
 
     <div class="col-md-3 form-check mt-4">
@@ -159,7 +172,6 @@
 </script>
 
 <style>
-/* Visual extra, no interfiere con el cartel nativo */
 .form-control:invalid, .form-select:invalid, textarea.form-control:invalid,
 .form-control.is-invalid, .form-select.is-invalid, textarea.form-control.is-invalid {
   border: 2px solid #dc3545 !important;
@@ -192,6 +204,50 @@
   syncInputs(marker.getLatLng());
 
   
+})();
+</script>
+
+<script>
+(() => {
+  const available = document.getElementById('available-tags');
+  const hiddenContainer = document.getElementById('hidden-etiquetas');
+
+  function findHidden(id){ return hiddenContainer.querySelector(`input[data-tag-id="${id}"]`); }
+  function createHidden(id){
+    const inp = document.createElement('input');
+    inp.type = 'hidden';
+    inp.name = 'etiquetas';
+    inp.value = id;
+    inp.dataset.tagId = id;
+    return inp;
+  }
+
+  available.addEventListener('click', (e) => {
+    const btn = e.target.closest('.tag-btn');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const existing = findHidden(id);
+    if (existing) {
+      existing.remove();
+      btn.classList.remove('active');
+      btn.setAttribute('aria-pressed', 'false');
+    } else {
+      hiddenContainer.appendChild(createHidden(id));
+      btn.classList.add('active');
+      btn.setAttribute('aria-pressed', 'true');
+    }
+  });
+
+  document.querySelectorAll('#available-tags .tag-btn').forEach(btn => {
+    const id = btn.dataset.id;
+    if (findHidden(id)) {
+      btn.classList.add('active');
+      btn.setAttribute('aria-pressed', 'true');
+    } else {
+      btn.classList.remove('active');
+      btn.setAttribute('aria-pressed', 'false');
+    }
+  });
 })();
 </script>
 

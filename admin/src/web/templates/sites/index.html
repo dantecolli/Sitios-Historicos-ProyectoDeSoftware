@@ -56,18 +56,26 @@
 
     <!-- Etiquetas -->
     <div class="col-md-4">
-     <label class="form-label text-black">Etiquetas</label>
-      <select class="form-select" name="etiquetas" multiple>
-      <option value="">-- Todas --</option>
-      {% for tag in etiquetas_lista %}
-        <option value="{{ tag.id }}"
-          {% if tag.id|string in request.args.getlist('etiquetas') %}selected{% endif %}>
-          {{ tag.nombre }}
-        </option>
-      {% endfor %}
-      </select>
-      <small class="text-muted">Podés seleccionar varias etiquetas manteniendo presionada la tecla Ctrl (Windows), Cmd
-        (Mac) o presionando cada una (Movil).</small>
+      <label class="form-label text-black">Etiquetas</label>
+
+      <div id="filter-available-tags" class="d-flex flex-wrap gap-2 mb-1">
+        {% for tag in etiquetas_lista %}
+          <button type="button"
+                  class="btn btn-sm btn-outline-secondary tag-btn {% if tag.id|string in request.args.getlist('etiquetas') %}active{% endif %}"
+                  data-id="{{ tag.id }}"
+                  aria-pressed="{{ 'true' if tag.id|string in request.args.getlist('etiquetas') else 'false' }}">
+            {{ tag.nombre }}
+          </button>
+        {% endfor %}
+      </div>
+
+      <div id="filter-hidden-etiquetas">
+        {% for val in request.args.getlist('etiquetas') %}
+          <input type="hidden" name="etiquetas" value="{{ val }}" data-tag-id="{{ val }}">
+        {% endfor %}
+      </div>
+
+      <small class="text-muted">Toca para seleccionar/deseleccionar. Los filtros se enviarán al presionar Buscar.</small>
     </div>
 
     
@@ -207,6 +215,52 @@
 document.getElementById('btn-limpiar').addEventListener('click', () => {
   window.location.href = window.location.pathname;
 });
+</script>
+
+<script>
+(function(){
+  const available = document.getElementById('filter-available-tags');
+  const hiddenContainer = document.getElementById('filter-hidden-etiquetas');
+  if (!available || !hiddenContainer) return;
+
+  function findHidden(id){ return hiddenContainer.querySelector(`input[data-tag-id="${id}"]`); }
+  function createHidden(id){
+    const inp = document.createElement('input');
+    inp.type = 'hidden';
+    inp.name = 'etiquetas';
+    inp.value = id;
+    inp.dataset.tagId = id;
+    return inp;
+  }
+
+  available.addEventListener('click', (e) => {
+    const btn = e.target.closest('.tag-btn');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const existing = findHidden(id);
+    if (existing) {
+      existing.remove();
+      btn.classList.remove('active');
+      btn.setAttribute('aria-pressed', 'false');
+    } else {
+      hiddenContainer.appendChild(createHidden(id));
+      btn.classList.add('active');
+      btn.setAttribute('aria-pressed', 'true');
+    }
+  });
+
+  // sync initial state on load (in case server pre-selected)
+  document.querySelectorAll('#filter-available-tags .tag-btn').forEach(btn => {
+    const id = btn.dataset.id;
+    if (findHidden(id)) {
+      btn.classList.add('active');
+      btn.setAttribute('aria-pressed', 'true');
+    } else {
+      btn.classList.remove('active');
+      btn.setAttribute('aria-pressed', 'false');
+    }
+  });
+})();
 </script>
 
 {% endblock %}
