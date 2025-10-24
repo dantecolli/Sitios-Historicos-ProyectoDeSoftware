@@ -26,13 +26,33 @@ class ProductionConfig(Config):
     
     SQLALCHEMY_DATABASE_URI = environ.get("DATABASE_URL")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    
+    ## Verificar en produccion    
+    CORS_RESOURCES = {
+        r"/api/*": {
+            "origins": ["https://grupo41.proyecto2025.linti.unlp.edu.ar"],
+            "methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+            "allow_headers": ["Content-Type", "Authorization"],
+            "supports_credentials": True
+        }
+    }
+    CORS_ORIGINS = ["https://grupo41.proyecto2025.linti.unlp.edu.ar"]
 
 class DevelopmentConfig(Config):
     SECRET_KEY = getenv("SECRET_KEY")
     DEBUG = True
     SQLALCHEMY_DATABASE_URI = getenv("SQLALCHEMY_DATABASE_URI")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-
+    
+    CORS_RESOURCES = {
+        r"/api/*": {
+            "origins": ["http://localhost:3000", "http://127.0.0.1:3000"],
+            "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+            "allow_headers": ["Content-Type", "Authorization"],
+            "supports_credentials": True
+        }
+    }
+    CORS_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
 
 class TestingConfig(Config):
     TESTING = True

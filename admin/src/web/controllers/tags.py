@@ -1,6 +1,5 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from src.core.models.Tag import Tag, slugify_unicode
-from src.core.db import db
 from src.web.controllers.auth import login_required, permission_required
 from functools import wraps
 

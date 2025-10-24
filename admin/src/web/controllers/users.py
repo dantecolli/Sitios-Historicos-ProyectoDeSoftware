@@ -6,6 +6,19 @@ from src.web.controllers.auth import login_required, permission_required
 
 bp = Blueprint("users", __name__, url_prefix="/usuarios")
 
+def parse_args(args):
+    search_args = {}
+    if args.get("email"):
+        search_args["email"] = args.get("email")
+    if args.get("activo"):
+        if args.get("activo") == "True":
+            search_args["activo"] = True
+        elif args.get("activo") == "False":
+            search_args["activo"] = False
+    if args.get("rol"):
+        search_args["rol"] = Role.get(nombre=args.get("rol")).id
+    return search_args
+
 @bp.get("/")
 @permission_required('user_index')
 def index():
@@ -13,19 +26,10 @@ def index():
     order = request.args.get("order", "asc")
     page = max(int(request.args.get("page", 1)), 1)
     
-    search_args = {}
-    if request.args.get("email"):
-        search_args["email"] = request.args.get("email")
-    if request.args.get("activo"):
-        if request.args.get("activo") == "True":
-            search_args["activo"] = True
-        elif request.args.get("activo") == "False":
-            search_args["activo"] = False
-    if request.args.get("rol"):
-        search_args["rol"] = Role.get(nombre=request.args.get("rol")).id
+    search_args = parse_args(request.args)
         
     list = User.listar_todos(paginate=True, order_by=order_by, order=order, page=page, **search_args)
-    return render_template("users/index.html", list=list, current_sort=request.args.get("order_by", "id"), current_order=request.args.get("order", "asc"))
+    return render_template("users/index.html", list=list, current_sort=order_by, current_order=order)
 
 @bp.route("/new", methods=["GET", "POST"])
 @permission_required('user_create')
@@ -60,7 +64,15 @@ def toggle_activo(user_id):
     if not user:
         return {"error": "Usuario no encontrado"}, 404
     user.update(activo=not user.activo)
-    return render_template("users/index.html", list=User.listar_todos(paginate=True))
+    
+    order_by = request.args.get("order_by", "id")
+    order = request.args.get("order", "asc")
+    page = max(int(request.args.get("page", 1)), 1)
+    
+    search_args = parse_args(request.args)
+        
+    list = User.listar_todos(paginate=True, order_by=order_by, order=order, page=page, **search_args)
+    return render_template("users/index.html", list=list, current_sort=order_by, current_order=order)
 
 @bp.post("/<int:user_id>/delete")
 @permission_required('user_destroy')
@@ -70,4 +82,12 @@ def delete(user_id):
         return {"error": "Usuario no encontrado"}, 404
     user.borrado_logico()
     flash("Usuario eliminado", "warning")
-    return render_template("users/index.html", list=User.listar_todos(paginate=True))
+    
+    order_by = request.args.get("order_by", "id")
+    order = request.args.get("order", "asc")
+    page = max(int(request.args.get("page", 1)), 1)
+    
+    search_args = parse_args(request.args)
+        
+    list = User.listar_todos(paginate=True, order_by=order_by, order=order, page=page, **search_args)
+    return render_template("users/index.html", list=list, current_sort=order_by, current_order=order)

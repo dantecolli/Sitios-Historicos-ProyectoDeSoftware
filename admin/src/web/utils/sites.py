@@ -1,4 +1,3 @@
-# src/web/utils/sites.py
 from flask import abort
 
 def _validate_site_form(f):
@@ -7,7 +6,7 @@ def _validate_site_form(f):
         "nombre","descripcion_breve","descripcion_completa","ciudad","provincia",
         "latitud","longitud","estado_conservacion","categoria"
     ]
-    missing = [k for k in required if not f.get(k)]
+    missing = [k for k in required if not f.get(k).strip()]
     if missing:
         abort(400, description=f"Faltan campos: {', '.join(missing)}")
 
