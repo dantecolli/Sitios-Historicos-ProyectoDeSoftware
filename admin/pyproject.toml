@@ -10,7 +10,7 @@ authors = [
     {name = "felipeng2005", email = "felipeng2005@gmail.com"}
 ]
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.12,<4.0"
 dependencies = [
     "flask (>=3.1.2,<4.0.0)",
     "flask-session (>=0.8.0,<0.9.0)",
@@ -18,6 +18,9 @@ dependencies = [
     "psycopg2-binary (>=2.9.10,<3.0.0)",
     "python-dotenv (>=1.1.1,<2.0.0)",
     "bcrypt (>=5.0.0,<6.0.0)",
+    "marshmallow (>=4.0.1,<5.0.0)",
+    "marshmallow-sqlalchemy (>=1.4.2,<2.0.0)",
+    "flask-cors (>=6.0.1,<7.0.0)",
 ]
 
 [tool.poetry]

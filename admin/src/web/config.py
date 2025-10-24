@@ -17,6 +17,8 @@ class Config:
         'pool_recycle': 60,
         'pool_pre_ping': True,
     }
+    
+    ## CORS_RESOURCES = {r"/api/*": {"origins": "https://ejemplo.com"}}  
 
 class ProductionConfig(Config):
     ## Segun la practica, hay que hacer esto:
@@ -26,13 +28,17 @@ class ProductionConfig(Config):
     
     SQLALCHEMY_DATABASE_URI = environ.get("DATABASE_URL")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    
+    ## Verificar en produccion
+    CORS_ORIGINS = ["https://grupo41.proyecto2025.linti.unlp.edu.ar"]
 
 class DevelopmentConfig(Config):
     SECRET_KEY = getenv("SECRET_KEY")
     DEBUG = True
     SQLALCHEMY_DATABASE_URI = getenv("SQLALCHEMY_DATABASE_URI")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-
+    
+    CORS_ORIGINS = [environ.get("CORS_ORIGINS", "*")]
 
 class TestingConfig(Config):
     TESTING = True

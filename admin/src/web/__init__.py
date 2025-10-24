@@ -3,6 +3,7 @@ from src.web.handlers import error
 from flask_session import Session
 from src.core.db import initialize_db, reset_db, seed, load_data, db
 from src.web.controllers.auth import protect_blueprint
+from flask_cors import CORS
 from src.web.controllers import tags
 from src.core.models.Tag import Tag
 
@@ -21,7 +22,12 @@ def create_app(env="development", static_folder="../../static"):
     
     # Blueprints
     app.register_blueprint(tags.bp)
-
+    
+    CORS(app, 
+         resources=app.config.get("CORS_RESOURCES", {}), 
+         origins=[app.config.get("CORS_ORIGINS", None)],
+         supports_credentials=True)
+    
     @app.route('/')
     def home():
         from flask import session, redirect, url_for
@@ -34,12 +40,14 @@ def create_app(env="development", static_folder="../../static"):
     from src.web.controllers.users import bp as users_bp
     from src.web.controllers.Flags import bp as flags_bp
     from src.web.controllers.historic_sites import bp as sites_bp
+    from src.web.controllers.api import bp as api_bp
     
     # Registrar blueprints protegidos
     app.register_blueprint(auth_bp)
     app.register_blueprint(protect_blueprint(users_bp))
     app.register_blueprint(protect_blueprint(flags_bp))
     app.register_blueprint(protect_blueprint(sites_bp))
+    app.register_blueprint(protect_blueprint(api_bp))
     
     # Errores
     app.register_error_handler(404, error.not_found)
