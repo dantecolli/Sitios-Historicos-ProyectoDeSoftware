@@ -2,21 +2,16 @@ import unicodedata
 from src.core.db import db
 from src.core.models.Base import BaseModel
 
+
 def slugify_unicode(value: str) -> str:
     """
     Convierte una cadena de texto en un *slug* amigable para URLs.
-
     Normaliza caracteres Unicode (por ejemplo, tildes o eñes),
     los transforma a ASCII y reemplaza los espacios por guiones medios.
-
-    Args:
-        value (str): Texto original.
-
-    Returns:
-        str: Texto convertido en slug (minúsculas, sin acentos, con guiones).
     """
     value = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii")
     return value.lower().replace(" ", "-")
+
 
 site_tags = db.Table(
     "site_tags",
@@ -29,7 +24,6 @@ site_tags = db.Table(
 class Tag(BaseModel):
     """
     Modelo que representa una etiqueta (Tag) asociada a sitios históricos.
-
     Las etiquetas permiten categorizar o agrupar sitios por temas, tipos o características.
     Cada tag tiene un nombre único y un slug derivado automáticamente del nombre.
     """
@@ -48,15 +42,6 @@ class Tag(BaseModel):
     )
 
     def __init__(self, nombre):
-        """
-        Inicializa una nueva etiqueta, generando automáticamente su slug.
-
-        Args:
-            nombre (str): Nombre del tag. Debe tener entre 3 y 50 caracteres.
-
-        Raises:
-            ValueError: Si el nombre no cumple con el rango de longitud permitido.
-        """
         if not (3 <= len(nombre) <= 50):
             raise ValueError("El nombre del tag debe tener entre 3 y 50 caracteres")
         self.nombre = nombre
@@ -65,12 +50,8 @@ class Tag(BaseModel):
     def save(self):
         """
         Guarda el tag en la base de datos.
-
         Si ya existe un tag con el mismo nombre (sin distinguir mayúsculas/minúsculas),
-        se lanza un error. Si no, se inserta o actualiza el registro.
-
-        Raises:
-            ValueError: Si ya existe un tag con el mismo nombre.
+        se lanza un error.
         """
         exists = Tag.query.filter(db.func.lower(Tag.nombre) == self.nombre.lower()).first()
         if exists and exists.id != self.id:
@@ -81,11 +62,40 @@ class Tag(BaseModel):
     def delete(self):
         """
         Elimina el tag de la base de datos, siempre que no esté asignado a ningún sitio.
-
-        Raises:
-            ValueError: Si el tag está asociado a uno o más sitios.
         """
         if self.sitios:
             raise ValueError("No se puede eliminar un tag asignado a un sitio.")
         db.session.delete(self)
         db.session.commit()
+
+    @classmethod
+    def crear(cls, nombre):
+        """
+        Crea y guarda un nuevo tag en la base de datos.
+        """
+        tag = cls(nombre=nombre)
+        tag.save()
+        return tag
+
+    @classmethod
+    def get_by_id(cls, id):
+        """
+        Devuelve un tag por su ID o lanza 404 si no existe.
+        """
+        return cls.query.get_or_404(id)
+
+    @classmethod
+    def buscar(cls, q=None, order="nombre", page=1, per_page=25):
+        """
+        Devuelve los tags filtrados y ordenados según los parámetros.
+        """
+        query = cls.query
+        if q:
+            query = query.filter(cls.nombre.ilike(f"%{q}%"))
+
+        if order == "nombre":
+            query = query.order_by(cls.nombre.asc())
+        elif order == "created_at":
+            query = query.order_by(cls.created_at.desc())
+
+        return query.paginate(page=page, per_page=per_page)
