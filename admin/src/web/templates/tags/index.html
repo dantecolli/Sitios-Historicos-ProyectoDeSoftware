@@ -11,17 +11,21 @@
       <option value="nombre" {% if order=="nombre" %}selected{% endif %}>Por nombre</option>
       <option value="created_at" {% if order=="created_at" %}selected{% endif %}>Por fecha</option>
     </select>
-    <button type="submit" style="padding:0.4rem 1rem;">Filtrar</button>
+    <button type="submit" class="btn btn-secondary">Filtrar</button>
+    {% if q or order != "nombre" %}
+      <a href="{{ url_for('tags.index') }}" class="btn btn-outline-secondary">Limpiar</a>
+    {% endif %}
   </form>
 
   <!-- Botón nuevo tag alineado a la derecha -->
   <a href="{{ url_for('tags.create') }}">
-    <button type="button" style="padding:0.5rem 1rem; font-size:1rem;"> Nuevo tag</button>
+    <button type="button" class="btn btn-success"> Nuevo tag</button>
   </a>
 </div>
 
 <!-- Tabla de tags -->
-<table border="1" cellpadding="8" cellspacing="0" style="width:100%; border-collapse:collapse;">
+<div class="table-responsive">
+<table class="table table-striped align-middle">
   <thead style="background:#f4f4f4;">
     <tr style="-webkit-text-fill-color: black;">
       <th>Nombre</th>
@@ -37,9 +41,9 @@
       <td>{{ tag.slug }}</td>
       <td>{{ tag.created_at.strftime("%d/%m/%Y") if tag.created_at else "-" }}</td>
       <td style="text-align:center;">
-        <a href="{{ url_for('tags.edit', id=tag.id) }}">Editar</a> |
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('tags.edit', id=tag.id) }}">Editar</a>
         <form method="post" action="{{ url_for('tags.delete', id=tag.id) }}" style="display:inline;">
-          <button type="submit" style="background:none; border:none; color:red; cursor:pointer;">Eliminar</button>
+          <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
         </form>
       </td>
     </tr>
@@ -50,6 +54,7 @@
     {% endfor %}
   </tbody>
 </table>
+</div>
 
 <!-- Paginación -->
 <div style="margin-top:1rem; text-align:center;">
