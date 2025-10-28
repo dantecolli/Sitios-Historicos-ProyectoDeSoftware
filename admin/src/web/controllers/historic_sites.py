@@ -21,7 +21,7 @@ def index():
     pagination = HistoricSite.buscar_paginado(request.args, page, per_page)
 
     # Obtener todas las etiquetas ordenadas alfabéticamente
-    etiquetas_lista = Tag.query.order_by(Tag.nombre).all()
+    etiquetas_lista = Tag.listar_todos(order_by="nombre", order="asc")
 
     # Renderizar el template pasando también las etiquetas
     return render_template(
@@ -37,15 +37,8 @@ def index():
 def create():
     if request.method == "POST":
         data = _validate_site_form(request.form)
-        site = HistoricSite.crear(**data, user_id=session.get("user_id"))
-                # Obtener IDs de las etiquetas seleccionadas
-        tag_ids = request.form.getlist("etiquetas")
-        tags = Tag.query.filter(Tag.id.in_(tag_ids)).all()
-
-        # Crear sitio con etiquetas
-        site = HistoricSite.crear(**data)
-        site.etiquetas = tags
-        db.session.commit()
+        
+        HistoricSite.crear(**data, user_id=session.get("user_id"), etiquetas=Tag.map_id(ids=request.form.getlist("etiquetas")))
         flash("Sitio creado", "success")
         return redirect(url_for("sites.index"))
     return render_template("sites/form.html", mode="create")
@@ -56,7 +49,7 @@ def edit(site_id):
     site = HistoricSite.get(id=site_id) or abort(404)
     if request.method == "POST":
         data = _validate_site_form(request.form)
-        site = site.update(**data, user_id=session.get("user_id"), etiquetas=Tag.query.filter(Tag.id.in_(request.form.getlist("etiquetas"))).all())
+        site = site.update(**data, user_id=session.get("user_id"), etiquetas=Tag.map_id(ids=request.form.getlist("etiquetas")))
 
         flash("Sitio actualizado", "success")
         return redirect(url_for("sites.index"))

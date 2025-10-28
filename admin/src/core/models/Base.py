@@ -69,6 +69,21 @@ class BaseModel(db.Model):
         if hasattr(cls, 'deleted'):
             query = query.filter_by(deleted=False)
         return query.first()
+    
+    @classmethod
+    def map_id(cls, ids: list) -> list:
+        """Obtiene múltiples objetos por una lista de IDs.
+        Ignora los borrados lógicos si el modelo tiene el campo 'deleted'.
+
+        Params:
+            ids (list): lista de IDs
+        Returns:
+            list: lista de objetos encontrados
+        """
+        query = db.session.query(cls).filter(cls.id.in_(ids))
+        if hasattr(cls, 'deleted'):
+            query = query.filter_by(deleted=False)
+        return query.all()
 
     @classmethod
     def existe(cls, **kwargs) -> bool:
