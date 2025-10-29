@@ -81,6 +81,8 @@ def toggle_maintenance():
             mensaje = request.json.get("mensaje_mantenimiento")
             if not mensaje or not mensaje.strip():
                 return jsonify({"success": False, "error": "Debe proporcionar un mensaje de mantenimiento"}), 400
+            if len(mensaje.strip()) > 30:
+                return jsonify({"success": False, "error": "El mensaje de mantenimiento no puede exceder los 30 caracteres"}), 400
             
             if maintenance_flag:
                 maintenance_flag.update(esta_activa=True, mensaje_mantenimiento=mensaje.strip())
@@ -123,8 +125,10 @@ def maintenance_settings():
         
         if action == "activate":
             mensaje = request.form.get("mensaje_mantenimiento")
-            if not mensaje:
+            if not mensaje or mensaje.strip() == "":
                 flash("Debe proporcionar un mensaje de mantenimiento", "error")
+            elif len(mensaje) > 30:
+                flash("El mensaje de mantenimiento no puede exceder los 30 caracteres", "error")
             else:
                 if maintenance_flag:
                     maintenance_flag.update(esta_activa=True, mensaje_mantenimiento=mensaje)
