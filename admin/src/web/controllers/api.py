@@ -6,7 +6,6 @@ from src.web.schemas.tags import tag_schema, tags_schema
 
 ## define /api as the general endpoint for api routes
 bp = Blueprint("api", __name__, url_prefix="/api")
-
 @bp.route("/", methods=["GET"])
 def index():
     return jsonify({"message": "API de Sitios Historicos"}), 200

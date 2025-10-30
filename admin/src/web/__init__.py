@@ -23,10 +23,7 @@ def create_app(env="development", static_folder="../../static"):
     # Blueprints
     app.register_blueprint(tags.bp)
     
-    CORS(app, 
-         resources=app.config.get("CORS_RESOURCES", {}), 
-         origins=[app.config.get("CORS_ORIGINS", None)],
-         supports_credentials=True)
+    CORS(app, resources=app.config.get("CORS_RESOURCES", {}), origins=[app.config.get("CORS_ORIGINS")], supports_credentials=True)
     
     @app.route('/')
     def home():
