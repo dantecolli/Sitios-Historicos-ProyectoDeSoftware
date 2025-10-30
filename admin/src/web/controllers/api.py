@@ -1,5 +1,4 @@
 from flask import Blueprint, app, jsonify, request
-from flask_cors import cross_origin
 from src.core.models.Tag import Tag
 from src.core.models.SitioHistorico import HistoricSite
 from src.web.schemas.sites import site_schema, sites_schema
