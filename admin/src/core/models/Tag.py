@@ -99,3 +99,19 @@ class Tag(BaseModel):
             query = query.order_by(cls.created_at.desc())
 
         return query.paginate(page=page, per_page=per_page)
+    
+    @classmethod
+    def map_to_id(cls, tag_names) -> list:
+        """
+        Devuelve los IDs de los tags que coinciden con los slugs dados.
+        """
+        tags = cls.query.filter(cls.slug.in_(tag_names)).all()
+        return [str(tag.id) for tag in tags]
+    
+    @classmethod
+    def map_to_name(cls, tag_ids) -> list:
+        """
+        Devuelve los nombres de los tags que coinciden con los IDs dados.
+        """
+        tags = cls.query.filter(cls.id.in_(tag_ids)).all()
+        return [tag.nombre for tag in tags]

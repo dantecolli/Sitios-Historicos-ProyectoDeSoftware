@@ -26,6 +26,8 @@ class HistoricSite(BaseModel):
     anio_inauguracion = db.Column(db.Integer, nullable=True, index=True)
     visible = db.Column(db.Boolean, default=False, index=True)
     
+    pais = db.Column(db.String(100), nullable=False, index=True, default="AR")
+    
     ## Temporal hasta integrar el login, se usa para hardcodear ejemplos
     user_id = 1
 
@@ -119,6 +121,8 @@ class HistoricSite(BaseModel):
             Pagination: Objeto de paginación con los resultados filtrados y ordenados por fecha de creación descendente.
         """
         q = cls.query.filter(cls.deleted.is_(False))
+        
+        print(args)
 
         nombre    = args.get("nombre")
         ciudad    = args.get("ciudad")
