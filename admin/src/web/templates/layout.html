@@ -12,12 +12,12 @@
 <body class="app">
   <!-- Sidebar -->
   <aside class="sidebar" id="sidebar">
-    <div class="left">
-        <button class="btn-icon" id="btnSidebar" aria-label="Abrir menú">☰</button>
-        <a href="{{ url_for('home') }}" class="brand-mini">
-          <span class="logo">SH</span>
-        </a>
-      </div>
+    <div class="brand">
+      <a href="{{ url_for('home') }}" class="brand-link">
+        <span class="logo">SH</span>
+        <span class="brand-name">Sitios Historicos</span>
+      </a>
+    </div>
     <button class="btn-icon sidebar-close" id="btnSidebarClose" aria-label="Cerrar menú">✕</button>
     <nav class="nav">
       <a class="nav-link" href="{{ url_for('home') }}">
