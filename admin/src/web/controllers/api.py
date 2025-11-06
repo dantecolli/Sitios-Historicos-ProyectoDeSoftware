@@ -1,15 +1,16 @@
 from flask import Blueprint, app, jsonify, request
 from src.core.models.Tag import Tag
 from src.core.models.SitioHistorico import HistoricSite
-from src.web.schemas.sites import site_schema, sites_schema, site_filter_schema
+from src.web.schemas.sites import site_schema, sites_schema, site_filter_schema, reviews_schema, review_schema
 from src.web.schemas.tags import tag_schema, tags_schema
 
-## define /api as the general endpoint for api routes
+## Direccion general de la API
 bp = Blueprint("api", __name__, url_prefix="/api")
 @bp.route("/", methods=["GET"])
 def index():
     return jsonify({"message": "API de Sitios Historicos"}), 200
 
+## SITIOS
 @bp.route("/sites", methods=["GET"])
 def sites_index():
     page = request.args.get("page", 1, type=int)
@@ -31,6 +32,8 @@ def sites_index():
 @bp.route("/sites/<int:site_id>", methods=["GET"])
 def get_site(site_id):
     site = HistoricSite.get(id=site_id)
+    site.visit_count()
+    
     if site:
         return site_schema.dump(site)
     return jsonify({"error": "No se encontro el sitio"}), 404
@@ -42,6 +45,86 @@ def post_site():
         "data": site_schema.dump(site)
     }), 201
 
+
+## RESEÑAS
+@bp.route("/sites/<int:site_id>/reviews", methods=["GET"])
+def get_site_reviews(site_id):
+    page = request.args.get("page", 1, type=int)
+    per_page = request.args.get("per_page", 25, type=int)
+    
+    site = HistoricSite.get(id=site_id)
+    if not site:
+        return jsonify({"error": "No se encontro el sitio"}), 404
+    
+    data = site.get_reviews(page=page, per_page=per_page)
+    return jsonify({
+        "data": reviews_schema.dump(data.items),
+        "meta": { "page": page, "per_page": per_page, "total": data.total , "pages": data.pages }
+    }), 200
+    
+@bp.route("/sites/<int:site_id>/reviews/<int:review_id>", methods=["GET"])
+def get_site_review(site_id, review_id):
+    ## La estructura de llamado es rara. Se pide el id del sitio aunque no es estrictamente necesario. Pero bueh, es lo que se pide
+    site = HistoricSite.get(id=site_id)
+    if not site:
+        return jsonify({"error": "No se encontro el sitio"}), 404
+    
+    from src.core.models.SiteReview import SiteReview
+    review = SiteReview.get(id=review_id)
+    if not review:
+        return jsonify({"error": "No se encontro la reseña"}), 404
+    
+    return jsonify({
+        "data": review_schema.dump(review)
+    }), 200
+
+@bp.route("/sites/<int:site_id>/reviews", methods=["POST"])
+def post_site_review(site_id):
+    site = HistoricSite.get(id=site_id)
+    if not site:
+        return jsonify({"error": "No se encontro el sitio"}), 404
+    
+    # Extender, tal vez extraer
+    rating = request.args.get("rating", None, type=int)
+    comment = request.args.get("comment", None, type=str)
+
+    if not rating or not comment:
+        return jsonify({"error": "Faltan datos, el rating y el comentario son obligatorios"}), 400
+    
+    review = site.add_review(rating, comment)
+    return jsonify({
+        "data": review
+    }), 201
+    
+@bp.route("/sites/<int:site_id>/reviews/<int:review_id>", methods=["DELETE"])
+def delete_site_review(site_id, review_id):
+    site = HistoricSite.get(id=site_id)
+    if not site:
+        return jsonify({"error": "No se encontro el sitio"}), 404
+    
+    from src.core.models.SiteReview import SiteReview
+    review = SiteReview.get(id=review_id)
+    if not review:
+        return jsonify({"error": "No se encontro la reseña"}), 404
+    
+    review.borrado_logico()
+    return jsonify({}), 200
+
+# FAVORITOS
+@bp.route("/sites/<int:site_id>/favorite", methods=["POST"])
+def favorite_site(site_id):
+    return jsonify({"message": "En progreso"}), 200
+
+@bp.route("/sites/<int:site_id>/favorite", methods=["DELETE"])
+def unfavorite_site(site_id):
+    return jsonify({"message": "En progreso"}), 200
+
+@bp.route("me/favorites", methods=["GET"])  
+def get_favorites():
+    return jsonify({"message": "En progreso"}), 200
+
+
+# TAGS
 @bp.route("/tags", methods=["GET"])
 def tag_index():
     return tags_schema.dump(Tag.listar_todos())

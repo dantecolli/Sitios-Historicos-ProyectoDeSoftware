@@ -37,6 +37,9 @@ class HistoricSite(BaseModel):
     # M:N con etiquetas
     etiquetas = db.relationship("Tag", secondary=site_tags, back_populates="sitios")
     
+    # Conteo de visitas
+    visits = db.Column(db.Integer, default=0)
+    
     @classmethod
     def crear(cls, **kwargs) -> object:
         """
@@ -193,7 +196,7 @@ class HistoricSite(BaseModel):
         return q.order_by(cls.creado.desc())
 
 
-    def getHistorial(self, **kwargs):
+    def get_historial(self, **kwargs):
         """
         Obtiene el historial de cambios asociados al sitio.
 
@@ -230,5 +233,43 @@ class HistoricSite(BaseModel):
         # Apply ordering and return
         query = query.order_by(getattr(getattr(SiteHistory, "creado"), "desc")())
         return query.all()
+    
+    def add_review(self, rating, comment):
+        """
+        Agrega una reseña al sitio histórico.
+
+        Args:
+            rating (int): Puntaje de la reseña (1-5).
+            comment (str): Comentario de la reseña.
+
+        Returns:
+            SiteReview: Instancia de la reseña creada.
+        """
+        from src.core.models.SiteReview import SiteReview
+        return SiteReview.crear(site_id=self.id, rating=rating, comment=comment)
+    
+    def get_reviews(self, page=1, per_page=25):
+        """
+        Obtiene las reseñas del sitio histórico.
+
+        Args:
+            page (int): Número de página actual.
+            per_page (int): Cantidad de resultados por página.
+
+        Returns:
+            list: lista de objetos `SiteReview` ordenados por fecha de creación descendente.
+        """
+        from src.core.models.SiteReview import SiteReview
+        reviews = SiteReview.listar_todos(site_id=self.id, paginate=True, page=page, per_page=per_page)
+        return reviews
+    
+    def visit_count(self):
+        """
+        Incrementa el conteo de visitas del sitio en 1.
+
+        No devuelve nada, solo modifica el objeto en la base de datos.
+        """
+        self.visits += 1
+        db.session.commit()
     
 
