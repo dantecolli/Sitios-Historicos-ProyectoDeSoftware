@@ -26,12 +26,11 @@ onUpdated(() => {
 <template>
   <div class="site-list">
     <h2>Lista de sitios</h2>
-    <SiteItem v-for="site in sites">
-      <template #name>{{ site.nombre }}</template>
-      <template #description>{{ site.descripcion_breve }}</template>
-      <template #location>{{ site.ciudad }}, {{ site.provincia }}</template>
-      <template #date>{{ site.anio_inauguracion }}</template>
-      <template #full-description>{{ site.descripcion_completa }}</template>
+    <SiteItem v-for="site in sites.data">
+      <template #name>{{ site.name }}</template>
+      <template #description>{{ site.short_description }}</template>
+      <template #location>{{ site.city }}, {{ site.province }}</template>
+      <template #full-description>{{ site.description }}</template>
     </SiteItem>
   </div>
 </template>

@@ -19,16 +19,14 @@ def sites_index():
     sites = HistoricSite.buscar_paginado(args, page, per_page)
     
     return jsonify({
-        "data": sites_schema.dump(sites.items),
-        "meta" : {
-            "page": page,
-            "per_page": per_page,
-            "total": sites.total,
-            "pages" : sites.pages
+    "data": sites_schema.dump(sites.items),
+    "meta": {
+        "page": page,
+        "per_page": per_page, 
+        "total": sites.total,
+        "pages": sites.pages
         }
-    }, 200)
-    
-    return sites_schema.dump(HistoricSite.listar_todos())
+    }), 200
 
 @bp.route("/sites/<int:site_id>", methods=["GET"])
 def get_site(site_id):

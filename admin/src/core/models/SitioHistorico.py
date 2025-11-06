@@ -121,8 +121,6 @@ class HistoricSite(BaseModel):
             Pagination: Objeto de paginación con los resultados filtrados y ordenados por fecha de creación descendente.
         """
         q = cls.query.filter(cls.deleted.is_(False))
-        
-        print(args)
 
         nombre    = args.get("nombre")
         ciudad    = args.get("ciudad")
