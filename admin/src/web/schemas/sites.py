@@ -2,6 +2,7 @@ from marshmallow import fields, post_load
 from marshmallow_sqlalchemy import SQLAlchemyAutoSchema
 from src.core.models.SitioHistorico import HistoricSite
 from src.core.models.Tag import Tag
+from src.core.models.SiteReview import SiteReview
 
 from werkzeug.datastructures import ImmutableMultiDict
 
@@ -78,6 +79,18 @@ class SiteFilterSchema(SQLAlchemyAutoSchema):
                 transformed.append((key, value))
         return ImmutableMultiDict(transformed)
 
+class SiteReviewSchema(SQLAlchemyAutoSchema):
+    inserted_at = fields.DateTime(attribute="creado", dump_only=True)
+    updated_at = fields.DateTime(attribute="actualizado", dump_only=True)
+    
+    class Meta:
+        model = SiteReview
+        load_instance = False
+        include_fk = True
+        exclude = ("content_hash", "creado", "actualizado")
+
 site_schema = HistoricSiteSchema()
 sites_schema = HistoricSiteSchema(many=True)
 site_filter_schema = SiteFilterSchema()
+review_schema = SiteReviewSchema()
+reviews_schema = SiteReviewSchema(many=True)

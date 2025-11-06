@@ -67,7 +67,7 @@ def delete(site_id):
 @permission_required('site_view_history')
 def historial(site_id):
     site = HistoricSite.get(id=site_id) or abort(404)
-    historial = site.getHistorial(**request.args)
+    historial = site.get_historial(**request.args)
     return render_template("sites/historial.html", historial=historial, sitio=site)
 
 

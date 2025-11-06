@@ -1,6 +1,7 @@
 from os import environ
 from flask_sqlalchemy import SQLAlchemy
 from concurrent.futures import ThreadPoolExecutor
+import random
 
 db = SQLAlchemy()
 
@@ -35,6 +36,7 @@ def reset_db():
     from src.core.models.Role import Role, Permission, RolePermission
     from src.core.models.FeatureFlags import FeatureFlag
     from src.core.models.Tag import Tag
+    from src.core.models.SiteReview import SiteReview
     
     db.drop_all()
     db.create_all()
@@ -47,6 +49,7 @@ def create_tables():
     from src.core.models.Role import Role, Permission, RolePermission
     from src.core.models.FeatureFlags import FeatureFlag
     from src.core.models.Tag import Tag
+    from src.core.models.SiteReview import SiteReview
     
     db.create_all()# Crea las tablas si no existen para prod
     
@@ -185,6 +188,22 @@ def seed(app):
             visible=s["visible"],
             etiquetas=s["etiquetas"]
         )
+        
+        review_map = {
+            1: "Un desastre",
+            2: "Malardo",
+            3: "Regular",
+            4: "Buenardo",
+            5: "Espectacular"
+        }
+        
+        for i in range(1, random.randint(1, 15)):
+            rating = random.randint(1,5)
+            
+            site.add_review(
+                rating=rating,
+                comment=f"{review_map[rating]}"
+            )
         
 ## Datos importantes para el normal funcionamiento de la app
 ## Ej: roles, permisos, cuenta de admin, etc.
