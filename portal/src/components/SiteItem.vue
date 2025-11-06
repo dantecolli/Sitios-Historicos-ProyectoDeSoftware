@@ -4,7 +4,6 @@
             <h3><slot name="name">Example name</slot></h3>
             <div><slot name="description">Example description</slot></div>
             <div><slot name="location">Example location</slot></div>
-            <div><slot name="date">Example date</slot></div>
             <div><slot name="full-description">Example full description</slot></div>
         </div>
     </div>

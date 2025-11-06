@@ -21,6 +21,7 @@ dependencies = [
     "marshmallow (>=4.0.1,<5.0.0)",
     "marshmallow-sqlalchemy (>=1.4.2,<2.0.0)",
     "flask-cors (>=6.0.1,<7.0.0)",
+    "authlib (>=1.6.5,<2.0.0)",
 ]
 
 [tool.poetry]

@@ -26,6 +26,8 @@ class HistoricSite(BaseModel):
     anio_inauguracion = db.Column(db.Integer, nullable=True, index=True)
     visible = db.Column(db.Boolean, default=False, index=True)
     
+    pais = db.Column(db.String(100), nullable=False, index=True, default="AR")
+    
     ## Temporal hasta integrar el login, se usa para hardcodear ejemplos
     user_id = 1
 
