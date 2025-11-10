@@ -6,11 +6,13 @@
 <h1 class="mb-3">{{ 'Editar' if mode=='edit' else 'Crear' }} sitio histórico</h1>
 
 
-<form class="card card-body" method="post" >
+<form class="card card-body" method="post" novalidate>
   <p class="text-muted mb-3">
-    <em>Los campos marcados en <span style="color:#dc3545;">rojo</span> o con * son obligatorios.</em>
+    <em>Los campos marcados con * son obligatorios.</em>
   </p>
   <div class="row g-3">
+    <div id="alerta-campos" class="alert alert-danger d-none" role="alert"></div>
+
     <div class="col-md-6">
       
       <label class="form-label text-black">Nombre *</label>
@@ -128,56 +130,7 @@
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script>
-(() => {
-  const form  = document.querySelector('form');
-  const submitBtn = form.querySelector('button[type="submit"]');
 
-  // 1) Forzar el cartel nativo al hacer click en Guardar
-  submitBtn.addEventListener('click', (e) => {
-    // si el form no es válido, NO envíes y mostrás el cartel nativo
-    if (!form.checkValidity()) {
-      e.preventDefault();
-      const firstInvalid = form.querySelector(':invalid');
-      if (firstInvalid) {
-        firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        firstInvalid.focus({ preventScroll: true });
-        // Algunos navegadores muestran mejor el mensaje en el control que en el form
-        if (typeof firstInvalid.reportValidity === 'function') {
-          firstInvalid.reportValidity();   // <- “Completa este campo”
-        } else if (typeof form.reportValidity === 'function') {
-          form.reportValidity();
-        }
-      }
-    }
-    // si es válido, deja que el form se envíe normal
-  }, true); // capture=true por si hay otros listeners que detienen el submit
-
-  // 2) (Opcional) borde rojo usando el estado nativo :invalid
-  document.addEventListener('input', (e) => {
-    if (e.target.matches('input, textarea, select')) {
-      // quita estilos cuando el valor ya es válido
-      if (e.target.checkValidity()) e.target.classList.remove('is-invalid');
-    }
-  });
-
-  // Marca los inválidos si el usuario intenta enviar
-  form.addEventListener('submit', (e) => {
-    if (!form.checkValidity()) {
-      e.preventDefault();
-      form.querySelectorAll(':invalid').forEach(el => el.classList.add('is-invalid'));
-    }
-  });
-})();
-</script>
-
-<style>
-.form-control:invalid, .form-select:invalid, textarea.form-control:invalid,
-.form-control.is-invalid, .form-select.is-invalid, textarea.form-control.is-invalid {
-  border: 2px solid #dc3545 !important;
-  box-shadow: 0 0 0 .25rem rgba(220,53,69,.25) !important;
-}
-</style>
 <script>
 (function(){
   // Punto inicial: si edita usa coords guardadas; si no, punto por defecto (Obelisco BsAs)
@@ -250,5 +203,58 @@
   });
 })();
 </script>
+<script>
+(() => {
+  const form = document.querySelector('form.card');
 
-{% endblock %}
+  function fieldLabel(input){
+    // Busca el label visible dentro del mismo "bloque" de grid
+    const block = input.closest('.col-12, .col-md-6, .col-md-3, .form-check');
+    let label = block ? block.querySelector('label.form-label, label.form-check-label') : null;
+
+    // Caso especial lat/lng (ocultos): mostramos "Ubicación geográfica"
+    if (!label && (input.name === 'latitud' || input.name === 'longitud')) {
+      label = document.querySelector('label.form-label:textMatches(Ubicación geográfica *)');
+    }
+
+    // Fallback: usa el atributo name
+    const text = (label ? label.textContent : input.name || 'Campo').trim();
+    return text.replace(/\s*\*+\s*$/, ''); // quita asterisco si lo hubiera
+  }
+
+  (function addTextMatchesSelector(){
+    if (CSS && CSS.registerProperty) return; 
+  })();
+
+  // Helper que decide si está "vacío" según tipo
+  function isEmpty(input){
+    if (input.type === 'checkbox' || input.type === 'radio') {
+      return !input.checked;
+    }
+    return (input.value == null || input.value.trim() === '');
+  }
+
+  form.addEventListener('submit', (e) => {
+    const requiredFields = form.querySelectorAll('[required]');
+    const faltantes = [];
+
+    requiredFields.forEach(el => el.classList.remove('is-invalid'));
+
+    requiredFields.forEach(input => {
+      if (isEmpty(input)) {
+        faltantes.push(fieldLabel(input));
+        input.classList.add('is-invalid');
+      }
+    });
+
+    
+    if (faltantes.length > 0) {
+      e.preventDefault();
+      const lista = faltantes.map(txt => `• ${txt}`).join('<br>');
+      const alerta = document.getElementById('alerta-campos');
+      alerta.innerHTML = `<strong>Falta completar:</strong><br>${lista}`;
+      alerta.classList.remove('d-none');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    
