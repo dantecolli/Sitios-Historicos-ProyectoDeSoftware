@@ -73,7 +73,7 @@ def create_app(env="development", static_folder="../../static"):
     
     @app.cli.command("seed-db")
     def db_examples():   
-        seed()
+        seed(app)
         print("Datos de ejemplo cargados")
     
     @app.cli.command("load-db-data")

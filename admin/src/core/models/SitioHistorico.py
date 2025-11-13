@@ -2,7 +2,8 @@ from src.core.db import db
 from src.core.models.Base import BaseModel
 from src.core.models.Tag import site_tags
 from src.core.models.Tag import Tag
-
+from geoalchemy2.types import Geometry
+from geoalchemy2.shape import to_shape
 
 
 class HistoricSite(BaseModel):
@@ -22,6 +23,7 @@ class HistoricSite(BaseModel):
     categoria = db.Column(db.String(100), nullable=False, index=True)
     latitud = db.Column(db.Float, nullable=False)
     longitud = db.Column(db.Float, nullable=False)
+    location = db.Column(Geometry(geometry_type='POINT', srid=4326), nullable=False)    
     estado_conservacion = db.Column(db.Enum("Bueno","Regular","Malo", name="estado_conservacion"), nullable=False, index=True)
     anio_inauguracion = db.Column(db.Integer, nullable=True, index=True)
     visible = db.Column(db.Boolean, default=False, index=True)
@@ -108,6 +110,23 @@ class HistoricSite(BaseModel):
         
         SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="DELETE")
 
+    @property
+
+    def lat(self) -> float:
+        """Devuelve la latitud del sitio histórico."""
+        if self.location:
+                punto = to_shape(self.location)
+                return punto.y
+        return None
+    
+    @property
+    def long(self) -> float:
+        """Devuelve la longitud del sitio histórico."""
+        if self.location:
+            punto = to_shape(self.location)
+            return punto.x
+        return None
+    
     @classmethod
     def buscar_paginado(cls, args, page=1, per_page=25):
         """

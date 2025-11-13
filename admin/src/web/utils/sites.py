@@ -1,4 +1,5 @@
 from flask import abort
+from geoalchemy2.elements import WKTElement
 
 def _validate_site_form(f):
     # Campos obligatorios
@@ -40,6 +41,7 @@ def _validate_site_form(f):
         provincia=f["provincia"].strip(),
         latitud=lat,
         longitud=lng,
+        location=WKTElement(f"POINT({lng} {lat})", srid=4326),
         estado_conservacion=f["estado_conservacion"],
         anio_inauguracion=anio,
         categoria=f["categoria"].strip(),

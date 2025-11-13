@@ -16,6 +16,7 @@ class HistoricSiteSchema(SQLAlchemyAutoSchema):
     country = fields.Str(attribute="pais")
     lat = fields.Float(attribute="latitud")
     long = fields.Float(attribute="longitud")
+    
     state_of_conservation = fields.Str(attribute="estado_conservacion")
     
     inserted_at = fields.DateTime(attribute="creado", dump_only=True)
@@ -23,7 +24,7 @@ class HistoricSiteSchema(SQLAlchemyAutoSchema):
     
     tags = tags = fields.Method("get_tags")
     
-    def get_tags(self, obj):
+    def get_tags(self, obj):    
         if obj.etiquetas:
             return [tag.nombre for tag in obj.etiquetas]
         return []
@@ -36,7 +37,7 @@ class HistoricSiteSchema(SQLAlchemyAutoSchema):
             "content_hash", "creado", "actualizado", "deleted",
             "nombre", "descripcion_breve", "descripcion_completa", 
             "ciudad", "provincia", "categoria", "latitud", "pais",
-            "longitud", "estado_conservacion", "anio_inauguracion", "visible"
+            "longitud", "location", "estado_conservacion", "anio_inauguracion", "visible"
         )
 
 class SiteFilterSchema(SQLAlchemyAutoSchema):
