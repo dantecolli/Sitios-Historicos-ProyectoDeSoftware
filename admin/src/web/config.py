@@ -22,6 +22,13 @@ class ProductionConfig(Config):
     ## Segun la practica, hay que hacer esto:
     ## SQLALCHEMY_ENGINES = { "default" : environ.get("DATABASE_URL") }
     ## Lo siguiente es consistente con la arquitectura actual. Depende de cómo encaremos la clase base para los modelos.
+
+    MINIO_SERVER = environ.get("MINIO_SERVER")
+    MINIO_ACCESS_KEY = environ.get("MINIO_ACCESS_KEY")
+    MINIO_SECRET_KEY = environ.get("MINIO_SECRET_KEY")  
+    MINIO_SECURE = True
+    MINIO_BUCKET = "grupo41"
+
     SECRET_KEY = environ.get(".ENV_SECRET_KEY")
     
     SQLALCHEMY_DATABASE_URI = environ.get("DATABASE_URL")
@@ -39,6 +46,12 @@ class ProductionConfig(Config):
     CORS_ORIGINS = ["https://grupo41.proyecto2025.linti.unlp.edu.ar"]
 
 class DevelopmentConfig(Config):
+    MINIO_SERVER = getenv("MINIO_SERVER", "localhost:9000")
+    MINIO_ACCESS_KEY = getenv("MINIO_ACCESS_KEY", "admin")
+    MINIO_SECRET_KEY = getenv("MINIO_SECRET_KEY", "admin12345")
+    MINIO_SECURE = False
+    MINIO_BUCKET = getenv("MINIO_BUCKET", "sitios-historicos")
+
     SECRET_KEY = getenv("SECRET_KEY")
     DEBUG = True
     SQLALCHEMY_DATABASE_URI = getenv("SQLALCHEMY_DATABASE_URI")

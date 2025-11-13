@@ -6,6 +6,7 @@ from src.web.controllers.auth import protect_blueprint
 from flask_cors import CORS
 from src.web.controllers import tags
 from src.core.models.Tag import Tag
+from src.web.storage import storage
 
 session = Session()
 
@@ -19,6 +20,8 @@ def create_app(env="development", static_folder="../../static"):
     
     # Inicializar DB
     initialize_db(app, env)
+    # Inicializar storage
+    storage.init_app(app)
     
     # Blueprints
     app.register_blueprint(tags.bp)
