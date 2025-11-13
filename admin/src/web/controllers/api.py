@@ -1,6 +1,7 @@
 from flask import Blueprint, app, jsonify, request
 from src.core.models.Tag import Tag
 from src.core.models.SitioHistorico import HistoricSite
+from src.core.models.User import User
 from src.web.schemas.sites import site_schema, sites_schema, site_filter_schema, reviews_schema, review_schema
 from src.web.schemas.tags import tag_schema, tags_schema
 
@@ -113,16 +114,39 @@ def delete_site_review(site_id, review_id):
 # FAVORITOS
 @bp.route("/sites/<int:site_id>/favorite", methods=["POST"])
 def favorite_site(site_id):
-    return jsonify({"message": "En progreso"}), 200
+    ## Reemplazar cuando se implemente login
+    user = User.get(id=1)
+    
+    site = HistoricSite.get(id=site_id)
+    if not site:
+        return jsonify({"error": "No se encontro el sitio"}), 404
+    
+    return jsonify({"message": user.add_favorite(site)}), 200
 
 @bp.route("/sites/<int:site_id>/favorite", methods=["DELETE"])
 def unfavorite_site(site_id):
-    return jsonify({"message": "En progreso"}), 200
+    ## Reemplazar cuando se implemente login
+    user = User.get(id=1)
+    
+    site = HistoricSite.get(id=site_id)
+    if not site:
+        return jsonify({"error": "No se encontro el sitio"}), 404
+    
+    return jsonify({"message": user.remove_favorite(site)}), 200
 
 @bp.route("me/favorites", methods=["GET"])  
 def get_favorites():
-    return jsonify({"message": "En progreso"}), 200
-
+    page = request.args.get("page", 1, type=int)
+    per_page = request.args.get("per_page", 25, type=int)
+    
+    ## Reemplazar cuando se implemente login
+    user = User.get(id=1)
+    
+    data = user.get_favorites(page=page, per_page=per_page)
+    return jsonify({
+        "data": sites_schema.dump(data.items),
+        "meta": { "page": page, "per_page": per_page, "total": data.total , "pages": data.pages }
+    }), 200
 
 # TAGS
 @bp.route("/tags", methods=["GET"])

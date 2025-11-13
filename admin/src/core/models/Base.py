@@ -55,6 +55,11 @@ class BaseModel(db.Model):
             db.session.commit()
         else:
             raise AttributeError("El modelo no tiene el atributo 'deleted' para borrado lógico.")
+        
+    def borrado_fisico(self) -> None:
+        """Elimina el objeto de la base de datos"""
+        db.session.delete(self)
+        db.session.commit()
 
     @classmethod
     def get(cls, **kwargs) -> object:
@@ -71,7 +76,7 @@ class BaseModel(db.Model):
         return query.first()
     
     @classmethod
-    def map_id(cls, ids: list) -> list:
+    def map_id(cls, ids: list, **kwargs) -> list:
         """Obtiene múltiples objetos por una lista de IDs.
         Ignora los borrados lógicos si el modelo tiene el campo 'deleted'.
 
@@ -83,6 +88,11 @@ class BaseModel(db.Model):
         query = db.session.query(cls).filter(cls.id.in_(ids))
         if hasattr(cls, 'deleted'):
             query = query.filter_by(deleted=False)
+        
+        if kwargs.get('paginate', False):
+            page = kwargs.get('page', 1)
+            per_page = kwargs.get('per_page', cls.__paginates_per_page__)
+            return query.paginate(page=page, per_page=per_page)
         return query.all()
 
     @classmethod

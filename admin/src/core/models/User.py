@@ -1,7 +1,13 @@
 from src.web import db
 from src.core.models.Base import BaseModel
 from src.core.models.Role import Role
+from src.core.models.SitioHistorico import HistoricSite
 import bcrypt
+
+favorites = db.Table('favoritos',
+    db.Column('user_id', db.Integer, db.ForeignKey('users.id'), primary_key=True),
+    db.Column('sitio_id', db.Integer, db.ForeignKey('historic_sites.id'), primary_key=True)
+)
 
 class User(BaseModel):
     """
@@ -29,6 +35,11 @@ class User(BaseModel):
     activo = db.Column(db.Boolean, default=True)
     ## Para borrado logico, irreversible; no se evalúa email de usuarios borrados
     deleted = db.Column(db.Boolean, default=False)
+    
+    favoritos = db.relationship('HistoricSite', 
+                               secondary='favoritos', 
+                               backref='favorited_by',
+                               lazy='dynamic')
     
     @classmethod
     def crear(cls, **kwargs) -> object:
@@ -114,6 +125,45 @@ class User(BaseModel):
         """
         perms = self.rol_relacion.getPermissions(self.es_super_admin)
         return perms
+    
+    def add_favorite(self, sitio):
+        """
+        Agrega un sitio favorito al usuario.
+
+        Args:
+            sitio (int): ID del sitio a agregar como favorito.
+        """
+        if sitio in self.favoritos:
+            return "El sitio ya se encuentra en favoritos"
+        self.favoritos.append(sitio)
+        db.session.commit()
+        return "Sitio agregado a favoritos"
+    
+    def remove_favorite(self, sitio):
+        """
+        Elimina un sitio favorito del usuario.
+
+        Args:
+            sitio (int): ID del sitio a eliminar como favorito.
+        """
+        if sitio not in self.favoritos:
+            return "El sitio no se encuentra en favoritos"
+        self.favoritos.remove(sitio)
+        db.session.commit()
+        return "Sitio eliminado de favoritos"
+    
+    def get_favorites(self, page=1, per_page=25):
+        """
+        Obtiene los sitios favoritos del usuario.
+
+        Returns:
+            list[int]: Lista de sitios favoritos paginada.
+        """
+        return self.favoritos.paginate(
+            page=page, 
+            per_page=per_page, 
+            error_out=False
+        )
     
     def __repr__(self):
         """
