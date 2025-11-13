@@ -2,6 +2,7 @@ from os import environ
 from flask_sqlalchemy import SQLAlchemy
 from concurrent.futures import ThreadPoolExecutor
 import random
+from geoalchemy2.elements import WKTElement
 
 db = SQLAlchemy()
 
@@ -88,6 +89,7 @@ def seed(app):
             "categoria": "Monumento",
             "latitud": -34.6037,
             "longitud": -58.3816,
+            "location": WKTElement("POINT(-58.3816 -34.6037)", srid=4326),
             "estado_conservacion": "Bueno",
             "anio_inauguracion": 1936,
             "etiquetas": [ "Arquitectura", "Monumento" ],
@@ -103,6 +105,7 @@ def seed(app):
             "categoria": "Sitio Arqueológico",
             "latitud": -27.2550,
             "longitud": -55.5350,
+            "location": WKTElement("POINT(-55.5350 -27.2550)", srid=4326),
             "estado_conservacion": "Regular",
             "anio_inauguracion": 1696,
             "etiquetas": [ "Sitio arqueológico", "Jesuita", "Historia" ],
@@ -118,6 +121,7 @@ def seed(app):
             "categoria": "Teatro",
             "latitud": -34.6019,
             "longitud": -58.3831,
+            "location": WKTElement("POINT(-58.3831 -34.6019)", srid=4326),
             "estado_conservacion": "Bueno",
             "anio_inauguracion": 1908,
             "etiquetas": ["Arquitectura", "Infraestructura cultural"],
@@ -133,6 +137,7 @@ def seed(app):
             "categoria": "Teatro",
             "latitud": -34.6019,
             "longitud": -58.3831,
+            "location": WKTElement("POINT(-58.3831 -34.6019)", srid=4326),
             "estado_conservacion": "Bueno",
             "anio_inauguracion": 1908,
             "etiquetas": ["Arquitectura", "Infraestructura cultural"],
@@ -151,6 +156,7 @@ def seed(app):
                     "provincia": f"Provincia {i}",
                     "latitud": -30.0000 + i * 0.1,
                     "longitud": -60.0000 + i * 0.1,
+                    "location": WKTElement(f"POINT({-60.0000 + i * 0.1} {-30.0000 + i * 0.1})", srid=4326),
                     "estado_conservacion": "Bueno" if i % 2 == 0 else "Regular",
                     "anio_inauguracion": 1800 + i,
                     "categoria": "Museo" if i % 2 == 0 else "Monumento",
@@ -183,6 +189,7 @@ def seed(app):
             categoria=s["categoria"],
             latitud=s["latitud"],
             longitud=s["longitud"],
+            location=s["location"],
             estado_conservacion=s["estado_conservacion"],
             anio_inauguracion=s["anio_inauguracion"],
             visible=s["visible"],
