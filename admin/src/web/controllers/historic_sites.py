@@ -108,6 +108,40 @@ def edit(site_id):
         ordenes_exist = request.form.getlist("galeria_existente_orden")
         borrar_ids = request.form.getlist("galeria_eliminar")  # checkboxes value=ID
 
+        # --- CONTROL DE PORTADA vs ELIMINACIÓN ---
+        borrar_ids_set = {x for x in borrar_ids if x}
+
+        portada = request.form.get("galeria_portada")
+
+        if not portada:
+            flash("Debés seleccionar una imagen como portada.", "danger")
+            return render_template(
+                "sites/form.html",
+                mode="edit",
+                site=site,
+            )
+
+        portada_actual = next((img for img in site.imagenes if img.es_portada), None)
+
+        # Regla 1: no podés setear como portada una imagen que también marcás para borrar
+        if portada and portada in borrar_ids_set:
+            flash("La imagen seleccionada como portada también está marcada para eliminarse. Corregí la selección.", "danger")
+            return render_template(
+                "sites/form.html",
+                mode="edit",
+                site=site,
+            )
+        
+        # Regla 2: no podés eliminar la portada actual si no dejás otra portada válida
+        if portada_actual and str(portada_actual.id) in borrar_ids_set and not portada:
+            # si NO hay nueva portada, o la 'nueva portada' también está en borrar_ids -> bloqueamos
+            flash("No podés eliminar la portada actual sin elegir otra imagen como portada.", "danger")
+            return render_template(
+                "sites/form.html",
+                mode="edit",
+                site=site,
+            )
+
         ImagenesSitioHistorico.actualizar_existentes(
             sitio_id=site.id,
             ids=ids_exist,
@@ -130,40 +164,49 @@ def edit(site_id):
         if actuales - eliminadas + nuevos_con_archivo > 10:
             raise ValueError("Máximo 10 imágenes por sitio")
 
-        if nuevos_con_archivo > 0:
-            # no manejamos portada acá; se elige por radio con el id
-            ImagenesSitioHistorico.crear_multiples(
-                sitio_id=site.id,
-                files=galeria_files,
-                titulos=titulos_new,
-                descripciones=descs_new,
-                ordenes=ordenes_new,
-                portada_index=None,
+        nuevas_imgs = ImagenesSitioHistorico.crear_multiples_edit(
+            sitio_id=site.id,
+            files=galeria_files,
+            titulos=titulos_new,
+            descripciones=descs_new,
+            ordenes=ordenes_new            
             )
 
         db.session.flush()  # para que nuevas imágenes tengan id
 
         # ---------- PORTADA ----------
-        portada_id = request.form.get("galeria_portada")
 
-        if portada_id:
-            try:
-                portada_id = int(portada_id)
-            except ValueError:
-                portada_id = None
+        nueva_portada_id = None
 
-        if portada_id:
-            ImagenesSitioHistorico.query.filter_by(
-                sitio_id=site.id, es_portada=True
-            ).update({"es_portada": False})
+        if portada:
+            # Caso 1: portada es una imagen existente (ID en ids_exist)
+            if portada in ids_exist:
+                try:
+                    nueva_portada_id = int(portada)
+                except ValueError:
+                    nueva_portada_id = None
 
-            portada_img = ImagenesSitioHistorico.query.filter_by(
-                sitio_id=site.id, id=portada_id
-            ).first()
+            # Caso 2: portada es una imagen nueva, ej. "new-0"
+            elif portada.startswith("new-"):
+                try:
+                    idx = int(portada.split("-", 1)[1])
+                    if 0 <= idx < len(nuevas_imgs):
+                        nueva_portada_id = nuevas_imgs[idx].id
+                except (ValueError, IndexError):
+                    nueva_portada_id = None
 
-            if portada_img:
-                portada_img.es_portada = True
-                site.imagen = portada_img.image_path  # sincronizar con HistoricSite.imagen
+
+        portada_img_new = None
+        if nueva_portada_id is not None:
+            portada_img_new = ImagenesSitioHistorico.actualizar_portada(
+                sitio_id=site.id,
+                nueva_portada_id=nueva_portada_id
+            )
+        ImagenesSitioHistorico.actualizar_portada(sitio_id=site.id, nueva_portada_id=portada)
+
+        if portada_img_new:
+            # Si se eligió una nueva imagen como portada, esa manda
+            site.imagen = portada_img_new.image_path
 
         db.session.commit()
 
@@ -176,6 +219,7 @@ def edit(site_id):
         mode="edit",
         site=site
     )
+
 @bp.route("/<int:site_id>/delete", methods=["POST"])
 @permission_required('site_destroy')
 def delete(site_id):

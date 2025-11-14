@@ -118,7 +118,6 @@ class ImagenesSitioHistorico(db.Model):
     def actualizar_existentes(cls, sitio_id, ids, titulos, descripciones, ordenes, borrar_ids):
         """
         Actualiza título/desc/orden de las imágenes existentes y elimina las marcadas.
-        NO hace commit.
         """
         borrar_ids = {int(x) for x in borrar_ids if x}
 
@@ -133,7 +132,6 @@ class ImagenesSitioHistorico(db.Model):
                 continue
 
             if img.id in borrar_ids:
-                # acá podrías también borrar el archivo de MinIO si querés
                 db.session.delete(img)
                 continue
 
@@ -152,3 +150,86 @@ class ImagenesSitioHistorico(db.Model):
                     img.orden = int(ordenes[i])
             except ValueError:
                 pass
+        db.session.flush()
+        
+    @classmethod
+    def crear_multiples_edit(cls, sitio_id, files, titulos, descripciones, ordenes):
+        """
+        Sube múltiples imágenes a MinIO y crea los registros en BD.
+        Si portada_index es un entero, marca esa imagen como portada.
+        Si es None, NO marca ninguna portada (ideal para edición).
+        NO hace commit; eso queda en la vista.
+        """
+
+        # calcular orden base para imágenes existentes del sitio
+        max_orden = (
+            db.session.query(db.func.max(cls.orden))
+            .filter_by(sitio_id=sitio_id)
+            .scalar()
+            or 0
+        )
+
+        nuevas_imgs = []
+
+        # crear imágenes nuevas
+        for i, f in enumerate(files):
+            if not (f and f.filename):
+                continue
+
+            titulo = (titulos[i] or "").strip() if i < len(titulos) else ""
+            if not titulo:
+                raise ValueError("Cada imagen debe tener un título/alt.")
+
+            desc = (descripciones[i] or "").strip() if i < len(descripciones) else None
+
+            try:
+                orden_val = int(ordenes[i]) if i < len(ordenes) and ordenes[i] else None
+            except ValueError:
+                orden_val = None
+
+            if orden_val is None or orden_val <= 0:
+                orden_val = max_orden + 1
+                max_orden = orden_val
+
+            # subir archivo
+            path = uploader.upload(
+                current_app.storage,
+                f,
+                prefix=f"sites/{sitio_id}/"
+            )
+
+            img = cls(
+                sitio_id=sitio_id,
+                image_path=path,
+                titulo=titulo,
+                descripcion=desc,
+                orden=orden_val,
+                es_portada=False,
+            )
+            db.session.add(img)
+            nuevas_imgs.append(img)
+
+        # flush para obtener los IDs
+        db.session.flush()
+        return nuevas_imgs
+    
+    @classmethod
+    def actualizar_portada(cls, sitio_id, nueva_portada_id: int):
+        """
+        Marca la imagen con id=nueva_portada_id como portada del sitio.
+        Desmarca cualquier otra que estuviera como portada.
+        NO hace commit.
+        """
+        try:
+            nueva_portada_id = int(nueva_portada_id)
+        except (TypeError, ValueError):
+            return None
+
+        cls.query.filter_by(sitio_id=sitio_id, es_portada=True).update({"es_portada": False})
+
+        img = cls.query.get(nueva_portada_id)
+        if img and img.sitio_id == sitio_id:
+            img.es_portada = True
+            return img
+
+        return None

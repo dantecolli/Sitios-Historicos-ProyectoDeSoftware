@@ -122,13 +122,15 @@
     </div>
 
 
+    
+
     <div class="col-12">
       <label class="form-label text-black">Galería de imágenes</label>
       <small class="text-muted d-block mb-2">
         Podés cargar hasta 10 imágenes. Cada imagen debe tener un título/alt.
       </small>
 
-      {# --- IMÁGENES EXISTENTES (solo en modo edición) --- #}
+      {# --- IMÁGENES EXISTENTES (edit) --- #}
       {% if mode == 'edit' and site and site.imagenes %}
         <div class="mb-3">
           <p class="fw-bold text-black mb-2">Imágenes actuales</p>
@@ -138,16 +140,16 @@
               <div class="mb-2 d-flex align-items-center gap-3">
                 {% if img.image_path %}
                   <img src="{{ get_presigned_url(img.image_path) }}"
-                       alt="{{ img.titulo }}"
-                       style="max-height: 100px; border-radius: 4px;">
+                      alt="{{ img.titulo }}"
+                      style="max-height: 100px; border-radius: 4px;">
                 {% endif %}
 
                 <div>
                   <div class="form-check mb-1">
                     <input class="form-check-input" type="radio" name="galeria_portada"
-                           value="{{ img.id }}"
-                           id="portada_{{ img.id }}"
-                           {% if img.es_portada %}checked{% endif %}>
+                          value="{{ img.id }}"
+                          id="portada_{{ img.id }}"
+                          {% if img.es_portada %}checked{% endif %}>
                     <label class="form-check-label text-black" for="portada_{{ img.id }}">
                       Usar como portada
                     </label>
@@ -155,9 +157,9 @@
 
                   <div class="form-check">
                     <input class="form-check-input" type="checkbox"
-                           name="galeria_eliminar"
-                           value="{{ img.id }}"
-                           id="eliminar_{{ img.id }}">
+                          name="galeria_eliminar"
+                          value="{{ img.id }}"
+                          id="eliminar_{{ img.id }}">
                     <label class="form-check-label text-danger" for="eliminar_{{ img.id }}">
                       Eliminar imagen
                     </label>
@@ -170,50 +172,78 @@
               <div class="mb-2">
                 <label class="form-label text-black">Título / alt *</label>
                 <input class="form-control" type="text"
-                       name="galeria_existente_titulo"
-                       value="{{ img.titulo }}"
-                       required>
+                      name="galeria_existente_titulo"
+                      value="{{ img.titulo }}"
+                      required>
               </div>
 
               <div class="mb-2">
                 <label class="form-label text-black">Descripción corta (opcional)</label>
                 <input class="form-control" type="text"
-                       name="galeria_existente_descripcion"
-                       value="{{ img.descripcion or '' }}">
+                      name="galeria_existente_descripcion"
+                      value="{{ img.descripcion or '' }}">
               </div>
 
               <div class="mb-2">
                 <label class="form-label text-black">Orden</label>
                 <input class="form-control" type="number"
-                       name="galeria_existente_orden"
-                       value="{{ img.orden }}"
-                       min="1" max="100">
+                      name="galeria_existente_orden"
+                      value="{{ img.orden }}"
+                      min="1" max="100">
               </div>
             </div>
           {% endfor %}
         </div>
       {% endif %}
 
-      {# --- NUEVAS IMÁGENES (crear y editar) --- #}
-      <p class="fw-bold text-black mt-2 mb-2">Agregar nuevas imágenes</p>
+      {# --- NUEVAS IMÁGENES (slots dinámicos) --- #}
 
-      {% for i in range(3) %}
-        <div class="border rounded p-3 mb-3">
+      {# cuántas imágenes ya tiene el sitio #}
+      {% if mode == 'edit' and site and site.imagenes %}
+        {% set existentes = site.imagenes|length %}
+      {% else %}
+        {% set existentes = 0 %}
+      {% endif %}
+
+      <div id="galeria-nuevas-wrapper"
+          data-existing="{{ existentes }}"
+          data-max="10">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <p class="fw-bold text-black mb-0">Agregar nuevas imágenes</p>
+          <small class="text-muted">
+            Usadas: <span id="galeria-contador">{{ existentes }}</span>/10
+          </small>
+        </div>
+
+        <div id="galeria-nuevas"></div>
+
+        <button type="button" class="btn btn-sm btn-outline-primary mt-2" id="btn-add-galeria">
+          + Agregar imagen
+        </button>
+
+        <div class="text-danger small mt-1 d-none" id="galeria-error-max">
+          Ya alcanzaste el máximo de 10 imágenes para este sitio.
+        </div>
+      </div>
+
+      {# TEMPLATE oculto para clonar con JS #}
+      <template id="tpl-galeria-item">
+        <div class="border rounded p-3 mb-3 galeria-item">
           <div class="mb-2">
-            <label class="form-label text-black">Archivo de imagen {{ loop.index }}</label>
+            <label class="form-label text-black">Archivo de imagen</label>
             <input class="form-control" type="file" name="galeria_archivo" accept="image/*">
           </div>
 
           <div class="mb-2">
             <label class="form-label text-black">Título / alt *</label>
             <input class="form-control" type="text" name="galeria_titulo"
-                   placeholder="Ej: Fachada principal del teatro">
+                  placeholder="Ej: Fachada principal del teatro">
           </div>
 
           <div class="mb-2">
             <label class="form-label text-black">Descripción corta (opcional)</label>
             <input class="form-control" type="text" name="galeria_descripcion"
-                   placeholder="Ej: Vista nocturna iluminada.">
+                  placeholder="Ej: Vista nocturna iluminada.">
           </div>
 
           <div class="row">
@@ -222,21 +252,19 @@
               <input class="form-control" type="number" name="galeria_orden" min="1" max="100">
             </div>
 
-            {# Solo en creación se permite elegir portada entre las nuevas por índice #}
-            {% if mode == 'create' %}
-              <div class="col-md-6 d-flex align-items-end">
-                <div class="form-check">
-                  <input class="form-check-input" type="radio" name="galeria_portada"
-                         value="{{ loop.index0 }}">
-                  <label class="form-check-label text-black">
-                    Usar como portada
-                  </label>
-                </div>
+            <div class="col-md-6 d-flex align-items-end">
+              <div class="form-check">
+                <input class="form-check-input galeria-portada-radio" type="radio"
+                        name="galeria_portada"
+                        value="">
+                <label class="form-check-label text-black">
+                  Usar como portada
+                </label>
               </div>
-            {% endif %}
+            </div>
           </div>
         </div>
-      {% endfor %}
+      </template>
     </div>
 
 
@@ -382,4 +410,78 @@
   });
 })();
 </script>
+
+<script>
+  const MODE = "{{ mode }}";  // "create" o "edit"
+  document.addEventListener("DOMContentLoaded", function () {
+  const wrapper = document.getElementById("galeria-nuevas-wrapper");
+  if (!wrapper) return;
+
+  const maxTotal = parseInt(wrapper.dataset.max || "10", 10);
+  let existentes = parseInt(wrapper.dataset.existing || "0", 10);
+  let nuevas = 0;  // cantidad de slots agregados en este submit
+
+  const contSpan = document.getElementById("galeria-contador");
+  const btnAdd = document.getElementById("btn-add-galeria");
+  const contenedor = document.getElementById("galeria-nuevas");
+  const tpl = document.getElementById("tpl-galeria-item");
+  const errorMax = document.getElementById("galeria-error-max");
+
+  function updateContador() {
+    const total = existentes + nuevas;
+    if (contSpan) contSpan.textContent = total;
+    if (errorMax) {
+      if (total >= maxTotal) {
+        errorMax.classList.remove("d-none");
+      } else {
+        errorMax.classList.add("d-none");
+      }
+    }
+    if (btnAdd) {
+      btnAdd.disabled = (total >= maxTotal);
+    }
+  }
+
+  function addSlot() {
+    const total = existentes + nuevas;
+    if (total >= maxTotal) {
+      updateContador();
+      return;
+    }
+
+    const node = tpl.content.cloneNode(true);
+    const item = node.querySelector(".galeria-item");
+
+    // Sólo en create: asignamos índice a la portada por posición
+    const portadaRadio = item ? item.querySelector(".galeria-portada-radio") : null;
+    if (portadaRadio) {
+      // índice basado en total actual (0..9)
+      const idxNueva = nuevas;
+      if (MODE === "create") {
+            // Alta de sitio: usar índice simple
+            portadaRadio.value = String(idxNueva);
+        } else {
+            // Edición: usar formato new-idx
+            portadaRadio.value = `new-${idxNueva}`;
+        }
+    }
+
+    contenedor.appendChild(node);
+    nuevas += 1;
+    updateContador();
+  }
+
+  if (btnAdd) {
+    btnAdd.addEventListener("click", addSlot);
+  }
+
+  // En create, si querés que ya aparezca 1 slot por defecto:
+  // if ({{ 'true' if mode == 'create' else 'false' }}) {
+  //   addSlot();
+  // }
+
+  updateContador();
+});
+</script>
+
 {% endblock %}
