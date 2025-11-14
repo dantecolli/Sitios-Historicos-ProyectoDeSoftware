@@ -46,13 +46,14 @@ class DevelopmentConfig(Config):
     
     CORS_RESOURCES = {
         r"/api/*": {
-            "origins": "*",
-            "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+            "origins": ["http://localhost:5173", "http://127.0.0.1:5173"],
+            "methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
             "allow_headers": ["Content-Type", "Authorization"],
-            "supports_credentials": True
+            "supports_credentials": True,
+            "expose_headers": ["Content-Type", "Authorization"]
         }
     }
-    CORS_ORIGINS = "*"
+    CORS_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
 class TestingConfig(Config):
     TESTING = True

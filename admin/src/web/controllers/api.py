@@ -15,19 +15,31 @@ def index():
 def sites_index():
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", 25, type=int)
-    args = site_filter_schema.load(request.args)
-    
+
+    # Copia compatible con filtros múltiples (tags, etc.)
+    raw_args = request.args.to_dict(flat=False)
+
+    # Quitamos la paginación del dict antes del schema
+    raw_args.pop("page", None)
+    raw_args.pop("per_page", None)
+
+    # Validamos y transformamos SOLO los filtros reales
+    args = site_filter_schema.load(raw_args)
+
+    # Buscamos con paginación
     sites = HistoricSite.buscar_paginado(args, page, per_page)
-    
+
     return jsonify({
-    "data": sites_schema.dump(sites.items),
-    "meta": {
-        "page": page,
-        "per_page": per_page, 
-        "total": sites.total,
-        "pages": sites.pages
+        "data": sites_schema.dump(sites.items),
+        "meta": {
+            "page": page,
+            "per_page": per_page,
+            "total": sites.total,
+            "pages": sites.pages
         }
     }), 200
+
+
 
 @bp.route("/sites/<int:site_id>", methods=["GET"])
 def get_site(site_id):

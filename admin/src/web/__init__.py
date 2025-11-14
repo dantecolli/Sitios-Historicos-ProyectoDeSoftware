@@ -13,6 +13,8 @@ def create_app(env="development", static_folder="../../static"):
     app = Flask(__name__, static_folder=static_folder)
     app.jinja_env.date_format = "%d-%m-%Y"
     
+    CORS(app)
+
     # Configuración
     from src.web.config import config
     app.config.from_object(config[env])
