@@ -38,9 +38,18 @@ def reset_db():
     from src.core.models.FeatureFlags import FeatureFlag
     from src.core.models.Tag import Tag
     from src.core.models.SiteReview import SiteReview
+    from src.core.models.ImagenesSitioHistorico import ImagenesSitioHistorico   
     
+    engine = db.get_engine()
+
+    # ⚠️ Borra TODO el schema, incluyendo FKs, tablas, constraints, etc.
+    with engine.connect() as conn:
+        conn.execute(db.text("DROP SCHEMA public CASCADE;"))
+        print("Base de datos reseteada")
+
     db.drop_all()
     db.create_all()
+
 
 def create_tables():
     from src.core.models.Base import BaseModel
@@ -51,6 +60,7 @@ def create_tables():
     from src.core.models.FeatureFlags import FeatureFlag
     from src.core.models.Tag import Tag
     from src.core.models.SiteReview import SiteReview
+    from src.core.models.ImagenesSitioHistorico import ImagenesSitioHistorico
     
     db.create_all()# Crea las tablas si no existen para prod
     

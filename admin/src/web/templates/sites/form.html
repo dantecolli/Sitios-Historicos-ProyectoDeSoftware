@@ -6,7 +6,7 @@
 <h1 class="mb-3">{{ 'Editar' if mode=='edit' else 'Crear' }} sitio histórico</h1>
 
 
-<form class="card card-body" method="post" novalidate>
+<form class="card card-body" method="post" enctype="multipart/form-data" novalidate>
   <p class="text-muted mb-3">
     <em>Los campos marcados con * son obligatorios.</em>
   </p>
@@ -46,6 +46,8 @@
                 oninvalid="this.setCustomValidity('No puede estar vacío ni solo espacios')"
                 title="No puede estar vacío ni solo espacios">{{ site.descripcion_completa if site else '' }}</textarea>
     </div>
+
+    
 
     <div class="col-md-3">
       <label class="form-label text-black">Estado de conservación *</label>
@@ -118,6 +120,126 @@
         </div>
       </div>
     </div>
+
+
+    <div class="col-12">
+      <label class="form-label text-black">Galería de imágenes</label>
+      <small class="text-muted d-block mb-2">
+        Podés cargar hasta 10 imágenes. Cada imagen debe tener un título/alt.
+      </small>
+
+      {# --- IMÁGENES EXISTENTES (solo en modo edición) --- #}
+      {% if mode == 'edit' and site and site.imagenes %}
+        <div class="mb-3">
+          <p class="fw-bold text-black mb-2">Imágenes actuales</p>
+
+          {% for img in site.imagenes|sort(attribute='orden') %}
+            <div class="border rounded p-3 mb-3">
+              <div class="mb-2 d-flex align-items-center gap-3">
+                {% if img.image_path %}
+                  <img src="{{ get_presigned_url(img.image_path) }}"
+                       alt="{{ img.titulo }}"
+                       style="max-height: 100px; border-radius: 4px;">
+                {% endif %}
+
+                <div>
+                  <div class="form-check mb-1">
+                    <input class="form-check-input" type="radio" name="galeria_portada"
+                           value="{{ img.id }}"
+                           id="portada_{{ img.id }}"
+                           {% if img.es_portada %}checked{% endif %}>
+                    <label class="form-check-label text-black" for="portada_{{ img.id }}">
+                      Usar como portada
+                    </label>
+                  </div>
+
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox"
+                           name="galeria_eliminar"
+                           value="{{ img.id }}"
+                           id="eliminar_{{ img.id }}">
+                    <label class="form-check-label text-danger" for="eliminar_{{ img.id }}">
+                      Eliminar imagen
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <input type="hidden" name="galeria_existente_id" value="{{ img.id }}">
+
+              <div class="mb-2">
+                <label class="form-label text-black">Título / alt *</label>
+                <input class="form-control" type="text"
+                       name="galeria_existente_titulo"
+                       value="{{ img.titulo }}"
+                       required>
+              </div>
+
+              <div class="mb-2">
+                <label class="form-label text-black">Descripción corta (opcional)</label>
+                <input class="form-control" type="text"
+                       name="galeria_existente_descripcion"
+                       value="{{ img.descripcion or '' }}">
+              </div>
+
+              <div class="mb-2">
+                <label class="form-label text-black">Orden</label>
+                <input class="form-control" type="number"
+                       name="galeria_existente_orden"
+                       value="{{ img.orden }}"
+                       min="1" max="100">
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {# --- NUEVAS IMÁGENES (crear y editar) --- #}
+      <p class="fw-bold text-black mt-2 mb-2">Agregar nuevas imágenes</p>
+
+      {% for i in range(3) %}
+        <div class="border rounded p-3 mb-3">
+          <div class="mb-2">
+            <label class="form-label text-black">Archivo de imagen {{ loop.index }}</label>
+            <input class="form-control" type="file" name="galeria_archivo" accept="image/*">
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label text-black">Título / alt *</label>
+            <input class="form-control" type="text" name="galeria_titulo"
+                   placeholder="Ej: Fachada principal del teatro">
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label text-black">Descripción corta (opcional)</label>
+            <input class="form-control" type="text" name="galeria_descripcion"
+                   placeholder="Ej: Vista nocturna iluminada.">
+          </div>
+
+          <div class="row">
+            <div class="col-md-6">
+              <label class="form-label text-black">Orden</label>
+              <input class="form-control" type="number" name="galeria_orden" min="1" max="100">
+            </div>
+
+            {# Solo en creación se permite elegir portada entre las nuevas por índice #}
+            {% if mode == 'create' %}
+              <div class="col-md-6 d-flex align-items-end">
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="galeria_portada"
+                         value="{{ loop.index0 }}">
+                  <label class="form-check-label text-black">
+                    Usar como portada
+                  </label>
+                </div>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+
     <div class="col-12 d-flex gap-2 mt-2">
       <button type="submit" class="btn btn-primary">Guardar</button>
       <a class="btn btn-outline-secondary" href="{{ url_for('sites.index') }}">Cancelar</a>
