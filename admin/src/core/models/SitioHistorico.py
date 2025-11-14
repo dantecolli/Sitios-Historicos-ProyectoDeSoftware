@@ -272,4 +272,69 @@ class HistoricSite(BaseModel):
         self.visits += 1
         db.session.commit()
     
+    @classmethod
+    def get_mas_visitados(cls, limit=5):
+        """
+        Obtiene los sitios más visitados ordenados por cantidad de visitas descendente.
+
+        Args:
+            limit (int): Cantidad máxima de sitios a retornar. Por defecto 5.
+
+        Returns:
+            list: Lista de objetos `HistoricSite` ordenados por visitas descendente.
+        """
+        return cls.query.filter_by(deleted=False, visible=True).order_by(cls.visits.desc()).limit(limit).all()
+
+    @classmethod
+    def get_puntuacion_media(cls, site_id):
+        """
+        Calcula la puntuación media de las reseñas asociadas a un sitio histórico.
+
+        Args:
+            site_id (int): ID del sitio histórico.
+
+        Returns:
+            float: Puntuación media de las reseñas. Retorna 0 si no hay reseñas.
+        """
+        from src.core.models.SiteReview import SiteReview
+        reviews = SiteReview.buscar_por(site_id=site_id)
+        if not reviews:
+            return 0.0
+        total_rating = sum(review.rating for review in reviews)
+        return total_rating / len(reviews)
+
+    @classmethod
+    def get_mejores_puntuados(cls, limit=5):
+        """
+        Obtiene los sitios históricos con mejor puntuación media en sus reseñas.
+
+        Args:
+            limit (int): Cantidad máxima de sitios a retornar. Por defecto 5.
+
+        Returns:
+            list: Lista de tuplas (HistoricSite, puntuacion_media) ordenadas por puntuación descendente.
+        """
+        from src.core.models.SiteReview import SiteReview
+        sites = cls.query.filter_by(deleted=False, visible=True).all()
+        sites_with_ratings = [
+            (site, cls.get_puntuacion_media(site.id)) for site in sites
+        ]
+        # Ordenar por puntuación media descendente y limitar resultados
+        sites_with_ratings.sort(key=lambda x: x[1], reverse=True)
+        return sites_with_ratings[:limit]
+
+    @classmethod
+    def get_mas_nuevos(cls, limit=5):
+        """
+        Obtiene los sitios históricos más recientemente creados.
+
+        Args:
+            limit (int): Cantidad máxima de sitios a retornar. Por defecto 5.
+
+        Returns:
+            list: Lista de objetos `HistoricSite` ordenados por fecha de creación descendente.
+        """
+        return cls.query.filter_by(deleted=False, visible=True).order_by(cls.creado.desc()).limit(limit).all()
+
+
 

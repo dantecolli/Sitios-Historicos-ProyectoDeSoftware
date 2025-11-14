@@ -14,9 +14,11 @@ class HistoricSiteSchema(SQLAlchemyAutoSchema):
     city = fields.Str(attribute="ciudad")
     province = fields.Str(attribute="provincia")
     country = fields.Str(attribute="pais")
+    category = fields.Str(attribute="categoria")
     lat = fields.Float(attribute="latitud")
     long = fields.Float(attribute="longitud")
     state_of_conservation = fields.Str(attribute="estado_conservacion")
+    inauguration_year = fields.Int(attribute="anio_inauguracion")
     
     inserted_at = fields.DateTime(attribute="creado", dump_only=True)
     updated_at = fields.DateTime(attribute="actualizado", dump_only=True)
@@ -52,8 +54,16 @@ class SiteFilterSchema(SQLAlchemyAutoSchema):
     long = fields.Float()
     radius = fields.Int()
     
+    # Campos de paginación y ordenamiento (se ignoran en el transform)
+    page = fields.Int(load_only=False, dump_only=False)
+    per_page = fields.Int(load_only=False, dump_only=False)
+    sort = fields.Str(load_only=False, dump_only=False)
+    
     @post_load
     def transform_filters(self, data, **kwargs):
+        # Excluir campos de paginación del resultado transformado
+        pagination_fields = {'page', 'per_page', 'sort'}
+        
         field_mapping = {
             'city': 'ciudad',
             'description': 'descripcion_completa',
@@ -66,6 +76,10 @@ class SiteFilterSchema(SQLAlchemyAutoSchema):
         
         transformed = []
         for key, value in data.items():
+            # Ignorar campos de paginación
+            if key in pagination_fields:
+                continue
+                
             if key == 'tags' and value:
                 # Split comma-separated string into list
                 tag_names = [tag.strip() for tag in value.split(',')]
