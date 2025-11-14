@@ -7,6 +7,7 @@ from flask_cors import CORS
 from src.web.controllers import tags
 from src.core.models.Tag import Tag
 from src.web.storage import storage
+from src.web.utils.minio_urls import get_presigned_url
 
 session = Session()
 
@@ -58,6 +59,7 @@ def create_app(env="development", static_folder="../../static"):
     from src.web.controllers.auth import is_authenticated, has_permission
     app.jinja_env.globals["is_authenticated"] = is_authenticated
     app.jinja_env.globals["has_permission"] = has_permission
+    app.jinja_env.globals["get_presigned_url"] = get_presigned_url
 
     # Context processor para mostrar tags en layout
     @app.context_processor

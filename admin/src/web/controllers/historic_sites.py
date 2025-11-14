@@ -8,6 +8,11 @@ from src.core.models.Tag import Tag
 import csv
 import io
 from datetime import datetime
+from flask import current_app
+from src.web.utils import uploader
+from src.core.models.ImagenesSitioHistorico import ImagenesSitioHistorico
+from src.web.utils.minio_urls import get_presigned_url
+
 
 bp = Blueprint("sites", __name__, url_prefix="/sitios")
 
@@ -20,15 +25,22 @@ def index():
     per_page = 25
     pagination = HistoricSite.buscar_paginado(request.args, page, per_page)
 
-    # Obtener todas las etiquetas ordenadas alfabéticamente
+    # mini URL de portada para cada sitio
+    for s in pagination.items:
+        # 1) si ya tenés sincronizado HistoricSite.imagen con la portada:
+        if s.imagen:
+            s.portada_url = get_presigned_url(s.imagen)
+        else:
+           s.portada_url = None
+
+    # etiquetas ordenadas
     etiquetas_lista = Tag.listar_todos(order_by="nombre", order="asc")
 
-    # Renderizar el template pasando también las etiquetas
     return render_template(
         "sites/index.html",
         pagination=pagination,
         items=pagination.items,
-        etiquetas_lista=etiquetas_lista
+        etiquetas_lista=etiquetas_lista,
     )
 
 
@@ -38,23 +50,132 @@ def create():
     if request.method == "POST":
         data = _validate_site_form(request.form)
         
-        HistoricSite.crear(**data, user_id=session.get("user_id"), etiquetas=Tag.map_id(ids=request.form.getlist("etiquetas")))
+        site = HistoricSite.crear(**data, user_id=session.get("user_id"), etiquetas=Tag.map_id(ids=request.form.getlist("etiquetas")))
+
+         # --- GALERÍA: múltiples imágenes con metadata ---
+        galeria_files = request.files.getlist("galeria_archivo")
+        titulos = request.form.getlist("galeria_titulo")
+        descripciones = request.form.getlist("galeria_descripcion")
+        ordenes = request.form.getlist("galeria_orden")
+        portada_index = request.form.get("galeria_portada")  # puede ser "0", "1", etc. o None
+
+        # contar solo las imágenes que realmente tienen archivo
+        nuevos_con_archivo = sum(1 for f in galeria_files if f and f.filename)
+
+        if len(site.imagenes) + nuevos_con_archivo > 10:
+            raise ValueError("Máximo 10 imágenes por sitio")
+
+        portada_img = None
+        if nuevos_con_archivo > 0:
+            portada_img = ImagenesSitioHistorico.crear_multiples(
+                sitio_id=site.id,
+                files=galeria_files,
+                titulos=titulos,
+                descripciones=descripciones,
+                ordenes=ordenes,
+                portada_index=portada_index,
+            )
+
+        # si hay portada entre las imágenes, sincronizamos con campo HistoricSite.imagen
+        if portada_img:
+            site.imagen = portada_img.image_path
+
+        db.session.commit()
+
         flash("Sitio creado", "success")
         return redirect(url_for("sites.index"))
     return render_template("sites/form.html", mode="create")
 
-@bp.route("/<int:site_id>/edit", methods=["GET","POST"])
+@bp.route("/<int:site_id>/edit", methods=["GET", "POST"])
 @permission_required('site_update')
 def edit(site_id):
     site = HistoricSite.get(id=site_id) or abort(404)
+
     if request.method == "POST":
         data = _validate_site_form(request.form)
-        site = site.update(**data, user_id=session.get("user_id"), etiquetas=Tag.map_id(ids=request.form.getlist("etiquetas")))
+
+        # actualizar campos básicos del sitio + etiquetas
+        site = site.update(
+            **data,
+            user_id=session.get("user_id"),
+            etiquetas=Tag.map_id(ids=request.form.getlist("etiquetas"))
+        )
+
+        # ---------- GALERÍA: EXISTENTES ----------
+        ids_exist = request.form.getlist("galeria_existente_id")
+        titulos_exist = request.form.getlist("galeria_existente_titulo")
+        descs_exist = request.form.getlist("galeria_existente_descripcion")
+        ordenes_exist = request.form.getlist("galeria_existente_orden")
+        borrar_ids = request.form.getlist("galeria_eliminar")  # checkboxes value=ID
+
+        ImagenesSitioHistorico.actualizar_existentes(
+            sitio_id=site.id,
+            ids=ids_exist,
+            titulos=titulos_exist,
+            descripciones=descs_exist,
+            ordenes=ordenes_exist,
+            borrar_ids=borrar_ids,
+        )
+
+        # ---------- GALERÍA: NUEVAS ----------
+        galeria_files = request.files.getlist("galeria_archivo")
+        titulos_new = request.form.getlist("galeria_titulo")
+        descs_new = request.form.getlist("galeria_descripcion")
+        ordenes_new = request.form.getlist("galeria_orden")
+
+        actuales = len(site.imagenes)
+        eliminadas = len([x for x in borrar_ids if x])
+        nuevos_con_archivo = sum(1 for f in galeria_files if f and f.filename)
+
+        if actuales - eliminadas + nuevos_con_archivo > 10:
+            raise ValueError("Máximo 10 imágenes por sitio")
+
+        if nuevos_con_archivo > 0:
+            # no manejamos portada acá; se elige por radio con el id
+            ImagenesSitioHistorico.crear_multiples(
+                sitio_id=site.id,
+                files=galeria_files,
+                titulos=titulos_new,
+                descripciones=descs_new,
+                ordenes=ordenes_new,
+                portada_index=None,
+            )
+
+        db.session.flush()  # para que nuevas imágenes tengan id
+
+        # ---------- PORTADA ----------
+        portada_id = request.form.get("galeria_portada")
+
+        if portada_id:
+            try:
+                portada_id = int(portada_id)
+            except ValueError:
+                portada_id = None
+
+        if portada_id:
+            ImagenesSitioHistorico.query.filter_by(
+                sitio_id=site.id, es_portada=True
+            ).update({"es_portada": False})
+
+            portada_img = ImagenesSitioHistorico.query.filter_by(
+                sitio_id=site.id, id=portada_id
+            ).first()
+
+            if portada_img:
+                portada_img.es_portada = True
+                site.imagen = portada_img.image_path  # sincronizar con HistoricSite.imagen
+
+        db.session.commit()
 
         flash("Sitio actualizado", "success")
         return redirect(url_for("sites.index"))
-    return render_template("sites/form.html", mode="edit", site=site)
 
+    # GET
+    return render_template(
+        "sites/form.html",
+        mode="edit",
+        site=site
+    )
 @bp.route("/<int:site_id>/delete", methods=["POST"])
 @permission_required('site_destroy')
 def delete(site_id):

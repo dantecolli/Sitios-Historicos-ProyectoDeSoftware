@@ -102,6 +102,7 @@
 <table class="table table-striped align-middle">
   <thead>
     <tr>
+      <th>Portada</th>
       <th>Nombre</th>
       <th>Ciudad</th>
       <th>Prov.</th>
@@ -119,6 +120,16 @@
   <tbody>
     {% for s in items %}
       <tr>
+        <td>
+          {% if s.portada_url %}
+            <img src="{{ s.portada_url }}"
+                alt="Portada de {{ s.nombre }}"
+                class="img-thumbnail"
+                style="width: 60px; height: 60px; object-fit: cover;">
+          {% else %}
+            <span class="text-muted">—</span>
+          {% endif %}
+        </td>
         <td>{{ s.nombre }}</td>
         <td>{{ s.ciudad }}</td>
         <td>{{ s.provincia }}</td>
@@ -126,6 +137,7 @@
         <td>{{ '%.5f'|format(s.longitud) }}</td>
         <td>{{ s.estado_conservacion }}</td>
         <td>{{ s.categoria }}</td>
+        
         {% if has_permission('site_view_history') or has_permission('site_update') or has_permission('site_destroy') %}
           <td> {% for e in s.etiquetas%} <span class="badge bg-secondary rounded-pill me-1 mb-1">{{ e.nombre }}</span> {% endfor %} </td>
           <td>{{ 'Sí' if s.visible else 'No' }}</td>

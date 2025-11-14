@@ -27,6 +27,9 @@ class HistoricSite(BaseModel):
     estado_conservacion = db.Column(db.Enum("Bueno","Regular","Malo", name="estado_conservacion"), nullable=False, index=True)
     anio_inauguracion = db.Column(db.Integer, nullable=True, index=True)
     visible = db.Column(db.Boolean, default=False, index=True)
+
+    imagen = db.Column(db.String(255), nullable=True)  # ruta en MinIO
+    
     
     pais = db.Column(db.String(100), nullable=False, index=True, default="AR")
     
