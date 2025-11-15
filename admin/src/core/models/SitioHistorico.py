@@ -4,6 +4,8 @@ from src.core.models.Tag import site_tags
 from src.core.models.Tag import Tag
 from geoalchemy2.types import Geometry
 from geoalchemy2.shape import to_shape
+from geoalchemy2.functions import ST_DWithin, ST_SetSRID, ST_MakePoint
+from geoalchemy2 import elements as geoelements, Geography
 
 
 class HistoricSite(BaseModel):
@@ -27,6 +29,9 @@ class HistoricSite(BaseModel):
     estado_conservacion = db.Column(db.Enum("Bueno","Regular","Malo", name="estado_conservacion"), nullable=False, index=True)
     anio_inauguracion = db.Column(db.Integer, nullable=True, index=True)
     visible = db.Column(db.Boolean, default=False, index=True)
+
+    imagen = db.Column(db.String(255), nullable=True)  # ruta en MinIO
+    
     
     pais = db.Column(db.String(100), nullable=False, index=True, default="AR")
     
@@ -290,6 +295,25 @@ class HistoricSite(BaseModel):
         """
         self.visits += 1
         db.session.commit()
+
+    def get_site_by_location(lat, lon, radius):
+        """
+        Obtiene los sitios históricos dentro de un radio específico de una ubicación dada.
+
+        Args:
+            lat (float): Latitud del punto central.
+            lon (float): Longitud del punto central.
+            radius (float): Radio en metros.
+
+        Returns:
+            list: Lista de objetos `HistoricSite` dentro del radio especificado.
+        """
+        center = geoelements.WKTElement(f'POINT({lon} {lat})', srid=4326)
+
+        sites = HistoricSite.query.filter(
+            ST_DWithin(HistoricSite.location.cast(Geography), center, radius)
+        ).all()
+        return sites
     
     @classmethod
     def get_mas_visitados(cls, limit=5):

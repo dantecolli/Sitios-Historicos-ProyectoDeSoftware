@@ -9,7 +9,11 @@ from src.web.schemas.tags import tag_schema, tags_schema
 bp = Blueprint("api", __name__, url_prefix="/api")
 @bp.route("/", methods=["GET"])
 def index():
-    return jsonify({"message": "API de Sitios Historicos"}), 200
+    sites = HistoricSite.get_site_by_location("-34.9234229", "-57.9542565", "52900")  # Ejemplo: buscar sitios en un radio de 5 km de Buenos Aires
+    return jsonify({
+        "message": "API de Sitios Históricos",
+        "sample_sites_near_buenos_aires": sites_schema.dump(sites)
+    }), 200
 
 ## SITIOS
 @bp.route("/sites", methods=["GET"])
