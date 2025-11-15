@@ -2,8 +2,10 @@ from flask import Blueprint, app, jsonify, request
 from src.core.models.Tag import Tag
 from src.core.models.SitioHistorico import HistoricSite
 from src.core.models.User import User
+from src.core.models.oauth_user import OAuthUser
 from src.web.schemas.sites import site_schema, sites_schema, site_filter_schema, reviews_schema, review_schema
 from src.web.schemas.tags import tag_schema, tags_schema
+from src.web.helpers.jwt_auth import jwt_required, optional_jwt
 
 ## Direccion general de la API
 bp = Blueprint("api", __name__, url_prefix="/api")
@@ -122,21 +124,32 @@ def get_site_review(site_id, review_id):
     }), 200
 
 @bp.route("/sites/<int:site_id>/reviews", methods=["POST"])
+@jwt_required
 def post_site_review(site_id):
+    user_id = request.current_user['user_id']
+    user = OAuthUser.get_by_id(user_id)
+    
+    if not user:
+        return jsonify({"error": "Usuario no encontrado"}), 404
+    
     site = HistoricSite.get(id=site_id)
     if not site:
         return jsonify({"error": "No se encontro el sitio"}), 404
     
-    # Extender, tal vez extraer
-    rating = request.args.get("rating", None, type=int)
-    comment = request.args.get("comment", None, type=str)
+    # Obtener datos del body JSON
+    data = request.get_json()
+    rating = data.get("rating", None)
+    comment = data.get("comment", None)
 
     if not rating or not comment:
         return jsonify({"error": "Faltan datos, el rating y el comentario son obligatorios"}), 400
     
-    review = site.add_review(rating, comment)
+    # Crear review usando el método del modelo
+    review = user.create_review(site_id, rating, comment)
+    
     return jsonify({
-        "data": review
+        "message": "Reseña creada exitosamente",
+        "data": review_schema.dump(review)
     }), 201
     
 @bp.route("/sites/<int:site_id>/reviews/<int:review_id>", methods=["DELETE"])
@@ -155,40 +168,78 @@ def delete_site_review(site_id, review_id):
 
 # FAVORITOS
 @bp.route("/sites/<int:site_id>/favorite", methods=["POST"])
+@jwt_required
 def favorite_site(site_id):
-    ## Reemplazar cuando se implemente login
-    user = User.get(id=1)
+    user_id = request.current_user['user_id']
+    user = OAuthUser.get_by_id(user_id)
+    
+    if not user:
+        return jsonify({"error": "Usuario no encontrado"}), 404
     
     site = HistoricSite.get(id=site_id)
     if not site:
         return jsonify({"error": "No se encontro el sitio"}), 404
     
-    return jsonify({"message": user.add_favorite(site)}), 200
+    # Usar método del modelo
+    user.add_favorite(site_id)
+    
+    return jsonify({"message": "Sitio agregado a favoritos"}), 201
 
 @bp.route("/sites/<int:site_id>/favorite", methods=["DELETE"])
+@jwt_required
 def unfavorite_site(site_id):
-    ## Reemplazar cuando se implemente login
-    user = User.get(id=1)
+    user_id = request.current_user['user_id']
+    user = OAuthUser.get_by_id(user_id)
     
-    site = HistoricSite.get(id=site_id)
-    if not site:
-        return jsonify({"error": "No se encontro el sitio"}), 404
+    if not user:
+        return jsonify({"error": "Usuario no encontrado"}), 404
     
-    return jsonify({"message": user.remove_favorite(site)}), 200
+    # Usar método del modelo
+    success = user.remove_favorite(site_id)
+    
+    if not success:
+        return jsonify({"error": "El sitio no está en favoritos"}), 404
+    
+    return jsonify({"message": "Sitio removido de favoritos"}), 200
 
-@bp.route("me/favorites", methods=["GET"])  
+@bp.route("/me/favorites", methods=["GET"])  
+@jwt_required
 def get_favorites():
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", 25, type=int)
     
-    ## Reemplazar cuando se implemente login
-    user = User.get(id=1)
+    user_id = request.current_user['user_id']
+    user = OAuthUser.get_by_id(user_id)
     
-    data = user.get_favorites(page=page, per_page=per_page)
+    if not user:
+        return jsonify({"error": "Usuario no encontrado"}), 404
+    
+    # Usar método del modelo
+    favorites_pagination = user.get_favorites(page=page, per_page=per_page)
+    
     return jsonify({
-        "data": sites_schema.dump(data.items),
-        "meta": { "page": page, "per_page": per_page, "total": data.total , "pages": data.pages }
+        "data": sites_schema.dump(favorites_pagination.items),
+        "meta": { 
+            "page": favorites_pagination.page, 
+            "per_page": favorites_pagination.per_page, 
+            "total": favorites_pagination.total, 
+            "pages": favorites_pagination.pages 
+        }
     }), 200
+
+@bp.route("/sites/<int:site_id>/is-favorite", methods=["GET"])
+@jwt_required
+def is_favorite(site_id):
+    user_id = request.current_user['user_id']
+    user = OAuthUser.get_by_id(user_id)
+    
+    if not user:
+        return jsonify({"error": "Usuario no encontrado"}), 404
+    
+    # Usar método del modelo
+    is_fav = user.is_favorite(site_id)
+    
+    return jsonify({"is_favorite": is_fav}), 200
 
 # TAGS
 @bp.route("/tags", methods=["GET"])

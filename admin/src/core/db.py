@@ -39,6 +39,8 @@ def reset_db():
     from src.core.models.Tag import Tag
     from src.core.models.SiteReview import SiteReview
     from src.core.models.ImagenesSitioHistorico import ImagenesSitioHistorico   
+    from src.core.models.oauth_user import OAuthUser
+    from src.core.models.favorite import Favorite
     
     engine = db.get_engine()
 
