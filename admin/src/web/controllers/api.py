@@ -18,8 +18,12 @@ def index():
 ## SITIOS
 @bp.route("/sites", methods=["GET"])
 def sites_index():
+    # Obtener parámetros de paginación directamente (no van al schema)
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", 25, type=int)
+    sort = request.args.get("sort", None, type=str)
+    
+    # Cargar solo los filtros (excluyendo page, per_page, sort)
     args = site_filter_schema.load(request.args)
     
     sites = HistoricSite.buscar_paginado(args, page, per_page)
@@ -49,6 +53,40 @@ def post_site():
     return jsonify({
         "data": site_schema.dump(site)
     }), 201
+
+@bp.route("/sites/visits", methods=["GET"])
+def get_most_visited_sites():
+    """Retorna los 5 sitios más visitados"""
+    sites = HistoricSite.get_mas_visitados(limit=5)
+    
+    return jsonify({
+        "data": sites_schema.dump(sites)
+    }), 200
+
+@bp.route("/sites/stars", methods=["GET"])
+def get_top_rated_sites():
+    """Retorna los 5 sitios mejor calificados con su puntuación media"""
+    sites_with_ratings = HistoricSite.get_mejores_puntuados(limit=5)
+    
+    # Construir respuesta con sitio y puntuación
+    data = []
+    for site, rating in sites_with_ratings:
+        site_data = site_schema.dump(site)
+        site_data['puntuacion_media'] = round(rating, 2)
+        data.append(site_data)
+    
+    return jsonify({
+        "data": data
+    }), 200
+
+@bp.route("/sites/newest", methods=["GET"])
+def get_newest_sites():
+    """Retorna los 5 sitios más nuevos"""
+    sites = HistoricSite.get_mas_nuevos(limit=5)
+    
+    return jsonify({
+        "data": sites_schema.dump(sites)
+    }), 200
 
 
 ## RESEÑAS
