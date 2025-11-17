@@ -116,7 +116,6 @@ async function loadSites() {
   error.value = "";
 
   try {
-    console.log(tagsList)
     const params = {
       page: 1,
       per_page: 10,
@@ -126,15 +125,7 @@ async function loadSites() {
       tags: tags.value.join(",")
     };
 
-    Object.keys(params).forEach(
-      (key) => params[key] === "" && delete params[key]
-    );
-
-    console.log("Fetching sites with params:", params);
-
     const result = await getSitios(params);
-
-    console.log("Fetched sites:", result.data);
 
     sites.value = result.data.data ?? [];
   } catch (err) {
