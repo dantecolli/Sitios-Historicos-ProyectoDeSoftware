@@ -382,5 +382,38 @@ class HistoricSite(BaseModel):
         """
         return cls.query.filter_by(deleted=False, visible=True).order_by(cls.creado.desc()).limit(limit).all()
 
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "name": self.name,
+            "city": self.city,
+            "province": self.province,
+            "country": self.country,
+            "description": self.description,
+            "short_description": self.short_description,
+            "state_of_conservation": self.state_of_conservation,
+            "category": self.category,
+            "lat": self.lat,
+            "long": self.long,
+            "tags": self.tags,
+
+            # Portada (si existe)
+            "imagen": self.imagen,
+
+            # GALERÍA COMPLETA
+            "imagenes": [
+                {
+                    "id": img.id,
+                    "image_path": img.image_path,
+                    "titulo": img.titulo,
+                    "descripcion": img.descripcion,
+                    "es_portada": img.es_portada,
+                    "orden": img.orden,
+                }
+                for img in self.imagenes  # viene del backref en tu modelo ImagenesSitioHistorico
+            ]
+        }
+
+
 
 
