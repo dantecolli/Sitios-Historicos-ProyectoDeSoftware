@@ -158,7 +158,18 @@ class HistoricSite(BaseModel):
         categoria = args.get("categoria")
         estado    = args.get("estado")
         visible   = args.get("visible")
-        etiquetas_id = args.getlist("etiquetas") if args.get("etiquetas") else None
+        etiquetas_nombres = args.get("etiquetas")
+
+        search = args.get("search")
+        if search:
+            search_text = f"%{search.strip()}%"
+            q = q.filter(
+                db.or_(
+                    cls.nombre.ilike(search_text),
+                    cls.descripcion_breve.ilike(search_text)
+                )
+            )
+
 
         if nombre:
             q = q.filter(cls.nombre.ilike(f"%{nombre.strip()}%"))
@@ -172,8 +183,14 @@ class HistoricSite(BaseModel):
             q = q.filter_by(estado_conservacion=estado.strip())
         if visible in ("0", "1"):
             q = q.filter_by(visible=(visible == "1"))
-        if etiquetas_id:
-            q = q.filter(cls.etiquetas.any(Tag.id.in_(etiquetas_id)))
+
+        etiquetas_nombres = args.get("etiquetas")
+        if etiquetas_nombres:
+         # Marshmallow los manda como strings → convertimos a int
+            etiquetas_nombres = [int(e) for e in etiquetas_nombres if str(e).isdigit()]
+
+            if etiquetas_nombres:
+                q = q.filter(cls.etiquetas.any(Tag.id.in_(etiquetas_nombres)))
         # Ordena y pagina (consulta ejecutada aquí)
         return q.order_by(cls.creado.desc()).paginate(
             page=page,

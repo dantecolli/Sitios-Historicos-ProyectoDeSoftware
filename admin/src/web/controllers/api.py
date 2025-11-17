@@ -22,22 +22,28 @@ def sites_index():
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", 25, type=int)
 
-    # ----- Nuevo: parámetro de ordenamiento (de tu compañero) -----
     sort = request.args.get("sort", None, type=str)
 
-    # ----- Copia de argumentos crudos para permitir filtros múltiples -----
-    # (tags repetidas, etc.)
     raw_args = request.args.to_dict(flat=False)
 
-    # ----- Quitamos parámetros que NO deben ir al schema -----
+    # Sacamos paginación
     raw_args.pop("page", None)
     raw_args.pop("per_page", None)
-    raw_args.pop("sort", None)  # también lo removemos del schema
 
-    # ----- Validamos y transformamos SOLO los filtros -----
-    args = site_filter_schema.load(raw_args)
+    #  Convertimos listas de 1 elemento en strings simples
+    clean_args = {}
 
-    # ----- Agregamos sort al diccionario de filtros si está presente -----
+
+    for key, value in raw_args.items():
+        if key == "tags":
+            clean_args[key] = value
+            continue
+        if isinstance(value, list) and len(value) == 1:
+            clean_args[key] = value[0]
+        else:
+            clean_args[key] = value
+    args = site_filter_schema.load(clean_args)
+
     if sort:
         args["sort"] = sort
 
