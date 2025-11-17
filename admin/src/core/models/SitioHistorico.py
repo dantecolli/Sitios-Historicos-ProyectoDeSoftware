@@ -2,7 +2,10 @@ from src.core.db import db
 from src.core.models.Base import BaseModel
 from src.core.models.Tag import site_tags
 from src.core.models.Tag import Tag
-
+from geoalchemy2.types import Geometry
+from geoalchemy2.shape import to_shape
+from geoalchemy2.functions import ST_DWithin, ST_SetSRID, ST_MakePoint
+from geoalchemy2 import elements as geoelements, Geography
 
 
 class HistoricSite(BaseModel):
@@ -22,9 +25,16 @@ class HistoricSite(BaseModel):
     categoria = db.Column(db.String(100), nullable=False, index=True)
     latitud = db.Column(db.Float, nullable=False)
     longitud = db.Column(db.Float, nullable=False)
+    
+    ## Default para testear en Postman sin tener que pasar el dato
+    location = db.Column(Geometry(geometry_type='POINT', srid=4326), nullable=False, default = ST_MakePoint(0, 0))
+        
     estado_conservacion = db.Column(db.Enum("Bueno","Regular","Malo", name="estado_conservacion"), nullable=False, index=True)
     anio_inauguracion = db.Column(db.Integer, nullable=True, index=True)
     visible = db.Column(db.Boolean, default=False, index=True)
+
+    imagen = db.Column(db.String(255), nullable=True)  # ruta en MinIO
+    
     
     pais = db.Column(db.String(100), nullable=False, index=True, default="AR")
     
@@ -108,6 +118,23 @@ class HistoricSite(BaseModel):
         
         SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="DELETE")
 
+    @property
+
+    def lat(self) -> float:
+        """Devuelve la latitud del sitio histórico."""
+        if self.location:
+                punto = to_shape(self.location)
+                return punto.y
+        return None
+    
+    @property
+    def long(self) -> float:
+        """Devuelve la longitud del sitio histórico."""
+        if self.location:
+            punto = to_shape(self.location)
+            return punto.x
+        return None
+    
     @classmethod
     def buscar_paginado(cls, args, page=1, per_page=25):
         """
@@ -271,5 +298,89 @@ class HistoricSite(BaseModel):
         """
         self.visits += 1
         db.session.commit()
+
+    def get_site_by_location(lat, lon, radius):
+        """
+        Obtiene los sitios históricos dentro de un radio específico de una ubicación dada.
+
+        Args:
+            lat (float): Latitud del punto central.
+            lon (float): Longitud del punto central.
+            radius (float): Radio en metros.
+
+        Returns:
+            list: Lista de objetos `HistoricSite` dentro del radio especificado.
+        """
+        center = geoelements.WKTElement(f'POINT({lon} {lat})', srid=4326)
+
+        sites = HistoricSite.query.filter(
+            ST_DWithin(HistoricSite.location.cast(Geography), center, radius)
+        ).all()
+        return sites
     
+    @classmethod
+    def get_mas_visitados(cls, limit=5):
+        """
+        Obtiene los sitios más visitados ordenados por cantidad de visitas descendente.
+
+        Args:
+            limit (int): Cantidad máxima de sitios a retornar. Por defecto 5.
+
+        Returns:
+            list: Lista de objetos `HistoricSite` ordenados por visitas descendente.
+        """
+        return cls.query.filter_by(deleted=False, visible=True).order_by(cls.visits.desc()).limit(limit).all()
+
+    @classmethod
+    def get_puntuacion_media(cls, site_id):
+        """
+        Calcula la puntuación media de las reseñas asociadas a un sitio histórico.
+
+        Args:
+            site_id (int): ID del sitio histórico.
+
+        Returns:
+            float: Puntuación media de las reseñas. Retorna 0 si no hay reseñas.
+        """
+        from src.core.models.SiteReview import SiteReview
+        reviews = SiteReview.buscar_por(site_id=site_id)
+        if not reviews:
+            return 0.0
+        total_rating = sum(review.rating for review in reviews)
+        return total_rating / len(reviews)
+
+    @classmethod
+    def get_mejores_puntuados(cls, limit=5):
+        """
+        Obtiene los sitios históricos con mejor puntuación media en sus reseñas.
+
+        Args:
+            limit (int): Cantidad máxima de sitios a retornar. Por defecto 5.
+
+        Returns:
+            list: Lista de tuplas (HistoricSite, puntuacion_media) ordenadas por puntuación descendente.
+        """
+        from src.core.models.SiteReview import SiteReview
+        sites = cls.query.filter_by(deleted=False, visible=True).all()
+        sites_with_ratings = [
+            (site, cls.get_puntuacion_media(site.id)) for site in sites
+        ]
+        # Ordenar por puntuación media descendente y limitar resultados
+        sites_with_ratings.sort(key=lambda x: x[1], reverse=True)
+        return sites_with_ratings[:limit]
+
+    @classmethod
+    def get_mas_nuevos(cls, limit=5):
+        """
+        Obtiene los sitios históricos más recientemente creados.
+
+        Args:
+            limit (int): Cantidad máxima de sitios a retornar. Por defecto 5.
+
+        Returns:
+            list: Lista de objetos `HistoricSite` ordenados por fecha de creación descendente.
+        """
+        return cls.query.filter_by(deleted=False, visible=True).order_by(cls.creado.desc()).limit(limit).all()
+
+
 

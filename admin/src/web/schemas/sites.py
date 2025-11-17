@@ -6,6 +6,8 @@ from src.core.models.SiteReview import SiteReview
 
 from werkzeug.datastructures import ImmutableMultiDict
 
+from src.web.utils.minio_urls import get_presigned_url
+
 class HistoricSiteSchema(SQLAlchemyAutoSchema):
     ## Mapear a nombres requeridos por la consigna
     name = fields.Str(attribute="nombre")
@@ -14,16 +16,25 @@ class HistoricSiteSchema(SQLAlchemyAutoSchema):
     city = fields.Str(attribute="ciudad")
     province = fields.Str(attribute="provincia")
     country = fields.Str(attribute="pais")
+    category = fields.Str(attribute="categoria")
     lat = fields.Float(attribute="latitud")
     long = fields.Float(attribute="longitud")
+    
     state_of_conservation = fields.Str(attribute="estado_conservacion")
+    inauguration_year = fields.Int(attribute="anio_inauguracion")
     
     inserted_at = fields.DateTime(attribute="creado", dump_only=True)
     updated_at = fields.DateTime(attribute="actualizado", dump_only=True)
     
-    tags = tags = fields.Method("get_tags")
+    tags = fields.Method("get_tags")
+    imagen = fields.Method("get_image_url")
     
-    def get_tags(self, obj):
+    def get_image_url(self, obj):
+        if obj.imagen:
+            return get_presigned_url(obj.imagen)
+        return None
+    
+    def get_tags(self, obj):    
         if obj.etiquetas:
             return [tag.nombre for tag in obj.etiquetas]
         return []
@@ -36,8 +47,63 @@ class HistoricSiteSchema(SQLAlchemyAutoSchema):
             "content_hash", "creado", "actualizado", "deleted",
             "nombre", "descripcion_breve", "descripcion_completa", 
             "ciudad", "provincia", "categoria", "latitud", "pais",
-            "longitud", "estado_conservacion", "anio_inauguracion", "visible"
+            "longitud", "location", "estado_conservacion", "anio_inauguracion", "visible"
         )
+
+class HistoricSiteFormSchema(SQLAlchemyAutoSchema):
+    user_id = fields.Int()
+    
+    name = fields.Str(required=True)
+    description = fields.Str(required=True)
+    short_description = fields.Str(required=True)
+    
+    city = fields.Str(required=True)
+    province = fields.Str(required=True)
+    country = fields.Str(required=True)
+    category = fields.Str(required=True)
+    
+    tags = fields.Str()
+    
+    lat = fields.Float(required=True)
+    long = fields.Float(required=True)
+    
+    state_of_conservation = fields.Str(required=True)
+    inauguration_year = fields.Int()
+    tags = fields.Str()
+    
+    image = fields.Str()
+    
+    @post_load
+    def transform_args(self, data, **kwargs):
+        
+        field_mapping = {
+            'name': 'nombre',
+            'description': 'descripcion_completa',
+            'short_description': 'descripcion_breve',
+            'city': 'ciudad',
+            'province': 'provincia',
+            'country': 'pais',
+            'category': 'categoria',
+            'lat': 'latitud',
+            'long': 'longitud',
+            'state_of_conservation': 'estado_conservacion',
+            'inauguration_year': 'anio_inauguracion',
+            'image': 'imagen'
+        }
+        transformed = []
+        for key, value in data.items():
+            if key == 'tags' and value:
+                tag_names = [tag.strip() for tag in value.split(',')]
+                tag_ids = Tag.map_to_id(tag_names)
+                tags = Tag.map_id(ids=tag_ids)
+                transformed.append(('etiquetas', tags))
+                    
+            elif key in field_mapping:
+                transformed.append((field_mapping[key], value))
+            else:
+                transformed.append((key, value))
+        return ImmutableMultiDict(transformed)
+    
 
 class SiteFilterSchema(SQLAlchemyAutoSchema):
     city = fields.Str()
@@ -52,8 +118,16 @@ class SiteFilterSchema(SQLAlchemyAutoSchema):
     long = fields.Float()
     radius = fields.Int()
     
+    # Campos de paginación y ordenamiento (se ignoran en el transform)
+    page = fields.Int(load_only=False, dump_only=False)
+    per_page = fields.Int(load_only=False, dump_only=False)
+    sort = fields.Str(load_only=False, dump_only=False)
+    
     @post_load
     def transform_filters(self, data, **kwargs):
+        # Excluir campos de paginación del resultado transformado
+        pagination_fields = {'page', 'per_page', 'sort'}
+        
         field_mapping = {
             'city': 'ciudad',
             'description': 'descripcion_completa',
@@ -66,6 +140,10 @@ class SiteFilterSchema(SQLAlchemyAutoSchema):
         
         transformed = []
         for key, value in data.items():
+            # Ignorar campos de paginación
+            if key in pagination_fields:
+                continue
+                
             if key == 'tags' and value:
                 # Split comma-separated string into list
                 tag_names = [tag.strip() for tag in value.split(',')]
@@ -92,5 +170,6 @@ class SiteReviewSchema(SQLAlchemyAutoSchema):
 site_schema = HistoricSiteSchema()
 sites_schema = HistoricSiteSchema(many=True)
 site_filter_schema = SiteFilterSchema()
+site_form_schema = HistoricSiteFormSchema()
 review_schema = SiteReviewSchema()
 reviews_schema = SiteReviewSchema(many=True)
