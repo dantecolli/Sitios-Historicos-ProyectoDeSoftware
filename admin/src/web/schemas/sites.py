@@ -6,6 +6,8 @@ from src.core.models.SiteReview import SiteReview
 
 from werkzeug.datastructures import ImmutableMultiDict
 
+from src.web.utils.minio_urls import get_presigned_url
+
 class HistoricSiteSchema(SQLAlchemyAutoSchema):
     ## Mapear a nombres requeridos por la consigna
     name = fields.Str(attribute="nombre")
@@ -24,7 +26,13 @@ class HistoricSiteSchema(SQLAlchemyAutoSchema):
     inserted_at = fields.DateTime(attribute="creado", dump_only=True)
     updated_at = fields.DateTime(attribute="actualizado", dump_only=True)
     
-    tags = tags = fields.Method("get_tags")
+    tags = fields.Method("get_tags")
+    imagen = fields.Method("get_image_url")
+    
+    def get_image_url(self, obj):
+        if obj.imagen:
+            return get_presigned_url(obj.imagen)
+        return None
     
     def get_tags(self, obj):    
         if obj.etiquetas:
