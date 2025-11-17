@@ -1,20 +1,36 @@
 <script setup>
+import { onMounted } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
-import HelloWorld from './components/HelloWorld.vue'
+import { useAuthStore } from '@/stores/auth'
+import GoogleLoginButton from '@/components/GoogleLoginButton.vue'
+import UserMenu from '@/components/UserMenu.vue'
+
+const authStore = useAuthStore()
+
+onMounted(async () => {
+  // Inicializar autenticación si hay token guardado
+  await authStore.initAuth()
+})
 </script>
 
 <template>
   <header>
-    <img alt="Vue logo" class="logo" src="@/assets/logo.svg" width="125" height="125" />
-
-    <div class="wrapper">
-      <HelloWorld msg="You did it!" />
+    <div class="header-container">
+      <div class="logo-section">
+        <RouterLink to="/" class="logo-link">
+          <h1>Portal Histórico</h1>
+        </RouterLink>
+      </div>
 
       <nav>
-        <RouterLink to="/">Home</RouterLink>
-        <RouterLink to="/about">About</RouterLink>
-        <RouterLink to="/api-test">API Test</RouterLink>
+        <RouterLink to="/">Inicio</RouterLink>
+        <RouterLink to="/about">Acerca de</RouterLink>
       </nav>
+
+      <div class="auth-section">
+        <UserMenu v-if="authStore.isAuthenticated" />
+        <GoogleLoginButton v-else />
+      </div>
     </div>
   </header>
 
@@ -23,64 +39,85 @@ import HelloWorld from './components/HelloWorld.vue'
 
 <style scoped>
 header {
-  line-height: 1.5;
-  max-height: 100vh;
+  background: white;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  position: sticky;
+  top: 0;
+  z-index: 100;
 }
 
-.logo {
-  display: block;
-  margin: 0 auto 2rem;
+.header-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1rem 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+}
+
+.logo-section {
+  flex-shrink: 0;
+}
+
+.logo-link {
+  text-decoration: none;
+  color: inherit;
+}
+
+.logo-link h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 nav {
-  width: 100%;
-  font-size: 12px;
-  text-align: center;
-  margin-top: 2rem;
-}
-
-nav a.router-link-exact-active {
-  color: var(--color-text);
-}
-
-nav a.router-link-exact-active:hover {
-  background-color: transparent;
+  display: flex;
+  gap: 2rem;
+  flex: 1;
 }
 
 nav a {
-  display: inline-block;
-  padding: 0 1rem;
-  border-left: 1px solid var(--color-border);
+  text-decoration: none;
+  color: #333;
+  font-weight: 500;
+  font-size: 1rem;
+  transition: color 0.2s;
+  padding: 0.5rem 0;
+  border-bottom: 2px solid transparent;
 }
 
-nav a:first-of-type {
-  border: 0;
+nav a:hover {
+  color: #667eea;
 }
 
-@media (min-width: 1024px) {
-  header {
-    display: flex;
-    place-items: center;
-    padding-right: calc(var(--section-gap) / 2);
-  }
+nav a.router-link-exact-active {
+  color: #667eea;
+  border-bottom-color: #667eea;
+}
 
-  .logo {
-    margin: 0 2rem 0 0;
-  }
+.auth-section {
+  flex-shrink: 0;
+}
 
-  header .wrapper {
-    display: flex;
-    place-items: flex-start;
+@media (max-width: 768px) {
+  .header-container {
     flex-wrap: wrap;
+    padding: 1rem;
   }
 
   nav {
-    text-align: left;
-    margin-left: -1rem;
-    font-size: 1rem;
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    gap: 1rem;
+  }
 
-    padding: 1rem 0;
-    margin-top: 1rem;
+  .logo-link h1 {
+    font-size: 1.2rem;
   }
 }
 </style>
