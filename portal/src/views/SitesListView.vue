@@ -2,9 +2,64 @@
   <main class="p-4">
     <h1 class="text-xl font-bold mb-4">Sitios históricos</h1>
 
+    <!--  Input de búsqueda -->
+    <div class="mb-4">
+      <input
+        v-model="search"
+        @input="onSearchInput"
+        type="text"
+        placeholder="Buscar por nombre o descripción..."
+        class="w-full p-2 border rounded bg-white text-black"
+      />
+    </div>
+
+    <!-- Filtro Ciudad -->
+    <div class="mb-4">
+      <input
+        v-model="city"
+        @input="onSearchInput"
+        type="text"
+        placeholder="Filtrar por ciudad..."
+        class="w-full p-2 border rounded bg-white text-black"
+      />
+    </div>
+
+    <!-- Filtro Provincia -->
+    <div class="mb-4">
+      <select
+        v-model="province"
+        @change="onSearchInput"
+        class="w-full p-2 border rounded bg-white text-black"
+      >
+        <option value="">Todas las provincias</option>
+        <option value="Buenos Aires">Buenos Aires</option>
+        <option value="Córdoba">Córdoba</option>
+        <option value="Misiones">Misiones</option>
+        <option value="Santa Fe">Santa Fe</option>
+        <!-- después lo hacemos dinámico -->
+      </select>
+    </div>
+
+    <!-- Tags -->
+    <div class="mb-4">
+      <select
+        v-model="tags"
+        multiple
+        @change="onSearchInput"
+        class="w-full p-2 border rounded bg-white text-black"
+      >
+        <option v-for="tag in tagsList" :key="tag" :value="tag">
+          {{ tag }}
+        </option>
+      </select>
+    </div>
+
+
+
     <p v-if="loading">Cargando sitios...</p>
     <p v-else-if="error" class="text-red-600">Error: {{ error }}</p>
 
+    <!-- Listado -->
     <div 
       v-else 
       class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
@@ -26,16 +81,41 @@ import { fetchSites } from "../services/sitesApi";
 const sites = ref([]);
 const loading = ref(false);
 const error = ref("");
+const search = ref("");
+const city = ref("");
+const province = ref("");
+const tags = ref([]);
+const tagsList = ["Historia", "Arquitectura", "Religión", "Patrimonio"];
 
-onMounted(async () => {
+let debounceTimer = null;
+
+/* Cada vez que el usuario escribe, esperamos 400ms antes de buscar */
+function onSearchInput() {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(loadSites, 400);
+}
+
+async function loadSites() {
   loading.value = true;
+  error.value = "";
+
   try {
-    const result = await fetchSites({ page: 1, perPage: 20 });
+    const result = await fetchSites({
+      page: 1,
+      perPage: 20,
+      search: search.value.trim(),
+      city: city.value.trim(),
+      province: province.value,
+      tags: tags.value,
+    });
+
     sites.value = result.data ?? [];
   } catch (err) {
     error.value = err.message;
   } finally {
     loading.value = false;
   }
-});
+}
+
+onMounted(loadSites);
 </script>

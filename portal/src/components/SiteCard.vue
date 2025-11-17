@@ -54,7 +54,7 @@ const imageUrl = computed(() => {
 
           <!-- TAGS -->
           <p>
-            <strong>Tags:</strong>
+            <strong>Tags: </strong>
             <span v-if="limitedTags.length === 0">Sin tags</span>
             <span v-else>{{ limitedTags.join(" · ") }}</span>
           </p>

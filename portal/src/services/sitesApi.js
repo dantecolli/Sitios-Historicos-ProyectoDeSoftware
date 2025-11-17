@@ -1,6 +1,6 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
-export async function fetchSites({ page = 1, perPage = 20 } = {}) {
+export async function fetchSites({ page = 1, perPage = 20, search = "", city = "", province , tags = [] } = {}) {
 
   if (!API_BASE_URL) {
     console.error("⚠️ VITE_API_URL no está definido en .env");
@@ -12,7 +12,23 @@ export async function fetchSites({ page = 1, perPage = 20 } = {}) {
   url.searchParams.set("page", page);
   url.searchParams.set("per_page", perPage);
 
-  console.log("LLAMANDO A:", url.toString());
+  if (search){
+    url.searchParams.set("search", search)
+  }
+
+  if (city){
+    url.searchParams.set("city", city);
+  }
+
+  if (province){
+    url.searchParams.set("province", province)
+  }
+
+  if (Array.isArray(tags) && tags.length > 0) {
+    tags.forEach((tag) => {
+      url.searchParams.append("tags", tag);
+    });
+  }
 
   const response = await fetch(url.toString());
 
