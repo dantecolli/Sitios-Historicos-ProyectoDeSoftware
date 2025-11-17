@@ -43,9 +43,9 @@ def reset_db():
     engine = db.get_engine()
 
     # ⚠️ Borra TODO el schema, incluyendo FKs, tablas, constraints, etc.
-    with engine.connect() as conn:
-        conn.execute(db.text("DROP SCHEMA public CASCADE;"))
-        print("Base de datos reseteada")
+    ## with engine.connect() as conn:
+    ##    conn.execute(db.text("DROP SCHEMA public CASCADE;"))
+    ##    print("Base de datos reseteada")
 
     db.drop_all()
     db.create_all()
