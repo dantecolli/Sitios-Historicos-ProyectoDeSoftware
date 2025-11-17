@@ -18,6 +18,8 @@ const props = defineProps({
   }
 })
 
+// Testear onMount
+// Mostrar mensaje de carga o algo por el estilo si no esta cargada la data
 onUpdated(() => {
   sites.value = props.sites
 })
