@@ -2,7 +2,7 @@ from flask import Blueprint, app, jsonify, request
 from src.core.models.Tag import Tag
 from src.core.models.SitioHistorico import HistoricSite
 from src.core.models.User import User
-from src.web.schemas.sites import site_schema, sites_schema, site_filter_schema, reviews_schema, review_schema
+from src.web.schemas.sites import site_schema, sites_schema, site_filter_schema, reviews_schema, review_schema, site_form_schema
 from src.web.schemas.tags import tag_schema, tags_schema
 
 ## Direccion general de la API
@@ -49,7 +49,16 @@ def get_site(site_id):
 
 @bp.route("/sites", methods=["POST"])
 def post_site():
-    site = HistoricSite.crear(**request.json)
+    ## Bloqueado porque los issues no lo piden, sería una falla de seguridad tener el endpoint abierto
+    return jsonify({"message": "Este endpoint no está disponible en la versión actual de la API"}), 501
+    
+    ## Temporal hasta integrar login
+    user_id = request.args.get("user_id", 1)
+    
+    ## Mapear input en ingles a lo que acepta el constructor
+    mapped_args = site_form_schema.load(request.args)
+    
+    site = HistoricSite.crear(**mapped_args, user_id=user_id)
     return jsonify({
         "data": site_schema.dump(site)
     }), 201

@@ -42,6 +42,61 @@ class HistoricSiteSchema(SQLAlchemyAutoSchema):
             "longitud", "location", "estado_conservacion", "anio_inauguracion", "visible"
         )
 
+class HistoricSiteFormSchema(SQLAlchemyAutoSchema):
+    user_id = fields.Int()
+    
+    name = fields.Str(required=True)
+    description = fields.Str(required=True)
+    short_description = fields.Str(required=True)
+    
+    city = fields.Str(required=True)
+    province = fields.Str(required=True)
+    country = fields.Str(required=True)
+    category = fields.Str(required=True)
+    
+    tags = fields.Str()
+    
+    lat = fields.Float(required=True)
+    long = fields.Float(required=True)
+    
+    state_of_conservation = fields.Str(required=True)
+    inauguration_year = fields.Int()
+    tags = fields.Str()
+    
+    image = fields.Str()
+    
+    @post_load
+    def transform_args(self, data, **kwargs):
+        
+        field_mapping = {
+            'name': 'nombre',
+            'description': 'descripcion_completa',
+            'short_description': 'descripcion_breve',
+            'city': 'ciudad',
+            'province': 'provincia',
+            'country': 'pais',
+            'category': 'categoria',
+            'lat': 'latitud',
+            'long': 'longitud',
+            'state_of_conservation': 'estado_conservacion',
+            'inauguration_year': 'anio_inauguracion',
+            'image': 'imagen'
+        }
+        transformed = []
+        for key, value in data.items():
+            if key == 'tags' and value:
+                tag_names = [tag.strip() for tag in value.split(',')]
+                tag_ids = Tag.map_to_id(tag_names)
+                tags = Tag.map_id(ids=tag_ids)
+                transformed.append(('etiquetas', tags))
+                    
+            elif key in field_mapping:
+                transformed.append((field_mapping[key], value))
+            else:
+                transformed.append((key, value))
+        return ImmutableMultiDict(transformed)
+    
+
 class SiteFilterSchema(SQLAlchemyAutoSchema):
     city = fields.Str()
     province = fields.Str()
@@ -107,5 +162,6 @@ class SiteReviewSchema(SQLAlchemyAutoSchema):
 site_schema = HistoricSiteSchema()
 sites_schema = HistoricSiteSchema(many=True)
 site_filter_schema = SiteFilterSchema()
+site_form_schema = HistoricSiteFormSchema()
 review_schema = SiteReviewSchema()
 reviews_schema = SiteReviewSchema(many=True)

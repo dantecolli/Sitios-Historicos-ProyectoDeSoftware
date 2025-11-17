@@ -25,7 +25,10 @@ class HistoricSite(BaseModel):
     categoria = db.Column(db.String(100), nullable=False, index=True)
     latitud = db.Column(db.Float, nullable=False)
     longitud = db.Column(db.Float, nullable=False)
-    location = db.Column(Geometry(geometry_type='POINT', srid=4326), nullable=False)    
+    
+    ## Default para testear en Postman sin tener que pasar el dato
+    location = db.Column(Geometry(geometry_type='POINT', srid=4326), nullable=False, default = ST_MakePoint(0, 0))
+        
     estado_conservacion = db.Column(db.Enum("Bueno","Regular","Malo", name="estado_conservacion"), nullable=False, index=True)
     anio_inauguracion = db.Column(db.Integer, nullable=True, index=True)
     visible = db.Column(db.Boolean, default=False, index=True)
