@@ -20,6 +20,12 @@ apiClient.interceptors.response.use(
   }
 )
 
+// ==================== HELLO ====================
+
+export const getHello = () => {
+  return apiClient.get('')
+}
+
 // ==================== SITIOS ====================
 
 /**

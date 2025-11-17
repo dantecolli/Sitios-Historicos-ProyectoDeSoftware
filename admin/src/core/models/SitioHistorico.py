@@ -1,3 +1,4 @@
+from sqlalchemy import or_
 from src.core.db import db
 from src.core.models.Base import BaseModel
 from src.core.models.Tag import site_tags
@@ -152,25 +153,24 @@ class HistoricSite(BaseModel):
         """
         q = cls.query.filter(cls.deleted.is_(False))
 
+        texto = args.get("texto")
         nombre    = args.get("nombre")
         ciudad    = args.get("ciudad")
         provincia = args.get("provincia")
         categoria = args.get("categoria")
         estado    = args.get("estado")
         visible   = args.get("visible")
-        etiquetas_nombres = args.get("etiquetas")
+        etiquetas_id = args.getlist("etiquetas") if args.get("etiquetas") else None
 
-        search = args.get("search")
-        if search:
-            search_text = f"%{search.strip()}%"
-            q = q.filter(
-                db.or_(
-                    cls.nombre.ilike(search_text),
-                    cls.descripcion_breve.ilike(search_text)
-                )
-            )
-
-
+        if texto:
+            q = q.filter(or_(
+                cls.nombre.ilike(f"%{texto.strip()}%"),
+                cls.ciudad.ilike(f"%{texto.strip()}%"),
+                cls.provincia.ilike(f"%{texto.strip()}%"),
+                cls.categoria.ilike(f"%{texto.strip()}%"),
+                cls.descripcion_breve.ilike(f"%{texto.strip()}%"),
+                cls.descripcion_completa.ilike(f"%{texto.strip()}%")
+            ))
         if nombre:
             q = q.filter(cls.nombre.ilike(f"%{nombre.strip()}%"))
         if ciudad:
@@ -183,14 +183,8 @@ class HistoricSite(BaseModel):
             q = q.filter_by(estado_conservacion=estado.strip())
         if visible in ("0", "1"):
             q = q.filter_by(visible=(visible == "1"))
-
-        etiquetas_nombres = args.get("etiquetas")
-        if etiquetas_nombres:
-         # Marshmallow los manda como strings → convertimos a int
-            etiquetas_nombres = [int(e) for e in etiquetas_nombres if str(e).isdigit()]
-
-            if etiquetas_nombres:
-                q = q.filter(cls.etiquetas.any(Tag.id.in_(etiquetas_nombres)))
+        if etiquetas_id:
+            q = q.filter(cls.etiquetas.any(Tag.id.in_(etiquetas_id)))
         # Ordena y pagina (consulta ejecutada aquí)
         return q.order_by(cls.creado.desc()).paginate(
             page=page,

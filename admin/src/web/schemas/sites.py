@@ -106,18 +106,19 @@ class HistoricSiteFormSchema(SQLAlchemyAutoSchema):
     
 
 class SiteFilterSchema(SQLAlchemyAutoSchema):
+    text = fields.Str()
     city = fields.Str()
     province = fields.Str()
     visible = fields.Bool()
     name = fields.Str()
     description = fields.Str()
     
-    tags = fields.List(fields.Str())
+    tags = fields.Str()
     
     lat = fields.Float()
     long = fields.Float()
     radius = fields.Int()
-    search = fields.Str() 
+    
     # Campos de paginación y ordenamiento (se ignoran en el transform)
     page = fields.Int(load_only=False, dump_only=False)
     per_page = fields.Int(load_only=False, dump_only=False)
@@ -129,13 +130,13 @@ class SiteFilterSchema(SQLAlchemyAutoSchema):
         pagination_fields = {'page', 'per_page', 'sort'}
         
         field_mapping = {
+            'text': 'texto',
             'city': 'ciudad',
             'description': 'descripcion_completa',
-            'province': 'provincia',
+            'province': 'provincia', 
             'name': 'nombre',
             'visible': 'visible',
             'tags': 'etiquetas',
-            'search': 'search',  
             'order_by': 'ordenar_por'
         }
         
@@ -144,15 +145,14 @@ class SiteFilterSchema(SQLAlchemyAutoSchema):
             # Ignorar campos de paginación
             if key in pagination_fields:
                 continue
-            if key == 'tags' and value:
-                # Siempre convertir a lista aunque sea 1 solo
-                if isinstance(value, str):
-                    value = [value]
-
-                tag_ids = Tag.map_to_id(value)
                 
+            if key == 'tags' and value:
+                # Split comma-separated string into list
+                tag_names = [tag.strip() for tag in value.split(',')]
+                tag_ids = Tag.map_to_id(tag_names)
                 for tag_id in tag_ids:
                     transformed.append(('etiquetas', tag_id))
+                    
             elif key in field_mapping:
                 transformed.append((field_mapping[key], value))
             else:
