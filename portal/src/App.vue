@@ -29,7 +29,7 @@ onMounted(async () => {
 
       <div class="auth-section">
         <UserMenu v-if="authStore.isAuthenticated" />
-        <GoogleLoginButton v-else />
+        <!--<GoogleLoginButton v-else />-->
       </div>
     </div>
   </header>

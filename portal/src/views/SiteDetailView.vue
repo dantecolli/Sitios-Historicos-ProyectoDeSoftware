@@ -1,0 +1,744 @@
+<script setup>
+import { ref, computed, onMounted, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import {
+  getSitioById,
+  getReviews,
+  createReview,
+  addFavorito,
+  removeFavorito,
+  isFavorite,
+} from '@/api/api'
+import L from 'leaflet'
+
+const route = useRoute()
+const router = useRouter()
+
+const site = ref(null)
+const loadingSite = ref(true)
+const siteError = ref(null)
+
+const reviews = ref([])
+const reviewsMeta = ref({
+  page: 1,
+  per_page: 25,
+  total: 0,
+  pages: 1,
+})
+const loadingReviews = ref(false)
+
+const averageRating = ref(0)
+const totalReviews = computed(() => reviewsMeta.value.total || 0)
+
+const showFullDescription = ref(false)
+const isFavoriteSite = ref(false)
+const loadingFavorite = ref(false)
+
+const showReviewModal = ref(false)
+const newReviewRating = ref(0)
+const newReviewComment = ref('')
+const submittingReview = ref(false)
+
+const isAuthenticated = computed(() => !!localStorage.getItem('jwt_token'))
+
+// ---- Imagen principal + galería ----
+const mainImage = computed(() => {
+  if (!site.value) return null
+
+  // 1) si hay campo "imagen" en el sitio (portada)
+  if (site.value.imagen) {
+    return {
+      src: site.value.imagen,
+      alt: site.value.nombre,
+      descripcion: site.value.descripcion_breve,
+    }
+  }
+
+  // 2) si hay imágenes marcadas como portada
+  const imagenes = site.value.imagenes || site.value.imagenes_sitio || site.value.imagenes
+  if (imagenes && imagenes.length) {
+    const portada =
+      imagenes.find((img) => img.es_portada) ||
+      [...imagenes].sort((a, b) => (a.orden || 0) - (b.orden || 0))[0]
+
+    if (portada) {
+      return {
+        src: portada.image_path,
+        alt: portada.titulo || site.value.nombre,
+        descripcion: portada.descripcion,
+      }
+    }
+  }
+
+  return null
+})
+
+const galleryImages = computed(() => {
+  if (!site.value) return []
+  const imagenes = site.value.imagenes || site.value.imagenes_sitio || site.value.imagenes
+  if (!imagenes || !imagenes.length) return []
+
+  const mainSrc = mainImage.value?.src
+  return imagenes
+    .filter((img) => img.image_path !== mainSrc)
+    .sort((a, b) => (a.orden || 0) - (b.orden || 0))
+})
+
+// ---- Map (Leaflet) ----
+const mapContainer = ref(null)
+let mapInstance = null
+let markerInstance = null
+
+const initMap = () => {
+  if (!site.value || !mapContainer.value) return;
+
+  const lat = site.value.latitud || site.value.lat;
+  const lon = site.value.longitud || site.value.long;
+  if (!lat || !lon) return;
+
+  // Si el mapa aún no existe → crearlo
+  if (!mapInstance) {
+    mapInstance = L.map(mapContainer.value).setView([lat, lon], 14);
+    
+   L.tileLayer(
+        'https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}.png',
+        {
+            maxZoom: 20,
+            attribution:
+            '&copy; <a href="https://stadiamaps.com/">Stadia Maps</a>, &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://openstreetmap.org">OpenStreetMap</a>'
+        }
+    ).addTo(mapInstance)
+
+    // 🔥 IMPORTANTE: recalcular tamaño cuando el contenedor ya está visible
+    setTimeout(() => {
+      mapInstance.invalidateSize();
+    }, 300);
+  } else {
+    mapInstance.setView([lat, lon], 14);
+  }
+
+  // marker
+  if (markerInstance) {
+    markerInstance.remove();
+  }
+
+  markerInstance = L.marker([lat, lon]).addTo(mapInstance);
+  const popupText = `<strong>${site.value.name}</strong><br>${site.value.short_description || ''}`;
+  markerInstance.bindPopup(popupText);
+};
+
+
+// ---- Carga de datos ----
+const loadSite = async () => {
+  loadingSite.value = true
+  siteError.value = null
+  try {
+    const id = Number(route.params.id)
+    const response = await getSitioById(id)
+    site.value = response.data || response // según cómo venga (API devuelve JSON directo)
+    loadingSite.value = false
+  } catch (err) {
+    console.error(err)
+    siteError.value = 'No se pudo cargar el sitio.'
+    loadingSite.value = false
+  }
+}
+
+const loadReviews = async (page = 1) => {
+  if (!site.value) return
+  loadingReviews.value = true
+  try {
+    const response = await getReviews(site.value.id, { page, per_page: 25 })
+    const data = response.data || response
+    reviews.value = data.data || []
+    reviewsMeta.value = data.meta || {
+      page,
+      per_page: 25,
+      total: 0,
+      pages: 1,
+    }
+  } catch (err) {
+    console.error(err)
+  } finally {
+    loadingReviews.value = false
+  }
+}
+
+// Cargar TODAS las reseñas sólo para calcular promedio real
+const calculateAverageRating = async () => {
+  if (!site.value) return
+  try {
+    let page = 1
+    let totalRating = 0
+    let totalCount = 0
+    let pages = 1
+
+    do {
+      const response = await getReviews(site.value.id, { page, per_page: 50 })
+      const data = response.data || response
+      const pageReviews = data.data || []
+      pages = data.meta?.pages || 1
+
+      pageReviews.forEach((r) => {
+        if (typeof r.rating === 'number') {
+          totalRating += r.rating
+          totalCount += 1
+        }
+      })
+
+      page += 1
+    } while (page <= pages)
+
+    if (totalCount === 0) {
+      averageRating.value = 0
+    } else {
+      averageRating.value = totalRating / totalCount
+    }
+    reviewsMeta.value.total = totalCount
+  } catch (err) {
+    console.error('Error calculando promedio de rating', err)
+  }
+}
+
+// ---- Favoritos ----
+const loadFavorite = async () => {
+  if (!isAuthenticated.value || !site.value) return
+  try {
+    const resp = await isFavorite(site.value.id)
+    const data = resp.data || resp
+    isFavoriteSite.value = !!data.is_favorite
+  } catch (err) {
+    console.error('Error comprobando favorito', err)
+  }
+}
+
+const redirectToLogin = () => {
+  const currentUrl = window.location.href
+  const loginUrl =
+    import.meta.env.VITE_OAUTH_LOGIN_URL ||
+    `/oauth/google/login?next=${encodeURIComponent(currentUrl)}`
+  window.location.href = loginUrl
+}
+
+const toggleFavorite = async () => {
+  if (!isAuthenticated.value) {
+    redirectToLogin()
+    return
+  }
+  if (!site.value) return
+  loadingFavorite.value = true
+  try {
+    if (isFavoriteSite.value) {
+      await removeFavorito(site.value.id)
+      isFavoriteSite.value = false
+    } else {
+      await addFavorito(site.value.id)
+      isFavoriteSite.value = true
+    }
+  } catch (err) {
+    console.error('Error al cambiar favorito', err)
+  } finally {
+    loadingFavorite.value = false
+  }
+}
+
+// ---- Reseñas: crear ----
+const openReviewModal = () => {
+  if (!isAuthenticated.value) {
+    redirectToLogin()
+    return
+  }
+  newReviewRating.value = 0
+  newReviewComment.value = ''
+  showReviewModal.value = true
+}
+
+const closeReviewModal = () => {
+  showReviewModal.value = false
+}
+
+const submitReview = async () => {
+  if (!site.value) return
+  if (!newReviewRating.value || !newReviewComment.value.trim()) {
+    return
+  }
+  submittingReview.value = true
+  try {
+    await createReview(site.value.id, {
+      rating: newReviewRating.value,
+      comment: newReviewComment.value.trim(),
+    })
+    showReviewModal.value = false
+    // recargar reseñas y promedio
+    await loadReviews(1)
+    await calculateAverageRating()
+  } catch (err) {
+    console.error('Error creando reseña', err)
+  } finally {
+    submittingReview.value = false
+  }
+}
+
+// ---- Navegación: volver con filtros ----
+const goBack = () => {
+  // si hay historial, intentar volver
+  if (window.history.length > 1) {
+    router.back()
+  } else {
+    // fallback: ir a home preservando query (filtros)
+    router.push({ name: 'home', query: route.query })
+  }
+}
+
+// ---- Helpers UI ----
+const formatDate = (isoString) => {
+  if (!isoString) return ''
+  const d = new Date(isoString)
+  return d.toLocaleDateString()
+}
+
+const roundedAverage = computed(() => Math.round(averageRating.value * 10) / 10)
+
+const starsArray = computed(() => {
+  const value = averageRating.value || 0
+  const full = Math.floor(value)
+  const hasHalf = value - full >= 0.5
+  const empty = 5 - full - (hasHalf ? 1 : 0)
+  return {
+    full: Array(full).fill(1),
+    half: hasHalf,
+    empty: Array(empty).fill(1),
+  }
+})
+
+// ---- Ciclo de vida ----
+onMounted(async () => {
+  await loadSite()
+
+  if (site.value) {
+    initMap()
+    await loadReviews(1)
+    await calculateAverageRating()
+    await loadFavorite()
+
+    // 🔥 FORZAR QUE LEAFLET CALCULE BIEN LOS BORDES
+    setTimeout(() => {
+      if (mapInstance) {
+        mapInstance.invalidateSize()
+      }
+    }, 500)
+  }
+})
+
+
+watch(site, (value) => {
+  if (value) {
+    initMap()
+  }
+})
+</script>
+
+<template>
+
+  <!-- DEBUG (podes eliminarlo si querés) -->
+  <!-- <pre>{{ site }}</pre> -->
+
+  <!-- ESTADO DE CARGA -->
+  <div v-if="!site" class="loading">
+    Cargando sitio...
+  </div>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <div v-else class="detail-page">
+
+    <!-- ENCABEZADO -->
+    <section class="detail-header">
+      <button class="back-btn" @click="goBack">← Volver</button>
+
+      <h1 class="site-title">{{ site.name }}</h1>
+
+      <p class="site-location">
+        {{ site.city }}, {{ site.province }}
+      </p>
+
+      <div class="header-chips">
+        <span class="chip estado">
+          {{ site.state_of_conservation }}
+        </span>
+
+        <button class="favorite-btn" @click="toggleFavorite">
+          <span v-if="isFavoriteSite">★</span>
+          <span v-else>☆</span>
+        </button>
+      </div>
+    </section>
+
+
+    <!-- IMAGEN PRINCIPAL -->
+    <section class="hero-section">
+    <img
+        v-if="site.imagen"
+        :src="site.imagen"
+        :alt="site.name"
+        class="hero-image"
+    />
+
+    <div v-else class="no-image">
+        <p>Sin imagen disponible</p>
+    </div>
+    </section>
+
+
+    <!-- DESCRIPCIÓN -->
+    <section class="description-section">
+      <h2>Descripción</h2>
+
+      <p class="desc-breve">
+        {{ site.short_description }}
+      </p>
+
+      <p
+        class="desc-completa"
+        :class="{ collapsed: !showFullDescription }"
+      >
+        {{ site.description }}
+      </p>
+
+      <button
+        class="ver-mas-btn"
+        @click="showFullDescription = !showFullDescription"
+      >
+        {{ showFullDescription ? "Ver menos" : "Ver más" }}
+      </button>
+    </section>
+
+
+    <!-- TAGS -->
+    <section v-if="site.tags?.length" class="tags-section">
+      <h2>Etiquetas</h2>
+
+      <div class="tags-list">
+        <button
+          v-for="tag in site.tags"
+          :key="tag"
+          class="chip tag-chip"
+          @click="router.push({ name: 'home', query: { tags: tag } })"
+        >
+          #{{ tag }}
+        </button>
+      </div>
+    </section>
+
+
+    <!-- MAPA -->
+    <section class="map-section">
+      <h2>Ubicación</h2>
+      <div ref="mapContainer" class="map-container"></div>
+    </section>
+
+
+    <!-- RESEÑAS -->
+    <section class="reviews-section">
+      <div class="reviews-header">
+        <h2>Reseñas</h2>
+
+        <button class="review-btn" @click="openReviewModal">
+          Escribir reseña
+        </button>
+      </div>
+
+      <!-- PROMEDIO -->
+      <div class="rating-summary">
+        <div class="rating-number">
+          {{ roundedAverage }}/5
+        </div>
+
+        <div class="stars">
+          <span v-for="(_, i) in starsArray.full" :key="'f'+i">★</span>
+          <span v-if="starsArray.half">☆</span>
+          <span v-for="(_, i) in starsArray.empty" :key="'e'+i">☆</span>
+        </div>
+
+        <small>{{ totalReviews }} reseñas</small>
+      </div>
+
+      <!-- LISTA -->
+      <ul class="reviews-list">
+        <li
+          v-for="rev in reviews"
+          :key="rev.id"
+          class="review-item"
+        >
+          <div class="review-head">
+            <strong>{{ rev.user_alias || 'Usuario' }}</strong>
+            <span>{{ rev.rating }}★</span>
+          </div>
+
+          <small class="review-date">
+            {{ formatDate(rev.creado) }}
+          </small>
+
+          <p class="review-text">{{ rev.comment }}</p>
+        </li>
+      </ul>
+
+      <!-- PAGINACIÓN -->
+      <div class="pagination" v-if="reviewsMeta.pages > 1">
+        <button
+          :disabled="reviewsMeta.page <= 1"
+          @click="loadReviews(reviewsMeta.page - 1)"
+        >
+          ← Anterior
+        </button>
+
+        <span>
+          Página {{ reviewsMeta.page }} de {{ reviewsMeta.pages }}
+        </span>
+
+        <button
+          :disabled="reviewsMeta.page >= reviewsMeta.pages"
+          @click="loadReviews(reviewsMeta.page + 1)"
+        >
+          Siguiente →
+        </button>
+      </div>
+
+    </section>
+
+
+    <!-- MODAL DE RESEÑA -->
+    <div v-if="showReviewModal" class="modal-backdrop">
+      <div class="modal">
+        <h3>Escribir reseña</h3>
+
+        <label>Puntuación</label>
+        <input
+          type="number"
+          min="1"
+          max="5"
+          v-model.number="newReviewRating"
+        />
+
+        <label>Comentario</label>
+        <textarea
+          rows="3"
+          v-model="newReviewComment"
+        ></textarea>
+
+        <div class="modal-actions">
+          <button @click="closeReviewModal">Cancelar</button>
+          <button @click="submitReview">Enviar</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</template>
+
+<style scoped>
+.detail-page {
+  max-width: 850px;
+  margin: auto;
+  padding: 1.2rem;
+  font-family: system-ui, sans-serif;
+}
+
+/* HEADER */
+.detail-header {
+  margin-bottom: 1rem;
+}
+.back-btn {
+  background: none;
+  border: none;
+  color: #444;
+  margin-bottom: 0.5rem;
+  cursor: pointer;
+}
+.site-title {
+  font-size: 1.9rem;
+  margin: 0;
+}
+.site-location {
+  color: #666;
+  margin-bottom: 0.5rem;
+}
+.header-chips {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.chip {
+  padding: 0.35rem 0.7rem;
+  border-radius: 12px;
+  background: #eee;
+}
+.favorite-btn {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+/* HERO */
+.hero-section {
+  margin: 1rem 0;
+}
+.hero-image {
+  width: 100%;
+  border-radius: 10px;
+  object-fit: cover;
+  max-height: 380px;
+}
+
+/* GALERÍA */
+.gallery-section h2 {
+  margin-bottom: 0.5rem;
+}
+.gallery-list {
+  display: flex;
+  overflow-x: auto;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+.gallery-item img {
+  height: 120px;
+  border-radius: 8px;
+}
+
+/* DESCRIPCIÓN */
+.description-section {
+  margin-top: 1.2rem;
+}
+.desc-breve {
+  font-weight: 600;
+}
+.desc-completa {
+  margin-top: 0.5rem;
+}
+.desc-completa.collapsed {
+  max-height: 70px;
+  overflow: hidden;
+}
+.ver-mas-btn {
+  margin-top: 0.3rem;
+  background: none;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* TAGS */
+.tags-list {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* MAPA */
+.map-container {
+  position: relative;
+  width: 100%;
+  height: 160px;        /* 🔥 más chico todavía */
+  max-height: 160px;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-top: 1rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+
+@media (min-width: 768px) {
+  .map-container {
+    height: 200px;      /* PC */
+    max-height: 200px;
+  }
+}
+
+
+.leaflet-container {
+  height: 100% !important;
+  width: 100% !important;
+}
+
+
+
+/* REVIEWS */
+.reviews-section {
+  margin-top: 2rem;
+}
+.reviews-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+.review-btn {
+  padding: 0.4rem 1rem;
+  background: black;
+  color: white;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.rating-summary {
+  text-align: center;
+  margin: 0.8rem 0;
+}
+.rating-number {
+  font-size: 1.6rem;
+  font-weight: bold;
+}
+.stars {
+  font-size: 1.3rem;
+  color: gold;
+}
+.reviews-list {
+  list-style: none;
+  padding: 0;
+}
+.review-item {
+  padding: 0.8rem;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  margin-bottom: 0.8rem;
+}
+.review-head {
+  display: flex;
+  justify-content: space-between;
+}
+.review-date {
+  font-size: 0.8rem;
+  color: #666;
+}
+.review-text {
+  margin-top: 0.5rem;
+}
+
+/* PAGINACIÓN */
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1rem;
+}
+
+/* MODAL */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.55);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+.modal {
+  background: white;
+  padding: 1rem;
+  border-radius: 10px;
+  width: 90%;
+  max-width: 400px;
+}
+.modal-actions {
+  display:flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+</style>
