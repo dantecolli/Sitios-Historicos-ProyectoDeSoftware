@@ -45,6 +45,7 @@ def create_app(env="development", static_folder="../../static"):
     from src.web.controllers.Flags import bp as flags_bp
     from src.web.controllers.historic_sites import bp as sites_bp
     from src.web.controllers.api import bp as api_bp
+    from src.web.controllers import auth_oauth
     
     # Registrar blueprints protegidos
     app.register_blueprint(auth_bp)
@@ -52,6 +53,9 @@ def create_app(env="development", static_folder="../../static"):
     app.register_blueprint(protect_blueprint(flags_bp))
     app.register_blueprint(protect_blueprint(sites_bp))
     app.register_blueprint(protect_blueprint(api_bp))
+    
+    # Registrar OAuth
+    auth_oauth.init_app(app)
     
     # Errores
     app.register_error_handler(404, error.not_found)

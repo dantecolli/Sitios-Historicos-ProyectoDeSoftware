@@ -11,11 +11,32 @@ const apiClient = axios.create({
   }
 })
 
+// Interceptor para agregar token JWT automáticamente
+apiClient.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('jwt_token')
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
+    }
+    return config
+  },
+  (error) => {
+    return Promise.reject(error)
+  }
+)
+
 // Interceptor para manejar errores globalmente
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     console.error('API Error:', error.response?.data || error.message)
+    
+    // Si el token expiró o es inválido, redirigir a logout
+    if (error.response?.status === 401) {
+      localStorage.removeItem('jwt_token')
+      // Opcionalmente podrías redirigir o mostrar un mensaje
+    }
+    
     return Promise.reject(error)
   }
 )
@@ -96,6 +117,13 @@ export const removeFavorito = (siteId) => {
  */
 export const getFavoritos = () => {
   return apiClient.get('/me/favorites')
+}
+
+/**
+ * Verifica si un sitio está en favoritos
+ */
+export const isFavorite = (siteId) => {
+  return apiClient.get(`/sites/${siteId}/is-favorite`)
 }
 
 export default apiClient

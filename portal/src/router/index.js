@@ -1,7 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
 import ApiTestView from '../views/ApiTestView.vue'
-import SitesListView from '../views/SitesListView.vue'
+import AuthCallback from '../views/AuthCallback.vue'
+
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -25,9 +26,9 @@ const router = createRouter({
       component: ApiTestView,
     },
     {
-      path:'/sitios',
-      name: 'sites-list',
-      component: SitesListView,
+      path: '/auth/callback',
+      name: 'auth-callback',
+      component: AuthCallback,
     },
   ],
 })
