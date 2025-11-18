@@ -25,20 +25,19 @@
     </div>
 
     <!-- Filtro Provincia -->
-    <div class="mb-4">
-      <select
-        v-model="province"
-        @change="onSearchInput"
-        class="w-full p-2 border rounded bg-white text-black"
+    <select
+      v-model="province"
+      @change="onSearchInput"
+      class="w-full p-2 border rounded bg-white text-black">
+      <option value="">Todas las provincias</option>
+      <option
+        v-for="prov in provincesList"
+        :key="prov"
+        :value="prov"
       >
-        <option value="">Todas las provincias</option>
-        <option value="Buenos Aires">Buenos Aires</option>
-        <option value="Córdoba">Córdoba</option>
-        <option value="Misiones">Misiones</option>
-        <option value="Santa Fe">Santa Fe</option>
-        <!-- después lo hacemos dinámico -->
-      </select>
-    </div>
+        {{ prov }}
+      </option>
+    </select>
 
     <!-- Tags -->
     <div class="mb-4">
@@ -81,7 +80,7 @@
 <script setup>
 import { ref, onMounted } from "vue";
 import SiteCard from "../components/SiteCard.vue";
-import { getSitios, getTags } from "../api/api";
+import { getSitios, getTags, getProvincias } from "../api/api";
 
 const sites = ref([]);
 const loading = ref(false);
@@ -90,7 +89,7 @@ const search = ref("");
 const city = ref("");
 const province = ref("");
 const tags = ref([]);
-
+const provincesList = ref([]);
 const tagsList = fetchTags();
 
 
@@ -110,6 +109,18 @@ async function fetchTags() {
     console.error("Error fetching tags:", err);
   }
 }
+
+async function fetchProvinces() {
+  try {
+    const result = await getProvincias();
+    provincesList.value = result.data ?? [];
+    console.log("respuesta provincias:", result);
+
+  } catch (err) {
+    console.error("Error fetching provinces:", err);
+  }
+}
+
 
 async function loadSites() {
   loading.value = true;
@@ -137,6 +148,7 @@ async function loadSites() {
 
 onMounted(() => {
   fetchTags();
+  fetchProvinces();
   loadSites();
 });
 </script>
