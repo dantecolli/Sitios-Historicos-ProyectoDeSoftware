@@ -48,8 +48,13 @@
         @change="onSearchInput"
         class="w-full p-2 border rounded bg-white text-black"
       >
-        <option v-for="tag in tagsList" :key="tag" :value="tag">
-          {{ tag }}
+        <!-- Tag contains id, nombre and slug -->
+        <option 
+          v-for="tag in tagsList.value" 
+          :key="tag.id" 
+          :value="tag.slug"
+        >
+          {{ tag.nombre }}
         </option>
       </select>
     </div>
@@ -76,7 +81,7 @@
 <script setup>
 import { ref, onMounted } from "vue";
 import SiteCard from "../components/SiteCard.vue";
-import { fetchSites } from "../services/sitesApi";
+import { getSitios, getTags } from "../api/api";
 
 const sites = ref([]);
 const loading = ref(false);
@@ -85,7 +90,9 @@ const search = ref("");
 const city = ref("");
 const province = ref("");
 const tags = ref([]);
-const tagsList = ["Historia", "Arquitectura", "Religión", "Patrimonio"];
+
+const tagsList = fetchTags();
+
 
 let debounceTimer = null;
 
@@ -95,21 +102,32 @@ function onSearchInput() {
   debounceTimer = setTimeout(loadSites, 400);
 }
 
+async function fetchTags() {
+  try {
+    const result = await getTags();
+    tagsList.value = result.data ?? [];
+  } catch (err) {
+    console.error("Error fetching tags:", err);
+  }
+}
+
 async function loadSites() {
   loading.value = true;
   error.value = "";
 
   try {
-    const result = await fetchSites({
+    const params = {
       page: 1,
-      perPage: 20,
-      search: search.value.trim(),
+      per_page: 10,
+      text: search.value.trim(),
       city: city.value.trim(),
       province: province.value,
-      tags: tags.value,
-    });
+      tags: tags.value.join(",")
+    };
 
-    sites.value = result.data ?? [];
+    const result = await getSitios(params);
+
+    sites.value = result.data.data ?? [];
   } catch (err) {
     error.value = err.message;
   } finally {
@@ -117,5 +135,8 @@ async function loadSites() {
   }
 }
 
-onMounted(loadSites);
+onMounted(() => {
+  fetchTags();
+  loadSites();
+});
 </script>

@@ -20,49 +20,26 @@ def index():
 ## SITIOS
 @bp.route("/sites", methods=["GET"])
 def sites_index():
-    # ----- Paginación -----
+    # Obtener parámetros de paginación directamente (no van al schema)
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", 25, type=int)
-
     sort = request.args.get("sort", None, type=str)
-
-    raw_args = request.args.to_dict(flat=False)
-
-    # Sacamos paginación
-    raw_args.pop("page", None)
-    raw_args.pop("per_page", None)
-
-    #  Convertimos listas de 1 elemento en strings simples
-    clean_args = {}
-
-
-    for key, value in raw_args.items():
-        if key == "tags":
-            clean_args[key] = value
-            continue
-        if isinstance(value, list) and len(value) == 1:
-            clean_args[key] = value[0]
-        else:
-            clean_args[key] = value
-    args = site_filter_schema.load(clean_args)
-
-    if sort:
-        args["sort"] = sort
-
-    # ----- Búsqueda paginada -----
+    
+    # Cargar solo los filtros (excluyendo page, per_page, sort)
+    args = site_filter_schema.load(request.args)
+    
     sites = HistoricSite.buscar_paginado(args, page, per_page)
-
-    # ----- Respuesta estándar -----
+    
     return jsonify({
-        "data": sites_schema.dump(sites.items),
-        "meta": {
-            "page": page,
-            "per_page": per_page,
-            "total": sites.total,
-            "pages": sites.pages,
-            "sort": sort
+    "data": sites_schema.dump(sites.items),
+    "meta": {
+        "page": page,
+        "per_page": per_page, 
+        "total": sites.total,
+        "pages": sites.pages
         }
     }), 200
+
 
 
 
