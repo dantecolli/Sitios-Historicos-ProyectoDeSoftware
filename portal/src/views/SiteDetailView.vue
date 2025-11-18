@@ -314,32 +314,14 @@ const starsArray = computed(() => {
 // ---- Ciclo de vida ----
 onMounted(async () => {
   await loadSite()
-<<<<<<< HEAD
-
-=======
->>>>>>> development
   if (site.value) {
     initMap()
     await loadReviews(1)
     await calculateAverageRating()
     await loadFavorite()
-<<<<<<< HEAD
-
-    // 🔥 FORZAR QUE LEAFLET CALCULE BIEN LOS BORDES
-    setTimeout(() => {
-      if (mapInstance) {
-        mapInstance.invalidateSize()
-      }
-    }, 500)
   }
 })
 
-
-=======
-  }
-})
-
->>>>>>> development
 watch(site, (value) => {
   if (value) {
     initMap()
@@ -644,11 +626,10 @@ watch(site, (value) => {
 }
 
 /* MAPA */
-<<<<<<< HEAD
 .map-container {
   position: relative;
   width: 100%;
-  height: 160px;        /* 🔥 más chico todavía */
+  height: 160px;        /* más chico todavía */
   max-height: 160px;
   border-radius: 12px;
   overflow: hidden;
@@ -671,16 +652,6 @@ watch(site, (value) => {
 
 
 
-=======
-.map-section {
-  margin-top: 1.5rem;
-}
-.map-container {
-  height: 250px;
-  border-radius: 10px;
-}
-
->>>>>>> development
 /* REVIEWS */
 .reviews-section {
   margin-top: 2rem;
