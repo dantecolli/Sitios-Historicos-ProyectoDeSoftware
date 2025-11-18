@@ -38,7 +38,6 @@ const closeMobileMenu = () => {
         <!-- Desktop Navigation -->
         <nav class="desktop-nav">
           <RouterLink to="/" class="nav-link">Inicio</RouterLink>
-          <RouterLink to="/about" class="nav-link">Acerca de</RouterLink>
         </nav>
 
         <!-- Auth Section (Desktop) -->
@@ -69,9 +68,6 @@ const closeMobileMenu = () => {
       <div class="mobile-nav" :class="{ 'open': mobileMenuOpen }">
         <RouterLink to="/" class="mobile-nav-link" @click="closeMobileMenu">
           Inicio
-        </RouterLink>
-        <RouterLink to="/about" class="mobile-nav-link" @click="closeMobileMenu">
-          Acerca de
         </RouterLink>
         
         <div class="mobile-auth">

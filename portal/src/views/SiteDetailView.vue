@@ -148,12 +148,18 @@ const loadSite = async () => {
   siteError.value = null
   try {
     const id = Number(route.params.id)
+    console.log('Loading site with ID:', id)
+    if (!id || isNaN(id)) {
+      throw new Error('ID de sitio inválido')
+    }
     const response = await getSitioById(id)
-    site.value = response.data || response // según cómo venga (API devuelve JSON directo)
-    loadingSite.value = false
+    console.log('Site response:', response)
+    site.value = response.data || response
+    console.log('Site loaded:', site.value)
   } catch (err) {
-    console.error(err)
-    siteError.value = 'No se pudo cargar el sitio.'
+    console.error('Error loading site:', err)
+    siteError.value = err.response?.data?.message || 'No se pudo cargar el sitio.'
+  } finally {
     loadingSite.value = false
   }
 }
@@ -351,17 +357,24 @@ watch(
 </script>
 
 <template>
-
-  <!-- DEBUG (podes eliminarlo si querés) -->
-  <!--<pre>{{ site }}</pre>-->
-
   <!-- ESTADO DE CARGA -->
-  <div v-if="!site" class="loading">
-    Cargando sitio...
+  <div v-if="loadingSite" class="loading-container">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Cargando sitio...</span>
+    </div>
+    <p>Cargando sitio...</p>
+  </div>
+
+  <!-- ERROR -->
+  <div v-else-if="siteError" class="error-container">
+    <div class="alert alert-danger" role="alert">
+      {{ siteError }}
+    </div>
+    <button class="btn btn-primary" @click="goBack">← Volver</button>
   </div>
 
   <!-- CONTENIDO PRINCIPAL -->
-  <div v-else class="detail-page">
+  <div v-else-if="site" class="detail-page">
 
     <!-- ENCABEZADO -->
     <section class="detail-header">
@@ -704,5 +717,42 @@ watch(
   display: flex;
   justify-content: space-between;
   margin-top: 1rem;
+}
+
+/* LOADING & ERROR */
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 50vh;
+  padding: 2rem;
+  gap: 1rem;
+}
+
+.loading-container p {
+  color: #666;
+  font-size: 1.1rem;
+}
+
+.error-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 50vh;
+  padding: 2rem;
+  gap: 1rem;
+}
+
+.no-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 250px;
+  background: #f5f5f5;
+  border-radius: 10px;
+  color: #999;
+  font-size: 1rem;
 }
 </style>
