@@ -41,6 +41,12 @@ apiClient.interceptors.response.use(
   }
 )
 
+// ==================== HELLO ====================
+
+export const getHello = () => {
+  return apiClient.get('')
+}
+
 // ==================== SITIOS ====================
 
 /**
@@ -95,6 +101,15 @@ export const createReview = (siteId, data) => {
 export const getTags = () => {
   return apiClient.get('/tags')
 }
+
+// ==================== PROVINCIAS ====================
+
+export async function getProvincias() {
+  const res = await fetch(`${import.meta.env.VITE_API_URL}/provincias`);
+  if (!res.ok) throw new Error("Error al obtener provincias");
+  return await res.json();
+}
+
 
 // ==================== FAVORITOS ====================
 

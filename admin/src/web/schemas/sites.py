@@ -114,6 +114,7 @@ class HistoricSiteFormSchema(SQLAlchemyAutoSchema):
     
 
 class SiteFilterSchema(SQLAlchemyAutoSchema):
+    text = fields.Str()
     city = fields.Str()
     province = fields.Str()
     visible = fields.Bool()
@@ -137,6 +138,7 @@ class SiteFilterSchema(SQLAlchemyAutoSchema):
         pagination_fields = {'page', 'per_page', 'sort'}
         
         field_mapping = {
+            'text': 'texto',
             'city': 'ciudad',
             'description': 'descripcion_completa',
             'province': 'provincia', 

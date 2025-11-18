@@ -1,3 +1,4 @@
+from sqlalchemy import or_
 from src.core.db import db
 from src.core.models.Base import BaseModel
 from src.core.models.Tag import site_tags
@@ -152,6 +153,7 @@ class HistoricSite(BaseModel):
         """
         q = cls.query.filter(cls.deleted.is_(False))
 
+        texto = args.get("texto")
         nombre    = args.get("nombre")
         ciudad    = args.get("ciudad")
         provincia = args.get("provincia")
@@ -160,6 +162,15 @@ class HistoricSite(BaseModel):
         visible   = args.get("visible")
         etiquetas_id = args.getlist("etiquetas") if args.get("etiquetas") else None
 
+        if texto:
+            q = q.filter(or_(
+                cls.nombre.ilike(f"%{texto.strip()}%"),
+                cls.ciudad.ilike(f"%{texto.strip()}%"),
+                cls.provincia.ilike(f"%{texto.strip()}%"),
+                cls.categoria.ilike(f"%{texto.strip()}%"),
+                cls.descripcion_breve.ilike(f"%{texto.strip()}%"),
+                cls.descripcion_completa.ilike(f"%{texto.strip()}%")
+            ))
         if nombre:
             q = q.filter(cls.nombre.ilike(f"%{nombre.strip()}%"))
         if ciudad:

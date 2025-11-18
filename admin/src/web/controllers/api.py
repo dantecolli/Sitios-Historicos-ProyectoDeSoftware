@@ -1,4 +1,5 @@
-from flask import Blueprint, app, jsonify, request
+from flask import Blueprint,  jsonify, request
+from src.core.db import db
 from src.core.models.Tag import Tag
 from src.core.models.SitioHistorico import HistoricSite
 from src.core.models.User import User
@@ -39,6 +40,10 @@ def sites_index():
         "pages": sites.pages
         }
     }), 200
+
+
+
+
 
 @bp.route("/sites/<int:site_id>", methods=["GET"])
 def get_site(site_id):
@@ -254,3 +259,20 @@ def is_favorite(site_id):
 @bp.route("/tags", methods=["GET"])
 def tag_index():
     return tags_schema.dump(Tag.listar_todos())
+
+#PROVINCIAS
+@bp.route("/provincias", methods=["GET"])
+def provincias_index():
+    # Obtener provincias distintas
+    provincias = (
+        db.session.query(HistoricSite.provincia)
+        .filter(HistoricSite.deleted.is_(False))
+        .distinct()
+        .order_by(HistoricSite.provincia.asc())
+        .all()
+    )
+
+    # provincias ahora es una lista de tuplas → [(provincia,), (provincia,)...]
+    provincias = [p[0] for p in provincias if p[0]]
+
+    return jsonify({"data": provincias}), 200
