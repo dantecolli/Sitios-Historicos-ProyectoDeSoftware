@@ -11,6 +11,8 @@ import {
   isFavorite,
 } from '@/api/api'
 import L from 'leaflet'
+import "leaflet/dist/leaflet.css";
+
 
 delete L.Icon.Default.prototype._getIconUrl;
 
@@ -102,43 +104,40 @@ let markerInstance = null
 const initMap = async () => {
   if (!site.value) return;
 
-  await nextTick(); // asegurar que el div exista
-
+  await nextTick();
   if (!mapContainer.value) return;
 
-  const lat = site.value.latitud || site.value.lat || site.value.latitude;
-  const lon = site.value.longitud || site.value.long || site.value.lng || site.value.longitude;
+  const lat = site.value.latitud || site.value.lat;
+  const lon = site.value.longitud || site.value.long;
 
-  if (!lat || !lon) {
-    console.warn("Coordenadas inválidas:", lat, lon);
-    return;
-  }
+  console.log("COORDENADAS:", lat, lon);
+
+  if (!lat || !lon) return;
 
   if (!mapInstance) {
-    mapInstance = L.map(mapContainer.value).setView([lat, lon], 14);
+    mapInstance = L.map(mapContainer.value, {
+      zoomControl: true,
+    }).setView([lat, lon], 14);
 
-    L.tileLayer(
-      "https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}.png",
-      {
-        maxZoom: 20,
-        attribution:
-          '&copy; <a href="https://stadiamaps.com/">Stadia Maps</a>, &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://openstreetmap.org">OpenStreetMap</a>',
-      }
-    ).addTo(mapInstance);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors",
+    }).addTo(mapInstance);
 
-    setTimeout(() => mapInstance.invalidateSize(), 500);
+    setTimeout(() => {
+      mapInstance.invalidateSize(true);
+    }, 300);
+
   } else {
     mapInstance.setView([lat, lon], 14);
+    setTimeout(() => mapInstance.invalidateSize(true), 300);
   }
 
   if (markerInstance) markerInstance.remove();
   markerInstance = L.marker([lat, lon]).addTo(mapInstance);
-  
-  setTimeout(() => {
-  mapInstance.invalidateSize(true);
-  }, 1000);
-
 };
+
+
 
 
 
@@ -755,4 +754,23 @@ watch(
   color: #999;
   font-size: 1rem;
 }
+
+.map-container {
+  width: 100%;
+  height: 160px !important;
+  min-height: 160px !important;
+}
+
+@media (min-width: 768px) {
+  .map-container {
+    height: 200px !important;
+    min-height: 200px !important;
+  }
+}
+
+.leaflet-container {
+  height: 100% !important;
+  width: 100% !important;
+}
+
 </style>
