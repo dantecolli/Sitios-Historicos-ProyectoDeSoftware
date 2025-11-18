@@ -11,6 +11,14 @@ import {
 } from '@/api/api'
 import L from 'leaflet'
 
+delete L.Icon.Default.prototype._getIconUrl;
+
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
+  iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
+  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
+});
+
 const route = useRoute()
 const router = useRouter()
 
@@ -89,43 +97,47 @@ const mapContainer = ref(null)
 let mapInstance = null
 let markerInstance = null
 
-const initMap = () => {
-  if (!site.value || !mapContainer.value) return;
+const initMap = async () => {
+  if (!site.value) return;
 
-  const lat = site.value.latitud || site.value.lat;
-  const lon = site.value.longitud || site.value.long;
-  if (!lat || !lon) return;
+  await nextTick(); // asegurar que el div exista
 
-  // Si el mapa aún no existe → crearlo
+  if (!mapContainer.value) return;
+
+  const lat = site.value.latitud || site.value.lat || site.value.latitude;
+  const lon = site.value.longitud || site.value.long || site.value.lng || site.value.longitude;
+
+  if (!lat || !lon) {
+    console.warn("Coordenadas inválidas:", lat, lon);
+    return;
+  }
+
   if (!mapInstance) {
     mapInstance = L.map(mapContainer.value).setView([lat, lon], 14);
-    
-   L.tileLayer(
-        'https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}.png',
-        {
-            maxZoom: 20,
-            attribution:
-            '&copy; <a href="https://stadiamaps.com/">Stadia Maps</a>, &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://openstreetmap.org">OpenStreetMap</a>'
-        }
-    ).addTo(mapInstance)
 
-    // IMPORTANTE: recalcular tamaño cuando el contenedor ya está visible
-    setTimeout(() => {
-      mapInstance.invalidateSize();
-    }, 300);
+    L.tileLayer(
+      "https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}.png",
+      {
+        maxZoom: 20,
+        attribution:
+          '&copy; <a href="https://stadiamaps.com/">Stadia Maps</a>, &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://openstreetmap.org">OpenStreetMap</a>',
+      }
+    ).addTo(mapInstance);
+
+    setTimeout(() => mapInstance.invalidateSize(), 500);
   } else {
     mapInstance.setView([lat, lon], 14);
   }
 
-  // marker
-  if (markerInstance) {
-    markerInstance.remove();
-  }
-
+  if (markerInstance) markerInstance.remove();
   markerInstance = L.marker([lat, lon]).addTo(mapInstance);
-  const popupText = `<strong>${site.value.name}</strong><br>${site.value.short_description || ''}`;
-  markerInstance.bindPopup(popupText);
+  
+  setTimeout(() => {
+  mapInstance.invalidateSize(true);
+  }, 1000);
+
 };
+
 
 
 // ---- Carga de datos ----
@@ -311,9 +323,11 @@ const starsArray = computed(() => {
   }
 })
 
-// ---- Ciclo de vida ----
 onMounted(async () => {
   await loadSite()
+
+  await nextTick()   // esperar a que exista el div
+
   if (site.value) {
     initMap()
     await loadReviews(1)
@@ -322,17 +336,23 @@ onMounted(async () => {
   }
 })
 
-watch(site, (value) => {
-  if (value) {
-    initMap()
+
+watch(
+  () => site.value,
+  async (value) => {
+    if (value) {
+      await nextTick()
+      initMap()
+    }
   }
-})
+)
+
 </script>
 
 <template>
 
   <!-- DEBUG (podes eliminarlo si querés) -->
-  <!-- <pre>{{ site }}</pre> -->
+  <!--<pre>{{ site }}</pre>-->
 
   <!-- ESTADO DE CARGA -->
   <div v-if="!site" class="loading">
