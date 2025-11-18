@@ -18,8 +18,6 @@ const limitedTags = computed(() => {
   return props.site.tags.slice(0, 5);
 });
 
-
-
 // Generar estrellas para la calificación
 const stars = computed(() => {
   if (!props.showRating || !props.site.puntuacion_media) return [];
@@ -30,8 +28,8 @@ const stars = computed(() => {
 // Imagen por defecto si no hay portada
 const imageUrl = computed(() => {
   return (
-    props.site.imagen_portada ||
-    "https://via.placeholder.com/300x200?text=Sin+Imagen"
+    props.site.imagen || // <- viene del schema de la API
+    "https://placehold.co/400x300?text=Sin+Imagen"
   );
 });
 </script>
@@ -40,6 +38,14 @@ const imageUrl = computed(() => {
   <RouterLink :to="`/sites/${site.id}`" class="site-card">
     <div class="card h-100">
       <div class="card-content">
+        <!-- IMAGEN A LA IZQUIERDA -->
+        <img
+          :src="imageUrl"
+          class="card-img-side"
+          :alt="site.name || 'Sitio histórico'"
+        />
+
+        <!-- CUERPO / TEXTO -->
         <div class="card-body">
           <!-- TITULO -->
           <h5 class="card-title">{{ site.name }}</h5>
@@ -50,7 +56,10 @@ const imageUrl = computed(() => {
           </p>
 
           <!-- ESTADO -->
-          <p><strong>Estado:</strong> {{ site.state_of_conservation || "Desconocido" }}</p>
+          <p>
+            <strong>Estado:</strong>
+            {{ site.state_of_conservation || "Desconocido" }}
+          </p>
 
           <!-- TAGS -->
           <p>
@@ -78,13 +87,6 @@ const imageUrl = computed(() => {
             {{ site.category }}
           </span>
         </div>
-
-        <!-- IMAGEN -->
-        <img
-          :src="imageUrl"
-          class="card-img-side"
-          :alt="site.name || 'Sitio histórico'"
-        />
       </div>
     </div>
   </RouterLink>
@@ -111,7 +113,7 @@ const imageUrl = computed(() => {
 
 .card-content {
   display: flex;
-  flex-direction: row;
+  flex-direction: row; /* imagen izquierda, texto derecha */
   height: 100%;
 }
 
