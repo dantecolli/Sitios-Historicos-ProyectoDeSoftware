@@ -54,7 +54,9 @@ def create_app(env="development", static_folder="../../static"):
     app.register_blueprint(protect_blueprint(flags_bp))
     app.register_blueprint(protect_blueprint(sites_bp))
     app.register_blueprint(protect_blueprint(reviews_bp))
-    app.register_blueprint(protect_blueprint(api_bp))
+    
+    # API pública (no proteger, usa JWT)
+    app.register_blueprint(api_bp)
     
     # Registrar OAuth
     auth_oauth.init_app(app)
