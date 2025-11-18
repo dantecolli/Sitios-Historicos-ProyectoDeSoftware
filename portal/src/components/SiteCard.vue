@@ -1,53 +1,90 @@
 <script setup>
-import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed } from "vue";
+import { RouterLink } from "vue-router";
 
 const props = defineProps({
   site: {
     type: Object,
-    required: true
+    required: true,
   },
   showRating: {
     type: Boolean,
-    default: false
-  }
-})
+    default: false,
+  },
+});
+
+const limitedTags = computed(() => {
+  if (!props.site.tags) return [];
+  return props.site.tags.slice(0, 5);
+});
+
+
 
 // Generar estrellas para la calificación
 const stars = computed(() => {
-  if (!props.showRating || !props.site.puntuacion_media) return []
-  const rating = Math.round(props.site.puntuacion_media)
-  return Array.from({ length: 5 }, (_, i) => i < rating)
-})
+  if (!props.showRating || !props.site.puntuacion_media) return [];
+  const rating = Math.round(props.site.puntuacion_media);
+  return Array.from({ length: 5 }, (_, i) => i < rating);
+});
 
 // Imagen por defecto si no hay portada
 const imageUrl = computed(() => {
-  return props.site.imagen_portada || 'https://via.placeholder.com/300x200?text=Sin+Imagen'
-})
+  return (
+    props.site.imagen ||
+    "https://via.placeholder.com/300x200?text=Sin+Imagen"
+  );
+});
 </script>
 
 <template>
-  <RouterLink :to="`/sitios/${site.id}`" class="site-card">
+  <RouterLink :to="`/sites/${site.id}`" class="site-card">
     <div class="card h-100">
       <div class="card-content">
         <div class="card-body">
+          <!-- TITULO -->
           <h5 class="card-title">{{ site.name }}</h5>
+
+          <!-- UBICACIÓN -->
           <p class="card-text text-muted">
-            <small>{{ site.city }}, {{ site.province }}</small>
+            <small>{{ site.city }} — {{ site.province }}</small>
           </p>
-          
-          <!-- Calificación -->
+
+          <!-- ESTADO -->
+          <p><strong>Estado:</strong> {{ site.state_of_conservation || "Desconocido" }}</p>
+
+          <!-- TAGS -->
+          <p>
+            <strong>Tags: </strong>
+            <span v-if="limitedTags.length === 0">Sin tags</span>
+            <span v-else>{{ limitedTags.join(" · ") }}</span>
+          </p>
+
+          <!-- CALIFICACIÓN -->
           <div v-if="showRating && site.puntuacion_media" class="rating mb-2">
-            <span v-for="(filled, index) in stars" :key="index" class="star">
-              {{ filled ? '★' : '☆' }}
+            <span
+              v-for="(filled, index) in stars"
+              :key="index"
+              class="star"
+            >
+              {{ filled ? "★" : "☆" }}
             </span>
-            <span class="rating-value ms-2">{{ site.puntuacion_media.toFixed(1) }}</span>
+            <span class="rating-value ms-2">
+              {{ site.puntuacion_media.toFixed(1) }}
+            </span>
           </div>
-          
-          <!-- Categoría -->
-          <span v-if="site.category" class="badge bg-secondary">{{ site.category }}</span>
+
+          <!-- CATEGORÍA -->
+          <span v-if="site.category" class="badge bg-secondary">
+            {{ site.category }}
+          </span>
         </div>
-        <img :src="imageUrl" class="card-img-side" :alt="site.name || 'Sitio histórico'" />
+
+        <!-- IMAGEN -->
+        <img
+          :src="imageUrl"
+          class="card-img-side"
+          :alt="site.name || 'Sitio histórico'"
+        />
       </div>
     </div>
   </RouterLink>
@@ -81,8 +118,6 @@ const imageUrl = computed(() => {
 .card-body {
   flex: 1;
   padding: 1rem;
-  display: flex;
-  flex-direction: column;
 }
 
 .site-card:hover .card {

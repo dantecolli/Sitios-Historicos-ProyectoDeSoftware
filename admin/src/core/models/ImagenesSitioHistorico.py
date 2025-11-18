@@ -20,6 +20,10 @@ class ImagenesSitioHistorico(db.Model):
     sitio = db.relationship("HistoricSite", backref="imagenes")
 
     @classmethod
+    def get_by_site_id(cls, sitio_id):
+        return cls.query.filter_by(sitio_id=sitio_id).order_by(cls.orden).all()
+
+    @classmethod
     def crear_multiples(cls, sitio_id, files, titulos, descripciones, ordenes, portada_index: int | None):
         """
         Sube múltiples imágenes a MinIO y crea los registros en BD.

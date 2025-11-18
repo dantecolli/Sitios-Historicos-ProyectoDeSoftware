@@ -3,6 +3,7 @@ from marshmallow_sqlalchemy import SQLAlchemyAutoSchema
 from src.core.models.SitioHistorico import HistoricSite
 from src.core.models.Tag import Tag
 from src.core.models.SiteReview import SiteReview
+from src.core.models.ImagenesSitioHistorico import ImagenesSitioHistorico
 
 from werkzeug.datastructures import ImmutableMultiDict
 
@@ -28,10 +29,17 @@ class HistoricSiteSchema(SQLAlchemyAutoSchema):
     
     tags = fields.Method("get_tags")
     imagen = fields.Method("get_image_url")
+    gallery = fields.Method("get_gallery_url")
     
     def get_image_url(self, obj):
         if obj.imagen:
             return get_presigned_url(obj.imagen)
+        return None
+
+    def get_gallery_url(self, obj):
+        gallery = ImagenesSitioHistorico.get_by_site_id(sitio_id=obj.id)
+        if gallery and len(gallery) > 0:
+            return [get_presigned_url(img.image_path) for img in gallery]
         return None
     
     def get_tags(self, obj):    
@@ -106,6 +114,7 @@ class HistoricSiteFormSchema(SQLAlchemyAutoSchema):
     
 
 class SiteFilterSchema(SQLAlchemyAutoSchema):
+    text = fields.Str()
     city = fields.Str()
     province = fields.Str()
     visible = fields.Bool()
@@ -129,6 +138,7 @@ class SiteFilterSchema(SQLAlchemyAutoSchema):
         pagination_fields = {'page', 'per_page', 'sort'}
         
         field_mapping = {
+            'text': 'texto',
             'city': 'ciudad',
             'description': 'descripcion_completa',
             'province': 'provincia', 
