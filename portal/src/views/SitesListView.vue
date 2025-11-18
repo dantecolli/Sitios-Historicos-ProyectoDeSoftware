@@ -81,6 +81,7 @@
 import { ref, onMounted } from "vue";
 import SiteCard from "../components/SiteCard.vue";
 import { getSitios, getTags, getProvincias } from "../api/api";
+console.log("MONTANDO SitesListView...");
 
 const sites = ref([]);
 const loading = ref(false);
@@ -123,6 +124,7 @@ async function fetchProvinces() {
 
 
 async function loadSites() {
+  console.log("loadSites() llamado!");
   loading.value = true;
   error.value = "";
 
@@ -147,6 +149,7 @@ async function loadSites() {
 }
 
 onMounted(() => {
+  console.log("onMounted() ejecutado en SitesListView");
   fetchTags();
   fetchProvinces();
   loadSites();
