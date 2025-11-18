@@ -45,6 +45,7 @@ def create_app(env="development", static_folder="../../static"):
     from src.web.controllers.Flags import bp as flags_bp
     from src.web.controllers.historic_sites import bp as sites_bp
     from src.web.controllers.api import bp as api_bp
+    from src.web.controllers.reviews import bp as reviews_bp
     from src.web.controllers import auth_oauth
     
     # Registrar blueprints protegidos
@@ -52,6 +53,7 @@ def create_app(env="development", static_folder="../../static"):
     app.register_blueprint(protect_blueprint(users_bp))
     app.register_blueprint(protect_blueprint(flags_bp))
     app.register_blueprint(protect_blueprint(sites_bp))
+    app.register_blueprint(protect_blueprint(reviews_bp))
     app.register_blueprint(protect_blueprint(api_bp))
     
     # Registrar OAuth

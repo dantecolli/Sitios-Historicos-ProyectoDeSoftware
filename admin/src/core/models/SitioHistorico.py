@@ -286,19 +286,29 @@ class HistoricSite(BaseModel):
         from src.core.models.SiteReview import SiteReview
         return SiteReview.crear(site_id=self.id, rating=rating, comment=comment)
     
-    def get_reviews(self, page=1, per_page=25):
+    def get_reviews(self, page=1, per_page=25, estado="Aprobada"):
         """
         Obtiene las reseñas del sitio histórico.
 
         Args:
             page (int): Número de página actual.
             per_page (int): Cantidad de resultados por página.
+            estado (str): Estado de las reseñas a filtrar. Por defecto "Aprobada" para API pública.
 
         Returns:
             list: lista de objetos `SiteReview` ordenados por fecha de creación descendente.
         """
         from src.core.models.SiteReview import SiteReview
-        reviews = SiteReview.listar_todos(site_id=self.id, paginate=True, page=page, per_page=per_page)
+        
+        # Para la API pública, solo mostrar reseñas aprobadas
+        if estado:
+            reviews = SiteReview.query.filter_by(site_id=self.id, estado=estado).order_by(
+                SiteReview.creado.desc()
+            ).paginate(page=page, per_page=per_page, error_out=False)
+        else:
+            # Si no se especifica estado, mostrar todas (para admin)
+            reviews = SiteReview.listar_todos(site_id=self.id, paginate=True, page=page, per_page=per_page)
+        
         return reviews
     
     def visit_count(self):

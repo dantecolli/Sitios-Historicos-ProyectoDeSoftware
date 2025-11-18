@@ -245,7 +245,8 @@ def load_data():
     ## Permisos
     permisos = ["user_index", "user_new", "user_update", "user_destroy", "user_show",
      "site_index", "site_new", "site_update", "site_destroy", "site_show",
-      "site_export", "site_view_history", "tag_index", "tag_new", "tag_update", "tag_destroy"]
+      "site_export", "site_view_history", "tag_index", "tag_new", "tag_update", "tag_destroy",
+      "review_index", "review_show", "review_update", "review_destroy"]
     id_counter = 1
     for permiso in permisos:
         if not Permission.existe(nombre=permiso):
@@ -257,7 +258,7 @@ def load_data():
     ## Asignar permisos a roles
     role_permissions = {
         1: permisos,  # Admin tiene todos los permisos
-        2: ["site_index", "site_new", "site_show", "site_update", "site_view_history", "tag_index", "tag_new", "tag_update", "tag_destroy"],  # Editor tiene permisos limitados
+        2: ["site_index", "site_new", "site_show", "site_update", "site_view_history", "tag_index", "tag_new", "tag_update", "tag_destroy", "review_index", "review_show", "review_update", "review_destroy"],  # Editor tiene permisos de moderación
         3: ["site_index"]  # Usuario no tiene permisos especiales
     }
     id_counter = 1
