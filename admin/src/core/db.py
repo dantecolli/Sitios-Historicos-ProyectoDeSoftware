@@ -1,4 +1,6 @@
 from os import environ
+import os
+from flask import current_app
 from flask_sqlalchemy import SQLAlchemy
 from concurrent.futures import ThreadPoolExecutor
 import random
@@ -89,6 +91,7 @@ def seed(app):
     from src.core.models.SitioHistorico import HistoricSite
     from src.core.models.Tag import Tag
     from src.core.models.HistorialSitio import SiteHistory
+    
     ## Sitios Históricos
     genRandom = False
     sitios = [
@@ -106,7 +109,14 @@ def seed(app):
             "anio_inauguracion": 1936,
             "etiquetas": [ "Arquitectura", "Monumento" ],
             "visible": True,
-            "tags": []
+            "tags": [],
+            "imagenes_seed": [
+                {   
+                    "file": "obelisco_1.jpg",
+                    "titulo": "Obelisco de Buenos Aires",
+                    "es_portada": True
+                }
+            ]
         },
         {
             "nombre": "Ruinas de San Ignacio Miní",
@@ -122,7 +132,14 @@ def seed(app):
             "anio_inauguracion": 1696,
             "etiquetas": [ "Sitio arqueológico", "Jesuita", "Historia" ],
             "visible": True,
-            "tags": []
+            "tags": [],
+            "imagenes_seed": [
+                {   
+                    "file": "ruinas_1.jpg",
+                    "titulo": "Ruinas de San Ignacio Miní",
+                    "es_portada": True
+                }
+            ]
         },
         {
             "nombre": "Teatro Colón",
@@ -138,7 +155,14 @@ def seed(app):
             "anio_inauguracion": 1908,
             "etiquetas": ["Arquitectura", "Infraestructura cultural"],
             "visible": True,
-            "tags": []
+            "tags": [],
+            "imagenes_seed": [
+                {
+                    "file": "teatro_1.jpg",
+                    "titulo": "Teatro Colón",
+                    "es_portada": True
+                }
+            ]
         },
                 {
             "nombre": "Teatro Colón",
@@ -154,7 +178,14 @@ def seed(app):
             "anio_inauguracion": 1908,
             "etiquetas": ["Arquitectura", "Infraestructura cultural"],
             "visible": True,
-            "tags": []
+            "tags": [],
+            "imagenes_seed": [
+                {
+                    "file": "teatro_1.jpg",
+                    "titulo": "Teatro Colón",
+                    "es_portada": True
+                }
+            ]
         },
     ]
     
@@ -207,7 +238,33 @@ def seed(app):
             visible=s["visible"],
             etiquetas=s["etiquetas"]
         )
+        db.session.flush()
         
+        BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        SEED_IMAGE_FOLDER = os.path.join(BASE_DIR, "seed_data", "images")
+        
+        from src.core.models.ImagenesSitioHistorico import ImagenesSitioHistorico
+        
+        image_list = s["imagenes_seed"]
+        files = [LocalImageFile(os.path.join(SEED_IMAGE_FOLDER, i["file"])) for i in image_list]
+        titulos = [i["titulo"] for i in image_list]
+        portada_index = [i["es_portada"] for i in image_list].index(True)
+        
+        try:
+            portada_img = ImagenesSitioHistorico.crear_multiples(
+                sitio_id=site.id,
+                files=files,
+                descripciones=[None] * len(files),
+                ordenes=[None] * len(files),
+                titulos=titulos,
+                portada_index=portada_index,
+            )
+        except FileNotFoundError as e:
+            print(f"Seed warning: {e}. Skipping images for {site.nombre}")
+        
+        if portada_img:
+            site.imagen = portada_img.image_path
+            
         review_map = {
             1: "Un desastre",
             2: "Malardo",
@@ -223,6 +280,9 @@ def seed(app):
                 rating=rating,
                 comment=f"{review_map[rating]}"
             )
+            
+        db.session.commit()
+        portada_img = None
         
 ## Datos importantes para el normal funcionamiento de la app
 ## Ej: roles, permisos, cuenta de admin, etc.
@@ -304,3 +364,14 @@ def load_data():
     admin = User.buscar_por(es_super_admin=True)
     if not admin:
         User.crear(nombre="Admin", apellido="Admin", password="12345", email="admin@ejemplo.com", rol=Role.get(nombre="admin").id, es_super_admin=True)
+
+
+class LocalImageFile:
+    def __init__(self, path):
+        self.path = path
+        self.filename = os.path.basename(path)
+        self.content_type = "image/jpeg"  # or detect if needed
+
+    def read(self):
+        with open(self.path, "rb") as f:
+            return f.read()

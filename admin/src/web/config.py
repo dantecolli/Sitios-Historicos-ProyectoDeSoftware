@@ -29,6 +29,8 @@ class ProductionConfig(Config):
     MINIO_SECRET_KEY = environ.get("MINIO_SECRET_KEY")  
     MINIO_SECURE = True
     MINIO_BUCKET = "grupo41"
+    
+    MINIO_AUTO_WIPE = getenv("MINIO_AUTO_WIPE", False)
 
     SECRET_KEY = environ.get(".ENV_SECRET_KEY")
     
@@ -52,6 +54,8 @@ class DevelopmentConfig(Config):
     MINIO_SECRET_KEY = getenv("MINIO_SECRET_KEY", "admin12345")
     MINIO_SECURE = False
     MINIO_BUCKET = getenv("MINIO_BUCKET", "sitios-historicos")
+    
+    MINIO_AUTO_WIPE = getenv("MINIO_AUTO_WIPE", True)
 
     SECRET_KEY = getenv("SECRET_KEY")
     DEBUG = True

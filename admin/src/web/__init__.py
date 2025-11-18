@@ -21,10 +21,11 @@ def create_app(env="development", static_folder="../../static"):
     from src.web.config import config
     app.config.from_object(config[env])
     
+    # Inicializar storage
+    storage.init_app(app, env)
+    
     # Inicializar DB
     initialize_db(app, env)
-    # Inicializar storage
-    storage.init_app(app)
     
     # Configurar CORS
     CORS(app, resources=app.config.get("CORS_RESOURCES", {}), supports_credentials=True)
