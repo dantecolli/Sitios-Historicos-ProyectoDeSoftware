@@ -1,6 +1,7 @@
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import ReviewModal from '@/components/ReviewModal.vue'
 import {
   getSitioById,
   getReviews,
@@ -42,6 +43,7 @@ const showFullDescription = ref(false)
 const isFavoriteSite = ref(false)
 const loadingFavorite = ref(false)
 
+const reviewModalRef = ref(null)
 const showReviewModal = ref(false)
 const newReviewRating = ref(0)
 const newReviewComment = ref('')
@@ -255,35 +257,34 @@ const toggleFavorite = async () => {
 }
 
 // ---- Reseñas: crear ----
-const openReviewModal = () => {
-  if (!isAuthenticated.value) {
-    redirectToLogin()
-    return
-  }
-  newReviewRating.value = 0
-  newReviewComment.value = ''
-  showReviewModal.value = true
+const openReviewModal = async () => {
+  const result = await reviewModalRef.value.handleOpenModal('Escribir reseña')
+
+  if (!result) return
+  await submitReview(result.rating, result.comment)
 }
 
 const closeReviewModal = () => {
   showReviewModal.value = false
 }
 
-const submitReview = async () => {
+const submitReview = async (rating, comment) => {
   if (!site.value) return
-  if (!newReviewRating.value || !newReviewComment.value.trim()) {
-    return
-  }
+  if (!rating || !comment.trim()) return
+
   submittingReview.value = true
   try {
     await createReview(site.value.id, {
-      rating: newReviewRating.value,
-      comment: newReviewComment.value.trim(),
+      rating,
+      comment: comment.trim(),
     })
+
     showReviewModal.value = false
-    // recargar reseñas y promedio
+
+    // Recargar reseñas y promedio
     await loadReviews(1)
     await calculateAverageRating()
+
   } catch (err) {
     console.error('Error creando reseña', err)
   } finally {
@@ -518,31 +519,7 @@ watch(
 
 
     <!-- MODAL DE RESEÑA -->
-    <div v-if="showReviewModal" class="modal-backdrop">
-      <div class="modal">
-        <h3>Escribir reseña</h3>
-
-        <label>Puntuación</label>
-        <input
-          type="number"
-          min="1"
-          max="5"
-          v-model.number="newReviewRating"
-        />
-
-        <label>Comentario</label>
-        <textarea
-          rows="3"
-          v-model="newReviewComment"
-        ></textarea>
-
-        <div class="modal-actions">
-          <button @click="closeReviewModal">Cancelar</button>
-          <button @click="submitReview">Enviar</button>
-        </div>
-      </div>
-    </div>
-
+    <ReviewModal ref="reviewModalRef"/>
   </div>
 </template>
 
@@ -728,28 +705,4 @@ watch(
   justify-content: space-between;
   margin-top: 1rem;
 }
-
-/* MODAL */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.55);
-  display:flex;
-  justify-content:center;
-  align-items:center;
-}
-.modal {
-  background: white;
-  padding: 1rem;
-  border-radius: 10px;
-  width: 90%;
-  max-width: 400px;
-}
-.modal-actions {
-  display:flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  margin-top: 1rem;
-}
-
 </style>
