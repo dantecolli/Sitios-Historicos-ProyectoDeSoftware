@@ -1,84 +1,94 @@
 <template>
-  <main class="p-4">
-    <h1 class="text-xl font-bold mb-4">Sitios históricos</h1>
+  <main class="p-4 w-full">
 
-    <!--  Input de búsqueda -->
-    <div class="mb-4">
-      <input
-        v-model="search"
-        @input="onSearchInput"
-        type="text"
-        placeholder="Buscar por nombre o descripción..."
-        class="w-full p-2 border rounded bg-white text-black"
-      />
-    </div>
+    <!-- TÍTULO SOLO ARRIBA -->
+    <h1 class="text-2xl font-bold mb-6">Sitios históricos</h1>
 
-    <!-- Filtro Ciudad -->
-    <div class="mb-4">
-      <input
-        v-model="city"
-        @input="onSearchInput"
-        type="text"
-        placeholder="Filtrar por ciudad..."
-        class="w-full p-2 border rounded bg-white text-black"
-      />
-    </div>
+    <!-- FILTROS + BOTÓN -->
+    <div class="w-full flex flex-wrap items-center justify-between gap-4 mb-8">
 
-    <!-- Filtro Provincia -->
-    <select
-      v-model="province"
-      @change="onSearchInput"
-      class="w-full p-2 border rounded bg-white text-black">
-      <option value="">Todas las provincias</option>
-      <option
-        v-for="prov in provincesList"
-        :key="prov"
-        :value="prov"
-      >
-        {{ prov }}
-      </option>
-    </select>
+      <!-- CONTENEDOR DE FILTROS -->
+      <div class="flex flex-wrap gap-4 flex-1">
 
-    <!-- Tags -->
-    <div class="mb-4">
-      <select
-        v-model="tags"
-        multiple
-        @change="onSearchInput"
-        class="w-full p-2 border rounded bg-white text-black"
-      >
-        <!-- Tag contains id, nombre and slug -->
-        <option 
-          v-for="tag in tagsList.value" 
-          :key="tag.id" 
-          :value="tag.slug"
+        <!-- Buscar -->
+        <input
+          v-model="search"
+          @input="onSearchInput"
+          type="text"
+          placeholder="Buscar por nombre o descripción..."
+          class="p-2 border rounded bg-white text-black flex-1 min-w-[200px]"
+        />
+
+        <!-- Ciudad -->
+        <input
+          v-model="city"
+          @input="onSearchInput"
+          type="text"
+          placeholder="Filtrar por ciudad..."
+          class="p-2 border rounded bg-white text-black flex-1 min-w-[200px]"
+        />
+
+        <!-- Provincia -->
+        <select
+          v-model="province"
+          @change="onSearchInput"
+          class="p-2 border rounded bg-white text-black flex-1 min-w-[200px]"
         >
-          {{ tag.nombre }}
-        </option>
-      </select>
+          <option value="">Todas las provincias</option>
+          <option v-for="prov in provincesList" :key="prov" :value="prov">
+            {{ prov }}
+          </option>
+        </select>
+
+        <!-- TAGS MULTISELECT -->
+        <Multiselect
+          v-model="tags"
+          :options="tagsList"
+          :multiple="true"
+          :close-on-select="false"
+          :clear-on-select="false"
+          :preserve-search="true"
+          placeholder="Todos los tags"
+          label="nombre"
+          track-by="slug"
+          class="flex-1 min-w-[200px]"
+        />
+      </div>
+
+      <!-- BOTÓN LIMPIAR FILTROS -->
+      <button
+        @click="resetFilters"
+        class="px-4 py-2 bg-red-500 text-white rounded-lg shadow hover:bg-red-600 transition h-fit"
+      >
+        🔄 Limpiar filtros
+      </button>
+
     </div>
 
-
-
+    <!-- Mensajes -->
     <p v-if="loading">Cargando sitios...</p>
     <p v-else-if="error" class="text-red-600">Error: {{ error }}</p>
 
-    <!-- Listado -->
+    <!-- LISTADO -->
     <div 
-      v-else 
+      v-else
       class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
     >
       <SiteCard 
         v-for="site in sites" 
         :key="site.id" 
-        :site="site" 
+        :site="site"
       />
     </div>
   </main>
 </template>
 
+
 <script setup>
 import { ref, onMounted } from "vue";
+import Multiselect from "vue-multiselect";
+import "vue-multiselect/dist/vue-multiselect.min.css";
+
 import SiteCard from "../components/SiteCard.vue";
 import { getSitios, getTags, getProvincias } from "../api/api";
 
@@ -88,22 +98,33 @@ const error = ref("");
 const search = ref("");
 const city = ref("");
 const province = ref("");
-const tags = ref([]);
-const provincesList = ref([]);
-const tagsList = fetchTags();
 
+// 🚀 ARRAY DE OBJETOS para multiselect
+//    v-model = array de objetos
+const tags = ref([]);
+const tagsList = ref([]);
+
+const provincesList = ref([]);
 
 let debounceTimer = null;
 
-/* Cada vez que el usuario escribe, esperamos 400ms antes de buscar */
 function onSearchInput() {
   clearTimeout(debounceTimer);
   debounceTimer = setTimeout(loadSites, 400);
 }
 
+function resetFilters() {
+  search.value = "";
+  city.value = "";
+  province.value = "";
+  tags.value = [];
+  loadSites();
+}
+
 async function fetchTags() {
   try {
     const result = await getTags();
+    // 💥 EL backend ya devuelve objetos: { id, nombre, slug }
     tagsList.value = result.data ?? [];
   } catch (err) {
     console.error("Error fetching tags:", err);
@@ -114,33 +135,33 @@ async function fetchProvinces() {
   try {
     const result = await getProvincias();
     provincesList.value = result.data ?? [];
-    console.log("respuesta provincias:", result);
-
   } catch (err) {
     console.error("Error fetching provinces:", err);
   }
 }
-
 
 async function loadSites() {
   loading.value = true;
   error.value = "";
 
   try {
+
     const params = {
       page: 1,
       per_page: 10,
       text: search.value.trim(),
       city: city.value.trim(),
       province: province.value,
-      tags: tags.value.join(",")
+      // ✔ enviamos los slugs al backend
+      tags: tags.value.map(t => t.slug).join(",")
     };
 
     const result = await getSitios(params);
-
     sites.value = result.data.data ?? [];
+
   } catch (err) {
     error.value = err.message;
+
   } finally {
     loading.value = false;
   }
