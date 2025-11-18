@@ -39,13 +39,15 @@ def reset_db():
     from src.core.models.Tag import Tag
     from src.core.models.SiteReview import SiteReview
     from src.core.models.ImagenesSitioHistorico import ImagenesSitioHistorico   
+    from src.core.models.oauth_user import OAuthUser
+    from src.core.models.favorite import Favorite
     
     engine = db.get_engine()
 
     # ⚠️ Borra TODO el schema, incluyendo FKs, tablas, constraints, etc.
-    with engine.connect() as conn:
-        conn.execute(db.text("DROP SCHEMA public CASCADE;"))
-        print("Base de datos reseteada")
+    ## with engine.connect() as conn:
+    ##    conn.execute(db.text("DROP SCHEMA public CASCADE;"))
+    ##    print("Base de datos reseteada")
 
     db.drop_all()
     db.create_all()

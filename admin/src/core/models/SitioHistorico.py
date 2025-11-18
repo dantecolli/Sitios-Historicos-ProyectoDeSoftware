@@ -1,3 +1,4 @@
+from sqlalchemy import or_
 from src.core.db import db
 from src.core.models.Base import BaseModel
 from src.core.models.Tag import site_tags
@@ -25,7 +26,10 @@ class HistoricSite(BaseModel):
     categoria = db.Column(db.String(100), nullable=False, index=True)
     latitud = db.Column(db.Float, nullable=False)
     longitud = db.Column(db.Float, nullable=False)
-    location = db.Column(Geometry(geometry_type='POINT', srid=4326), nullable=False)    
+    
+    ## Default para testear en Postman sin tener que pasar el dato
+    location = db.Column(Geometry(geometry_type='POINT', srid=4326), nullable=False, default = ST_MakePoint(0, 0))
+        
     estado_conservacion = db.Column(db.Enum("Bueno","Regular","Malo", name="estado_conservacion"), nullable=False, index=True)
     anio_inauguracion = db.Column(db.Integer, nullable=True, index=True)
     visible = db.Column(db.Boolean, default=False, index=True)
@@ -149,6 +153,7 @@ class HistoricSite(BaseModel):
         """
         q = cls.query.filter(cls.deleted.is_(False))
 
+        texto = args.get("texto")
         nombre    = args.get("nombre")
         ciudad    = args.get("ciudad")
         provincia = args.get("provincia")
@@ -157,6 +162,15 @@ class HistoricSite(BaseModel):
         visible   = args.get("visible")
         etiquetas_id = args.getlist("etiquetas") if args.get("etiquetas") else None
 
+        if texto:
+            q = q.filter(or_(
+                cls.nombre.ilike(f"%{texto.strip()}%"),
+                cls.ciudad.ilike(f"%{texto.strip()}%"),
+                cls.provincia.ilike(f"%{texto.strip()}%"),
+                cls.categoria.ilike(f"%{texto.strip()}%"),
+                cls.descripcion_breve.ilike(f"%{texto.strip()}%"),
+                cls.descripcion_completa.ilike(f"%{texto.strip()}%")
+            ))
         if nombre:
             q = q.filter(cls.nombre.ilike(f"%{nombre.strip()}%"))
         if ciudad:
@@ -379,5 +393,36 @@ class HistoricSite(BaseModel):
         """
         return cls.query.filter_by(deleted=False, visible=True).order_by(cls.creado.desc()).limit(limit).all()
 
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "name": self.name,
+            "city": self.city,
+            "province": self.province,
+            "country": self.country,
+            "description": self.description,
+            "short_description": self.short_description,
+            "state_of_conservation": self.state_of_conservation,
+            "category": self.category,
+            "lat": self.lat,
+            "long": self.long,
+            "tags": self.tags,
+
+            # Portada 
+            "imagen": self.imagen,
+
+            # Galería completa (viene del backref "imagenes")
+            "imagenes": [
+                {
+                    "id": img.id,
+                    "image_path": img.image_path,
+                    "titulo": img.titulo,
+                    "descripcion": img.descripcion,
+                    "es_portada": img.es_portada,
+                    "orden": img.orden
+                }
+                for img in self.imagenes
+            ]
+        }
 
 

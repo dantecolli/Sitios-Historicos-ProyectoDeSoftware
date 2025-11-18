@@ -8,9 +8,10 @@ class Config:
     FLASK_SESSION_TYPE = 'filesystem'
     
     ## Por si falla algo de las env variables
-    ## print("=== ALL ENVIRONMENT VARIABLES ===")
-    ## for key, value in os.environ.items():
-    ##     print(f"{key}: {value}")
+    if environ.get("DEBUG_SHOW_ENV_KEYS") == "True":
+        print("=== ALL ENVIRONMENT VARIABLES ===")
+        for key, value in environ.items():
+            print(f"{key}: {value}")
     
     SQLALCHEMY_ENGINE_OPTIONS = {
         'pool_size': 10,
