@@ -30,7 +30,7 @@ const stars = computed(() => {
 // Imagen por defecto si no hay portada
 const imageUrl = computed(() => {
   return (
-    props.site.imagen_portada ||
+    props.site.imagen ||
     "https://via.placeholder.com/300x200?text=Sin+Imagen"
   );
 });
