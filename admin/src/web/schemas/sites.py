@@ -30,6 +30,8 @@ class HistoricSiteSchema(SQLAlchemyAutoSchema):
     tags = fields.Method("get_tags")
     imagen = fields.Method("get_image_url")
     gallery = fields.Method("get_gallery_url")
+   
+
     
     def get_image_url(self, obj):
         if obj.imagen:
@@ -120,12 +122,11 @@ class SiteFilterSchema(SQLAlchemyAutoSchema):
     visible = fields.Bool()
     name = fields.Str()
     description = fields.Str()
-    
     tags = fields.Str()
-    
     lat = fields.Float()
     long = fields.Float()
     radius = fields.Int()
+    ordenar_por = fields.String(required=False, allow_none=True)
     
     # Campos de paginación y ordenamiento (se ignoran en el transform)
     page = fields.Int(load_only=False, dump_only=False)
@@ -154,13 +155,26 @@ class SiteFilterSchema(SQLAlchemyAutoSchema):
             if key in pagination_fields:
                 continue
                 
-            if key == 'tags' and value:
-                # Split comma-separated string into list
-                tag_names = [tag.strip() for tag in value.split(',')]
+            if key == 'tags':
+                if value is None:
+                    continue
+
+                value = value.strip()
+
+                # si viene vacío NO hacemos nada
+                if value == "":
+                    continue
+
+                # obtener slugs reales
+                tag_names = [t.strip() for t in value.split(",") if t.strip() != ""]
+                if not tag_names:
+                    continue
+
                 tag_ids = Tag.map_to_id(tag_names)
                 for tag_id in tag_ids:
-                    transformed.append(('etiquetas', tag_id))
-                    
+                    transformed.append(('etiquetas', int(tag_id)))
+                continue
+
             elif key in field_mapping:
                 transformed.append((field_mapping[key], value))
             else:

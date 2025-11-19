@@ -160,7 +160,7 @@ class HistoricSite(BaseModel):
         categoria = args.get("categoria")
         estado    = args.get("estado")
         visible   = args.get("visible")
-        etiquetas_id = args.getlist("etiquetas") if args.get("etiquetas") else None
+        etiquetas_id = args.getlist("etiquetas")
 
         if texto:
             q = q.filter(or_(
