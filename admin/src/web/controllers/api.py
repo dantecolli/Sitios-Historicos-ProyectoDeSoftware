@@ -312,7 +312,7 @@ def unfavorite_site(site_id):
     return jsonify({"message": "Sitio removido de favoritos"}), 200
 
 
-@bp.route("/me", methods=["GET"])
+@bp.route("/auth/me", methods=["GET"])
 @jwt_required
 def get_session():
     user_id = request.current_user["user_id"]
@@ -321,7 +321,7 @@ def get_session():
     if not user:
         return jsonify({"error": "Usuario no encontrado"}), 404
 
-    return jsonify(oauth_user_schema.dump(user)), 200
+    return jsonify({"data": oauth_user_schema.dump(user)}), 200
 
 @bp.route("/me/favorites", methods=["GET"])
 @jwt_required
