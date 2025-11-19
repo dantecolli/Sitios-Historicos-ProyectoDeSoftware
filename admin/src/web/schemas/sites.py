@@ -186,6 +186,13 @@ class SiteFilterSchema(SQLAlchemyAutoSchema):
 class SiteReviewSchema(SQLAlchemyAutoSchema):
     inserted_at = fields.DateTime(attribute="creado", dump_only=True)
     updated_at = fields.DateTime(attribute="actualizado", dump_only=True)
+    user_email = fields.Method("get_user_email")
+
+    def get_user_email(self, obj):
+        """Obtiene el email del usuario que creó la reseña"""
+        if obj.oauth_user:
+            return obj.oauth_user.email
+        return "Usuario"
 
     class Meta:
         model = SiteReview
