@@ -30,14 +30,28 @@ def init_oauth(app):
 @auth_bp.route("/google/login", methods=["GET"])
 def google_login():
     """Inicia el proceso de autenticación con Google"""
-    # URL de callback después de la autenticación
-    redirect_uri = request.args.get(
-        "redirect_uri", "http://localhost:5000/api/auth/google/callback"
-    )
-
     # Guardar URL de origen del frontend para redirección final
-    frontend_url = request.args.get("frontend_url", "http://localhost:5173")
+    frontend_url = request.args.get("frontend_url")
+    
+    if not frontend_url:
+        # Si no se proporciona frontend_url, intentar detectarla del referer o usar default
+        frontend_url = request.headers.get("Referer", "http://localhost:5173").rstrip("/")
+        if "/auth" in frontend_url:
+            frontend_url = frontend_url.split("/auth")[0]
+    
     session["frontend_url"] = frontend_url
+    
+    # Construir redirect_uri dinámicamente basado en la URL actual del request
+    # Esto asegura que funcione tanto en desarrollo como producción
+    redirect_uri = request.args.get("redirect_uri")
+    if not redirect_uri:
+        # Usar la URL base del request actual para construir el callback
+        scheme = request.headers.get("X-Forwarded-Proto", request.scheme)
+        host = request.headers.get("X-Forwarded-Host", request.host)
+        redirect_uri = f"{scheme}://{host}/api/auth/google/callback"
+    
+    print(f"Google OAuth - Frontend URL: {frontend_url}")
+    print(f"Google OAuth - Redirect URI: {redirect_uri}")
 
     return oauth.google.authorize_redirect(redirect_uri)
 
