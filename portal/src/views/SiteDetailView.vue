@@ -523,7 +523,7 @@ watch(
           class="review-item"
         >
           <div class="review-head">
-            <strong>{{ rev.user_alias || 'Usuario' }}</strong>
+            <strong>{{ rev.user_email || 'Usuario' }}</strong>
             <span>{{ rev.rating }}★</span>
           </div>
 
