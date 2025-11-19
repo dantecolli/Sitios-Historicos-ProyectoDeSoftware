@@ -63,6 +63,9 @@ const handleClose = () => {
 }
 
 const handleLogin = () => {
+  // Guardar la URL actual para redirigir después del login
+  localStorage.setItem('redirect_after_login', window.location.pathname + window.location.search)
+  
   // Construir URL del backend correctamente
   let backendUrl = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000/api'
   
