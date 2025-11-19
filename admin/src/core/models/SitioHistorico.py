@@ -159,22 +159,12 @@ class HistoricSite(BaseModel):
         return None
 
     @classmethod
-    def buscar_paginado(cls, args, page=1, per_page=25):
+    def buscar_paginado(cls, args, page=1, per_page=25, order_by="creado"):
         """
         Aplica filtros de búsqueda sobre los sitios históricos, excluyendo los borrados,
         y devuelve los resultados paginados.
-
-        Args:
-            args (dict): Diccionario con filtros opcionales (nombre, ciudad, provincia,
-                         categoria, estado, visible, etiquetas).
-            page (int): Número de página actual.
-            per_page (int): Cantidad de resultados por página.
-
-        Returns:
-            Pagination: Objeto de paginación con los resultados filtrados y ordenados por fecha de creación descendente.
         """
         q = cls.query.filter(cls.deleted.is_(False))
-
         texto = args.get("texto")
         nombre = args.get("nombre")
         ciudad = args.get("ciudad")
@@ -209,10 +199,39 @@ class HistoricSite(BaseModel):
             q = q.filter_by(visible=(visible == "1"))
         if etiquetas_id:
             q = q.filter(cls.etiquetas.any(Tag.id.in_(etiquetas_id)))
-        # Ordena y pagina (consulta ejecutada aquí)
-        return q.order_by(cls.creado.desc()).paginate(
-            page=page, per_page=per_page, error_out=False
-        )
+
+        if order_by == "rating":
+            items = q.all()
+
+            items.sort(key=lambda x: x.get_puntuacion_media(x.id) or 0, reverse=True)
+
+            total = len(items)
+            start = (page - 1) * per_page
+            end = start + per_page
+            paginated_items = items[start:end]
+
+            class SimplePagination:
+                def __init__(self, items, total, page, per_page):
+                    self.items = items
+                    self.total = total
+                    self.page = page
+                    self.per_page = per_page
+                    self.pages = (total + per_page - 1) // per_page
+
+            return SimplePagination(
+                items=paginated_items,
+                total=total,
+                page=page,
+                per_page=per_page,
+            )
+
+        else:
+            if order_by:
+                q = q.order_by(getattr(cls, order_by).desc())
+            else:
+                q = q.order_by(cls.creado.desc())
+
+            return q.paginate(page=page, per_page=per_page, error_out=False)
 
     @classmethod
     def buscar_filtrado(cls, args):
