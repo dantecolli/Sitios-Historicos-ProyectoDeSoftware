@@ -34,6 +34,11 @@ class SiteReview(BaseModel):
     oauth_user = db.relationship("OAuthUser", back_populates="reviews")
     site = db.relationship("HistoricSite", backref="reviews")
     moderador = db.relationship("User", foreign_keys=[moderado_por])
+    
+    def update(self, **kwargs) -> None:
+        super().update(**kwargs)
+        self.estado = "Pendiente"
+        db.session.commit()
 
     def aprobar(self, user_id):
         """Aprueba la reseña"""

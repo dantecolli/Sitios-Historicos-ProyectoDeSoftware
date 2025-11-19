@@ -209,6 +209,53 @@ def post_site_review(site_id):
         201,
     )
 
+@bp.route("/sites/<int:site_id>/reviews/<int:review_id>", methods=["PUT"])
+@jwt_required
+def update_site_review(site_id, review_id):
+    user_id = request.current_user["user_id"]
+    user = OAuthUser.get_by_id(user_id)
+
+    if not user:
+        return jsonify({"error": "Usuario no encontrado"}), 404
+
+    site = HistoricSite.get(id=site_id)
+    if not site:
+        return jsonify({"error": "No se encontro el sitio"}), 404
+
+    from src.core.models.SiteReview import SiteReview
+
+    review = SiteReview.get(id=review_id)
+    if not review:
+        return jsonify({"error": "No se encontro la reseña"}), 404
+    
+    if review.oauth_user_id != user.id:
+        return jsonify({"error": "No tienes permiso para editar esta reseña"}), 403
+
+    # Obtener datos del body JSON
+    data = request.get_json()
+    rating = data.get("rating", None)
+    comment = data.get("comment", None)
+
+    if not rating or not comment:
+        return (
+            jsonify(
+                {"error": "Faltan datos, el rating y el comentario son obligatorios"}
+            ),
+            400,
+        )
+
+    review.update(rating=rating, comment=comment)
+
+    return (
+        jsonify(
+            {
+                "message": "Reseña actualizada exitosamente",
+                "data": review_schema.dump(review),
+            }
+        ),
+        200,
+    )
+
 
 @bp.route("/sites/<int:site_id>/reviews/<int:review_id>", methods=["DELETE"])
 def delete_site_review(site_id, review_id):

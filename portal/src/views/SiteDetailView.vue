@@ -8,6 +8,7 @@ import {
   getSitioById,
   getReviews,
   createReview,
+  editReview,
   addFavorito,
   removeFavorito,
   isFavorite,
@@ -153,14 +154,6 @@ const initMap = async () => {
 
 
 // ---- Carga de datos ----
-const loadUser = async () => {
-  if (isAuthenticated.value) {
-    const currentuser = await getCurrentUser()
-    console.log('Current user:', currentuser)
-    return currentuser
-  }
-}
-
 const loadSite = async () => {
   loadingSite.value = true
   siteError.value = null
@@ -289,7 +282,7 @@ const showToast = (message, type = 'success') => {
   }, 5000)
 }
 
-const openReviewModal = async () => {
+const openReviewModal = async (rev) => {
   // Verificar si hay sesión iniciada
   if (!isAuthenticated.value) {
     await loginRequiredModalRef.value.handleOpen()
@@ -300,12 +293,42 @@ const openReviewModal = async () => {
   const result = await reviewModalRef.value.handleOpenModal('Escribir reseña')
 
   if (!result) return
-  await submitReview(result.rating, result.comment)
+  if (!rev) { await submitReview(result.rating, result.comment) }
+  else {
+    await submitEditReview(rev, result.rating, result.comment)
+  }
 }
 
 const closeReviewModal = () => {
   showReviewModal.value = false
 }
+
+const submitEditReview = async (rev, rating, comment) => {
+  if (!site.value) return
+  if (!rating || !comment.trim()) return
+
+  submittingReview.value = true
+  try {
+    await editReview(site.value.id, rev.id, {
+      rating,
+      comment: comment.trim(),
+    })
+
+    showReviewModal.value = false
+    showToast('¡Reseña editada exitosamente!', 'success')
+
+    // Recargar reseñas y promedio
+    await loadReviews(1)
+    await calculateAverageRating()
+
+  } catch (err) {
+    console.error('Error editando reseña', err)
+    const errorMsg = err.response?.data?.message || err.message || 'No se pudo editar la reseña'
+    showToast(`Error: ${errorMsg}`, 'error')
+  } finally {
+    submittingReview.value = false
+  }
+  }
 
 const submitReview = async (rating, comment) => {
   if (!site.value) return
@@ -369,7 +392,7 @@ const starsArray = computed(() => {
 
 onMounted(async () => {
   /// List authStore attributes
-  console.log('AuthStore:', loadUser())
+  console.log('AuthStore:', authStore)
   await loadSite()
 
   await nextTick()   // esperar a que exista el div
@@ -506,7 +529,7 @@ watch(
       <div class="reviews-header">
         <h2>Reseñas</h2>
 
-        <button class="review-btn" @click="openReviewModal">
+        <button class="review-btn" @click="openReviewModal(rev=null)">
           Escribir reseña
         </button>
       </div>
@@ -534,7 +557,7 @@ watch(
           class="review-item"
         >
           <div class="review-head">
-            <strong>{{ rev.user_alias || 'Usuario' }}</strong>
+            <strong>{{ rev.user_alias || 'Usuario' }} <span v-if="rev.user_email === authStore.user.email">(usted)</span> </strong>
             <span>{{ rev.rating }}★</span>
           </div>
 
@@ -543,6 +566,15 @@ watch(
           </small>
 
           <p class="review-text">{{ rev.comment }}</p>
+          <div style="display:flex; justify-content:flex-end; margin-top:0.5rem;">
+            <button
+              class="review-btn"
+              v-if="rev.user_email === authStore.user.email"
+              @click="openReviewModal(rev)"
+            >
+              Editar reseña
+            </button>
+          </div>
         </li>
       </ul>
 

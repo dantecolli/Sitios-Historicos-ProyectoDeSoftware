@@ -93,6 +93,13 @@ export const createReview = (siteId, data) => {
   return apiClient.post(`/sites/${siteId}/reviews`, data)
 }
 
+/**
+ * Edita una reseña
+ */
+export const editReview = (siteId, reviewId, data) => {
+  return apiClient.put(`/sites/${siteId}/reviews/${reviewId}`, data)
+}
+
 // ==================== TAGS ====================
 
 /**
