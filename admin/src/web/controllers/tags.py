@@ -4,9 +4,10 @@ from src.web.controllers.auth import login_required, permission_required
 
 bp = Blueprint("tags", __name__, url_prefix="/tags")
 
+
 # --- Listar tags ---
 @bp.route("/")
-@permission_required('tag_index')
+@permission_required("tag_index")
 def index():
     q = request.args.get("q", "")
     order = request.args.get("order", "nombre")
@@ -19,7 +20,7 @@ def index():
 # --- Crear tag ---
 @bp.route("/create", methods=["GET", "POST"])
 @login_required
-@permission_required('tag_new')
+@permission_required("tag_new")
 def create():
     if request.method == "POST":
         nombre = request.form.get("nombre")
@@ -35,7 +36,7 @@ def create():
 # --- Editar tag ---
 @bp.route("/<int:id>/edit", methods=["GET", "POST"])
 @login_required
-@permission_required('tag_update')
+@permission_required("tag_update")
 def edit(id):
     tag = Tag.get_by_id(id)
     if request.method == "POST":
@@ -54,7 +55,7 @@ def edit(id):
 # --- Eliminar tag ---
 @bp.route("/<int:id>/delete", methods=["POST"])
 @login_required
-@permission_required('tag_destroy')
+@permission_required("tag_destroy")
 def delete(id):
     tag = Tag.get_by_id(id)
     try:

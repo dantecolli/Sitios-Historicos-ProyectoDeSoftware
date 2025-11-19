@@ -1,11 +1,19 @@
 from flask import abort
 from geoalchemy2.elements import WKTElement
 
+
 def _validate_site_form(f):
     # Campos obligatorios
     required = [
-        "nombre","descripcion_breve","descripcion_completa","ciudad","provincia",
-        "latitud","longitud","estado_conservacion","categoria"
+        "nombre",
+        "descripcion_breve",
+        "descripcion_completa",
+        "ciudad",
+        "provincia",
+        "latitud",
+        "longitud",
+        "estado_conservacion",
+        "categoria",
     ]
     missing = [k for k in required if not f.get(k).strip()]
     if missing:
@@ -45,5 +53,5 @@ def _validate_site_form(f):
         estado_conservacion=f["estado_conservacion"],
         anio_inauguracion=anio,
         categoria=f["categoria"].strip(),
-        visible=f.get("visible") == "on"  # checkbox
+        visible=f.get("visible") == "on",  # checkbox
     )

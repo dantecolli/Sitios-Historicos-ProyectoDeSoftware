@@ -2,15 +2,17 @@
 import { computed } from 'vue'
 import HeroSection from '@/components/HeroSection.vue'
 import HomeSection from '@/components/HomeSection.vue'
+import FavoritesSection from '@/components/FavoritesSection.vue'
 import { 
   getSitiosMasVisitados, 
   getSitiosMejorPuntuados,
   getFavoritos,
   getSitios
 } from '@/api/api'
+import { useAuthStore } from '@/stores/auth'
 
-// TODO: Implementar autenticación real
-const isAuthenticated = computed(() => false)
+const authStore = useAuthStore()
+const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 // Función para obtener sitios recientes
 const getSitiosRecientes = () => {
@@ -44,14 +46,8 @@ const getSitiosRecientes = () => {
         view-all-route="/sitios?sort=rating"
       />
 
-      <!-- Sección: Favoritos (solo si está autenticado) -->
-      <HomeSection
-        v-if="isAuthenticated"
-        title="❤️ Mis Favoritos"
-        :fetch-function="getFavoritos"
-        :show-rating="false"
-        view-all-route="/favoritos"
-      />
+      <!-- Sección: Favoritos -->
+      <FavoritesSection />
 
       <!-- Sección: Recientemente Agregados -->
       <HomeSection
@@ -66,20 +62,21 @@ const getSitiosRecientes = () => {
 
 <style scoped>
 .home-view {
-  padding: 2rem 0;
+  width: 100%;
   min-height: 100vh;
   background-color: #f8f9fa;
 }
 
 .container {
+  width: 100%;
   max-width: 1200px;
   margin: 0 auto;
-  padding: 0 1rem;
+  padding: 1rem;
 }
 
-@media (max-width: 768px) {
-  .home-view {
-    padding: 1rem 0;
+@media (min-width: 768px) {
+  .container {
+    padding: 2rem;
   }
 }
 </style>

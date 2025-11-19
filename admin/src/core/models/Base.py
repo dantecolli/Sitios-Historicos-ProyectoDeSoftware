@@ -2,6 +2,7 @@ from datetime import datetime
 import hashlib
 from src.web import db
 
+
 class BaseModel(db.Model):
     """Clase abstracta que proporciona operaciones CRUD para los modelos"""
 
@@ -11,9 +12,10 @@ class BaseModel(db.Model):
 
     id = db.Column(db.Integer, primary_key=True, unique=True)
     creado = db.Column(db.DateTime, default=datetime.utcnow)
-    actualizado = db.Column(db.DateTime, default=datetime.utcnow,
-                            onupdate=datetime.utcnow)
-    
+    actualizado = db.Column(
+        db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+    )
+
     content_hash = db.Column(db.String(64), unique=True, nullable=True, index=True)
 
     @classmethod
@@ -29,10 +31,10 @@ class BaseModel(db.Model):
         content_hash = cls.calculate_content_hash(**kwargs)
         if content_hash != None and cls.existe(content_hash=content_hash):
             return cls.get(content_hash=content_hash)
-        
+
         instance = cls(**kwargs)
         instance.content_hash = content_hash
-        
+
         db.session.add(instance)
         db.session.commit()
         return instance
@@ -47,15 +49,17 @@ class BaseModel(db.Model):
             setattr(self, key, value)
         db.session.commit()
         return self
-    
+
     def borrado_logico(self) -> None:
         """Marca el objeto como borrado sin eliminarlo de la base de datos"""
-        if hasattr(self, 'deleted'):
+        if hasattr(self, "deleted"):
             self.deleted = True
             db.session.commit()
         else:
-            raise AttributeError("El modelo no tiene el atributo 'deleted' para borrado lógico.")
-        
+            raise AttributeError(
+                "El modelo no tiene el atributo 'deleted' para borrado lógico."
+            )
+
     def borrado_fisico(self) -> None:
         """Elimina el objeto de la base de datos"""
         db.session.delete(self)
@@ -71,10 +75,10 @@ class BaseModel(db.Model):
             object: objeto encontrado
         """
         query = db.session.query(cls).filter_by(**kwargs)
-        if hasattr(cls, 'deleted'):
+        if hasattr(cls, "deleted"):
             query = query.filter_by(deleted=False)
         return query.first()
-    
+
     @classmethod
     def map_id(cls, ids: list, **kwargs) -> list:
         """Obtiene múltiples objetos por una lista de IDs.
@@ -86,12 +90,12 @@ class BaseModel(db.Model):
             list: lista de objetos encontrados
         """
         query = db.session.query(cls).filter(cls.id.in_(ids))
-        if hasattr(cls, 'deleted'):
+        if hasattr(cls, "deleted"):
             query = query.filter_by(deleted=False)
-        
-        if kwargs.get('paginate', False):
-            page = kwargs.get('page', 1)
-            per_page = kwargs.get('per_page', cls.__paginates_per_page__)
+
+        if kwargs.get("paginate", False):
+            page = kwargs.get("page", 1)
+            per_page = kwargs.get("per_page", cls.__paginates_per_page__)
             return query.paginate(page=page, per_page=per_page)
         return query.all()
 
@@ -106,14 +110,14 @@ class BaseModel(db.Model):
             bool: True si existe, False si no
         """
         query = db.session.query(cls).filter_by(**kwargs)
-        if hasattr(cls, 'deleted'):
+        if hasattr(cls, "deleted"):
             query = query.filter_by(deleted=False)
         return db.session.query(query.exists()).scalar()
 
     @classmethod
     def listar_todos(cls, **kwargs) -> list:
         """Obtiene todas las filas del modelo. Ignora los borrados lógicos si el modelo tiene el campo 'deleted'
-        
+
         Params:
             order_by: atributo para ordenar los resultados
             order: asc o desc
@@ -136,7 +140,7 @@ class BaseModel(db.Model):
 
         query = db.session.query(cls)
         for key, value in safe_kwargs.items():
-            if value is not None and value != '':
+            if value is not None and value != "":
                 column = getattr(cls, key, None)
                 if column is not None:
                     # Para strings
@@ -145,15 +149,15 @@ class BaseModel(db.Model):
                     else:
                         # Para no strings
                         query = query.filter(column == value)
-        
+
         query = query.order_by(getattr(getattr(cls, order_by), order)())
-        if hasattr(cls, 'deleted'):
+        if hasattr(cls, "deleted"):
             query = query.filter_by(deleted=False)
         if cls.__paginates__ and paginate:
             ## Paginación con atributos de clase __paginates__ (bool), __paginates_per_page__ (int)
             ## parametro page incluido en kwargs, default 1
             return query.paginate(page=page, per_page=cls.__paginates_per_page__)
-        
+
         return query.all()
 
     @classmethod
@@ -161,7 +165,7 @@ class BaseModel(db.Model):
         """
         Busca objetos que coincidan con los filtros dados.
         Ignora los borrados lógicos si el modelo tiene el campo 'deleted'.
-        
+
         Params:
             order_by: atributo para ordenar los resultados
             order: asc o desc
@@ -171,7 +175,7 @@ class BaseModel(db.Model):
 
         Returns:
             list: lista de objetos
-        """        
+        """
         blacklist = getattr(cls, "__filter_blacklist__", [])
 
         # Extraigo order_by y order si están
@@ -196,7 +200,7 @@ class BaseModel(db.Model):
             return query.paginate(page=page, per_page=cls.__paginates_per_page__)
 
         return query.all()
-    
+
     @classmethod
     def calculate_content_hash(cls, **kwargs) -> str:
         """
@@ -204,9 +208,9 @@ class BaseModel(db.Model):
         Usa una lista de atributos clave para calcular el hash.
         """
         hash_values = []
-        if not hasattr(cls, '__content_hash_attrs__'):
+        if not hasattr(cls, "__content_hash_attrs__"):
             return None
-        
+
         for attr in cls.__content_hash_attrs__:
             value = kwargs.get(attr)
             if value is not None:

@@ -1,3 +1,4 @@
+from sqlalchemy import or_
 from src.core.db import db
 from src.core.models.Base import BaseModel
 from src.core.models.Tag import site_tags
@@ -13,6 +14,7 @@ class HistoricSite(BaseModel):
     Modelo que representa un sitio histórico, incluyendo su ubicación, estado de conservación,
     visibilidad, etiquetas asociadas y soporte de historial de cambios.
     """
+
     __tablename__ = "historic_sites"
     # Valores para calcular unicidad
     __content_hash_attrs__ = ["nombre", "ciudad", "provincia"]
@@ -25,19 +27,26 @@ class HistoricSite(BaseModel):
     categoria = db.Column(db.String(100), nullable=False, index=True)
     latitud = db.Column(db.Float, nullable=False)
     longitud = db.Column(db.Float, nullable=False)
-    
+
     ## Default para testear en Postman sin tener que pasar el dato
-    location = db.Column(Geometry(geometry_type='POINT', srid=4326), nullable=False, default = ST_MakePoint(0, 0))
-        
-    estado_conservacion = db.Column(db.Enum("Bueno","Regular","Malo", name="estado_conservacion"), nullable=False, index=True)
+    location = db.Column(
+        Geometry(geometry_type="POINT", srid=4326),
+        nullable=False,
+        default=ST_MakePoint(0, 0),
+    )
+
+    estado_conservacion = db.Column(
+        db.Enum("Bueno", "Regular", "Malo", name="estado_conservacion"),
+        nullable=False,
+        index=True,
+    )
     anio_inauguracion = db.Column(db.Integer, nullable=True, index=True)
     visible = db.Column(db.Boolean, default=False, index=True)
 
     imagen = db.Column(db.String(255), nullable=True)  # ruta en MinIO
-    
-    
+
     pais = db.Column(db.String(100), nullable=False, index=True, default="AR")
-    
+
     ## Temporal hasta integrar el login, se usa para hardcodear ejemplos
     user_id = 1
 
@@ -46,10 +55,10 @@ class HistoricSite(BaseModel):
 
     # M:N con etiquetas
     etiquetas = db.relationship("Tag", secondary=site_tags, back_populates="sitios")
-    
+
     # Conteo de visitas
     visits = db.Column(db.Integer, default=0)
-    
+
     @classmethod
     def crear(cls, **kwargs) -> object:
         """
@@ -62,15 +71,15 @@ class HistoricSite(BaseModel):
             object: Instancia creada de `HistoricSite`.
         """
         from src.core.models.HistorialSitio import SiteHistory
-        
+
         instance = super().crear(**kwargs)
-        
+
         if "user_id" in kwargs:
             instance.user_id = kwargs.pop("user_id")
-        
+
         SiteHistory.crear(sitio=instance, user_id=instance.user_id, tipo="CREATE")
         return instance
-    
+
     def update(self, **kwargs) -> object:
         """
         Actualiza los campos del sitio histórico y registra el tipo de cambio en el historial.
@@ -82,23 +91,37 @@ class HistoricSite(BaseModel):
             object: Instancia actualizada de `HistoricSite`.
         """
         from src.core.models.HistorialSitio import SiteHistory
+
         if "user_id" in kwargs:
             self.user_id = kwargs.pop("user_id")
-        
-        changes = { key: value for key, value in kwargs.items() if getattr(self, key) != value }
+
+        changes = {
+            key: value for key, value in kwargs.items() if getattr(self, key) != value
+        }
         instance = super().update(**kwargs)
-        
-        keys = ["nombre", "descripcion_breve", "descripcion_completa", "ciudad", "provincia", "latitud", "longitud", "estado_conservacion", "anio_inauguracion", "categoria"]
-        
+
+        keys = [
+            "nombre",
+            "descripcion_breve",
+            "descripcion_completa",
+            "ciudad",
+            "provincia",
+            "latitud",
+            "longitud",
+            "estado_conservacion",
+            "anio_inauguracion",
+            "categoria",
+        ]
+
         if "visible" in changes:
             SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="STATE_CHANGE")
-        if  any(key in changes for key in keys):
+        if any(key in changes for key in keys):
             SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="UPDATE")
         if "etiquetas" in changes:
             SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="TAG_CHANGE")
-        
+
         return instance
-    
+
     def borrado_logico(self, **kwargs) -> object:
         """
         Realiza el borrado lógico del sitio (no se elimina físicamente) y
@@ -111,22 +134,22 @@ class HistoricSite(BaseModel):
             object: Instancia actualizada con `deleted=True`.
         """
         from src.core.models.HistorialSitio import SiteHistory
+
         if "user_id" in kwargs:
             self.user_id = kwargs.pop("user_id")
-        
+
         super().borrado_logico()
-        
+
         SiteHistory.crear(sitio=self, user_id=self.user_id, tipo="DELETE")
 
     @property
-
     def lat(self) -> float:
         """Devuelve la latitud del sitio histórico."""
         if self.location:
-                punto = to_shape(self.location)
-                return punto.y
+            punto = to_shape(self.location)
+            return punto.y
         return None
-    
+
     @property
     def long(self) -> float:
         """Devuelve la longitud del sitio histórico."""
@@ -134,7 +157,7 @@ class HistoricSite(BaseModel):
             punto = to_shape(self.location)
             return punto.x
         return None
-    
+
     @classmethod
     def buscar_paginado(cls, args, page=1, per_page=25):
         """
@@ -142,7 +165,7 @@ class HistoricSite(BaseModel):
         y devuelve los resultados paginados.
 
         Args:
-            args (dict): Diccionario con filtros opcionales (nombre, ciudad, provincia, 
+            args (dict): Diccionario con filtros opcionales (nombre, ciudad, provincia,
                          categoria, estado, visible, etiquetas).
             page (int): Número de página actual.
             per_page (int): Cantidad de resultados por página.
@@ -152,14 +175,26 @@ class HistoricSite(BaseModel):
         """
         q = cls.query.filter(cls.deleted.is_(False))
 
-        nombre    = args.get("nombre")
-        ciudad    = args.get("ciudad")
+        texto = args.get("texto")
+        nombre = args.get("nombre")
+        ciudad = args.get("ciudad")
         provincia = args.get("provincia")
         categoria = args.get("categoria")
-        estado    = args.get("estado")
-        visible   = args.get("visible")
+        estado = args.get("estado")
+        visible = args.get("visible")
         etiquetas_id = args.getlist("etiquetas") if args.get("etiquetas") else None
 
+        if texto:
+            q = q.filter(
+                or_(
+                    cls.nombre.ilike(f"%{texto.strip()}%"),
+                    cls.ciudad.ilike(f"%{texto.strip()}%"),
+                    cls.provincia.ilike(f"%{texto.strip()}%"),
+                    cls.categoria.ilike(f"%{texto.strip()}%"),
+                    cls.descripcion_breve.ilike(f"%{texto.strip()}%"),
+                    cls.descripcion_completa.ilike(f"%{texto.strip()}%"),
+                )
+            )
         if nombre:
             q = q.filter(cls.nombre.ilike(f"%{nombre.strip()}%"))
         if ciudad:
@@ -176,18 +211,17 @@ class HistoricSite(BaseModel):
             q = q.filter(cls.etiquetas.any(Tag.id.in_(etiquetas_id)))
         # Ordena y pagina (consulta ejecutada aquí)
         return q.order_by(cls.creado.desc()).paginate(
-            page=page,
-            per_page=per_page,
-            error_out=False
+            page=page, per_page=per_page, error_out=False
         )
-    
+
     @classmethod
-    def buscar_filtrado(cls, args): 
+    def buscar_filtrado(cls, args):
         """
         Devuelve una consulta (sin paginar) con los filtros aplicados sobre sitios no borrados.
         Acepta tanto 'tags' como 'etiquetas' como nombre de parámetro.
         """
         from src.core.models.Tag import Tag
+
         q = cls.query.filter(cls.deleted.is_(False))
 
         # ---- filtros existentes ----
@@ -204,7 +238,7 @@ class HistoricSite(BaseModel):
         if args.get("visible") in ("0", "1"):
             q = q.filter_by(visible=(args["visible"] == "1"))
 
-        #---- filtro por etiquetas/tags ----
+        # ---- filtro por etiquetas/tags ----
         tag_ids = None
 
         if hasattr(args, "getlist"):
@@ -222,7 +256,6 @@ class HistoricSite(BaseModel):
 
         return q.order_by(cls.creado.desc())
 
-
     def get_historial(self, **kwargs):
         """
         Obtiene el historial de cambios asociados al sitio.
@@ -232,35 +265,35 @@ class HistoricSite(BaseModel):
         """
         from src.core.models.HistorialSitio import SiteHistory
         from src.core.models.User import User
-        
+
         user_email = None
-        if 'user' in kwargs:
-            user_email = kwargs.pop('user')
-        
+        if "user" in kwargs:
+            user_email = kwargs.pop("user")
+
         query = db.session.query(SiteHistory).filter(SiteHistory.sitio_id == self.id)
-        
-        if 'fecha_desde' in kwargs and kwargs['fecha_desde']:
-            query = query.filter(SiteHistory.creado >= kwargs.pop('fecha_desde'))
-            
-        if 'fecha_hasta' in kwargs and kwargs['fecha_hasta']:
-            query = query.filter(SiteHistory.creado <= kwargs.pop('fecha_hasta'))
-        
+
+        if "fecha_desde" in kwargs and kwargs["fecha_desde"]:
+            query = query.filter(SiteHistory.creado >= kwargs.pop("fecha_desde"))
+
+        if "fecha_hasta" in kwargs and kwargs["fecha_hasta"]:
+            query = query.filter(SiteHistory.creado <= kwargs.pop("fecha_hasta"))
+
         if user_email:
             query = query.join(User).filter(User.email.ilike(f"%{user_email}%"))
-        
+
         for key, value in kwargs.items():
-            if value is not None and value != '':
+            if value is not None and value != "":
                 column = getattr(SiteHistory, key, None)
                 if column is not None:
                     if isinstance(value, str):
                         query = query.filter(column.ilike(f"%{value}%"))
                     else:
                         query = query.filter(column == value)
-        
+
         # Apply ordering and return
         query = query.order_by(getattr(getattr(SiteHistory, "creado"), "desc")())
         return query.all()
-    
+
     def add_review(self, rating, comment):
         """
         Agrega una reseña al sitio histórico.
@@ -273,23 +306,38 @@ class HistoricSite(BaseModel):
             SiteReview: Instancia de la reseña creada.
         """
         from src.core.models.SiteReview import SiteReview
+
         return SiteReview.crear(site_id=self.id, rating=rating, comment=comment)
-    
-    def get_reviews(self, page=1, per_page=25):
+
+    def get_reviews(self, page=1, per_page=25, estado="Aprobada"):
         """
         Obtiene las reseñas del sitio histórico.
 
         Args:
             page (int): Número de página actual.
             per_page (int): Cantidad de resultados por página.
+            estado (str): Estado de las reseñas a filtrar. Por defecto "Aprobada" para API pública.
 
         Returns:
             list: lista de objetos `SiteReview` ordenados por fecha de creación descendente.
         """
         from src.core.models.SiteReview import SiteReview
-        reviews = SiteReview.listar_todos(site_id=self.id, paginate=True, page=page, per_page=per_page)
+
+        # Para la API pública, solo mostrar reseñas aprobadas
+        if estado:
+            reviews = (
+                SiteReview.query.filter_by(site_id=self.id, estado=estado)
+                .order_by(SiteReview.creado.desc())
+                .paginate(page=page, per_page=per_page, error_out=False)
+            )
+        else:
+            # Si no se especifica estado, mostrar todas (para admin)
+            reviews = SiteReview.listar_todos(
+                site_id=self.id, paginate=True, page=page, per_page=per_page
+            )
+
         return reviews
-    
+
     def visit_count(self):
         """
         Incrementa el conteo de visitas del sitio en 1.
@@ -311,13 +359,13 @@ class HistoricSite(BaseModel):
         Returns:
             list: Lista de objetos `HistoricSite` dentro del radio especificado.
         """
-        center = geoelements.WKTElement(f'POINT({lon} {lat})', srid=4326)
+        center = geoelements.WKTElement(f"POINT({lon} {lat})", srid=4326)
 
         sites = HistoricSite.query.filter(
             ST_DWithin(HistoricSite.location.cast(Geography), center, radius)
         ).all()
         return sites
-    
+
     @classmethod
     def get_mas_visitados(cls, limit=5):
         """
@@ -329,7 +377,12 @@ class HistoricSite(BaseModel):
         Returns:
             list: Lista de objetos `HistoricSite` ordenados por visitas descendente.
         """
-        return cls.query.filter_by(deleted=False, visible=True).order_by(cls.visits.desc()).limit(limit).all()
+        return (
+            cls.query.filter_by(deleted=False, visible=True)
+            .order_by(cls.visits.desc())
+            .limit(limit)
+            .all()
+        )
 
     @classmethod
     def get_puntuacion_media(cls, site_id):
@@ -343,6 +396,7 @@ class HistoricSite(BaseModel):
             float: Puntuación media de las reseñas. Retorna 0 si no hay reseñas.
         """
         from src.core.models.SiteReview import SiteReview
+
         reviews = SiteReview.buscar_por(site_id=site_id)
         if not reviews:
             return 0.0
@@ -361,6 +415,7 @@ class HistoricSite(BaseModel):
             list: Lista de tuplas (HistoricSite, puntuacion_media) ordenadas por puntuación descendente.
         """
         from src.core.models.SiteReview import SiteReview
+
         sites = cls.query.filter_by(deleted=False, visible=True).all()
         sites_with_ratings = [
             (site, cls.get_puntuacion_media(site.id)) for site in sites
@@ -380,7 +435,39 @@ class HistoricSite(BaseModel):
         Returns:
             list: Lista de objetos `HistoricSite` ordenados por fecha de creación descendente.
         """
-        return cls.query.filter_by(deleted=False, visible=True).order_by(cls.creado.desc()).limit(limit).all()
+        return (
+            cls.query.filter_by(deleted=False, visible=True)
+            .order_by(cls.creado.desc())
+            .limit(limit)
+            .all()
+        )
 
-
-
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "name": self.name,
+            "city": self.city,
+            "province": self.province,
+            "country": self.country,
+            "description": self.description,
+            "short_description": self.short_description,
+            "state_of_conservation": self.state_of_conservation,
+            "category": self.category,
+            "lat": self.lat,
+            "long": self.long,
+            "tags": self.tags,
+            # Portada
+            "imagen": self.imagen,
+            # Galería completa (viene del backref "imagenes")
+            "imagenes": [
+                {
+                    "id": img.id,
+                    "image_path": img.image_path,
+                    "titulo": img.titulo,
+                    "descripcion": img.descripcion,
+                    "es_portada": img.es_portada,
+                    "orden": img.orden,
+                }
+                for img in self.imagenes
+            ],
+        }

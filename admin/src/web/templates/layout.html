@@ -32,9 +32,11 @@
           <a class="nav-link" href="{{ url_for('home') }}">
             - Validación de propuestas
           </a>
-          <a class="nav-link" href="{{ url_for('home') }}">
-            - Moderación de reseñas
-          </a>
+          {% if has_permission('review_index') or session.get('es_super_admin') %}
+            <a class="nav-link" href="{{ url_for('reviews.index') }}">
+              - Moderación de reseñas
+            </a>
+          {% endif %}
           {% if has_permission('user_index') or session.get('es_super_admin') %}
             <a class="nav-link" href="{{ url_for('users.index') }}">
               - Gestión de usuarios

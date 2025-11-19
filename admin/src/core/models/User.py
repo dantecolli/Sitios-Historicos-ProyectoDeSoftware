@@ -4,10 +4,14 @@ from src.core.models.Role import Role
 from src.core.models.SitioHistorico import HistoricSite
 import bcrypt
 
-favorites = db.Table('favoritos',
-    db.Column('user_id', db.Integer, db.ForeignKey('users.id'), primary_key=True),
-    db.Column('sitio_id', db.Integer, db.ForeignKey('historic_sites.id'), primary_key=True)
+favorites = db.Table(
+    "favoritos",
+    db.Column("user_id", db.Integer, db.ForeignKey("users.id"), primary_key=True),
+    db.Column(
+        "sitio_id", db.Integer, db.ForeignKey("historic_sites.id"), primary_key=True
+    ),
 )
+
 
 class User(BaseModel):
     """
@@ -18,10 +22,11 @@ class User(BaseModel):
     seguras mediante hashing con bcrypt, control de estado (activo/baneado) y
     borrado lógico.
     """
-    __tablename__ = 'users'
+
+    __tablename__ = "users"
     __filter_blacklist__ = ["password"]
     __paginates__ = True
-    
+
     email = db.Column(db.String, nullable=False, index=True)
     nombre = db.Column(db.String, nullable=False)
     apellido = db.Column(db.String, nullable=False)
@@ -30,17 +35,16 @@ class User(BaseModel):
     es_super_admin = db.Column(db.Boolean, default=False, nullable=False)
 
     rol_relacion = db.relationship("Role", backref=db.backref("users", lazy=True))
-    
+
     ## Para baneo, reversible
     activo = db.Column(db.Boolean, default=True)
     ## Para borrado logico, irreversible; no se evalúa email de usuarios borrados
     deleted = db.Column(db.Boolean, default=False)
-    
-    favoritos = db.relationship('HistoricSite', 
-                               secondary='favoritos', 
-                               backref='favorited_by',
-                               lazy='dynamic')
-    
+
+    favoritos = db.relationship(
+        "HistoricSite", secondary="favoritos", backref="favorited_by", lazy="dynamic"
+    )
+
     @classmethod
     def crear(cls, **kwargs) -> object:
         """
@@ -52,15 +56,15 @@ class User(BaseModel):
         Returns:
             object: Instancia creada de `User`.
         """
-        if 'password' in kwargs:
-            kwargs['password'] = cls().hash_password(kwargs['password'])
-        if 'rol' in kwargs and kwargs['rol'] == Role.get(nombre='admin'):
-            kwargs['activo'] = True
-        
-        if isinstance(kwargs['rol'], str):
-            rol_string = kwargs.pop('rol')
-            kwargs['rol'] = Role.get(nombre=rol_string).id
-            
+        if "password" in kwargs:
+            kwargs["password"] = cls().hash_password(kwargs["password"])
+        if "rol" in kwargs and kwargs["rol"] == Role.get(nombre="admin"):
+            kwargs["activo"] = True
+
+        if isinstance(kwargs["rol"], str):
+            rol_string = kwargs.pop("rol")
+            kwargs["rol"] = Role.get(nombre=rol_string).id
+
         return super().crear(**kwargs)
 
     def update(self, **kwargs) -> None:
@@ -73,18 +77,18 @@ class User(BaseModel):
         Args:
             **kwargs: Campos a actualizar.
         """
-        if 'rol' in kwargs and isinstance(kwargs['rol'], str):
-            rol_string = kwargs.pop('rol')
-            kwargs['rol'] = Role.get(nombre=rol_string).id
-        
-        if 'password' in kwargs and kwargs['password'] != "":
-            kwargs['password'] = self.hash_password(kwargs['password'])
+        if "rol" in kwargs and isinstance(kwargs["rol"], str):
+            rol_string = kwargs.pop("rol")
+            kwargs["rol"] = Role.get(nombre=rol_string).id
+
+        if "password" in kwargs and kwargs["password"] != "":
+            kwargs["password"] = self.hash_password(kwargs["password"])
         else:
-            kwargs['password'] = self.password
-        
-        if 'rol' in kwargs and kwargs['rol'] == Role.get(nombre='admin'):
-            kwargs['activo'] = True
-            
+            kwargs["password"] = self.password
+
+        if "rol" in kwargs and kwargs["rol"] == Role.get(nombre="admin"):
+            kwargs["activo"] = True
+
         super().update(**kwargs)
 
     ## Encriptado y desencriptado de contraseñas. Por ahi haya que ponerlo en un modulo aparte para el tema de sesiones
@@ -99,7 +103,7 @@ class User(BaseModel):
             str: Hash de la contraseña en formato UTF-8.
         """
         salt = bcrypt.gensalt(rounds=10)
-        return bcrypt.hashpw(password.encode(), salt).decode('utf-8')    
+        return bcrypt.hashpw(password.encode(), salt).decode("utf-8")
 
     def check_password(self, password: str) -> bool:
         """
@@ -112,7 +116,7 @@ class User(BaseModel):
             bool: True si la contraseña es correcta, False en caso contrario.
         """
         return bcrypt.checkpw(password.encode(), self.password.encode())
-    
+
     def getPermissions(self):
         """
         Obtiene la lista de permisos asociados al usuario.
@@ -125,7 +129,7 @@ class User(BaseModel):
         """
         perms = self.rol_relacion.getPermissions(self.es_super_admin)
         return perms
-    
+
     def add_favorite(self, sitio):
         """
         Agrega un sitio favorito al usuario.
@@ -138,7 +142,7 @@ class User(BaseModel):
         self.favoritos.append(sitio)
         db.session.commit()
         return "Sitio agregado a favoritos"
-    
+
     def remove_favorite(self, sitio):
         """
         Elimina un sitio favorito del usuario.
@@ -151,7 +155,7 @@ class User(BaseModel):
         self.favoritos.remove(sitio)
         db.session.commit()
         return "Sitio eliminado de favoritos"
-    
+
     def get_favorites(self, page=1, per_page=25):
         """
         Obtiene los sitios favoritos del usuario.
@@ -159,12 +163,8 @@ class User(BaseModel):
         Returns:
             list[int]: Lista de sitios favoritos paginada.
         """
-        return self.favoritos.paginate(
-            page=page, 
-            per_page=per_page, 
-            error_out=False
-        )
-    
+        return self.favoritos.paginate(page=page, per_page=per_page, error_out=False)
+
     def __repr__(self):
         """
         Retorna una representación legible del usuario, útil para depuración.

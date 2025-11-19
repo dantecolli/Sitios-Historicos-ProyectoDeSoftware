@@ -1,6 +1,7 @@
 from src.core.db import db
 from src.core.models.Base import BaseModel
 
+
 class FeatureFlag(BaseModel):
     """
     Modelo que representa una bandera de funcionalidad (Feature Flag).
@@ -10,6 +11,7 @@ class FeatureFlag(BaseModel):
     También se utiliza para controlar el modo mantenimiento y mostrar
     mensajes personalizados a los usuarios.
     """
+
     __tablename__ = "feature_flags"
 
     id = db.Column(db.Integer, primary_key=True)
@@ -27,7 +29,7 @@ class FeatureFlag(BaseModel):
             str: Representación con el nombre y su estado de activación.
         """
         return f"<FeatureFlag {self.nombre}: {self.esta_activa}>"
-    
+
     @classmethod
     def get_maintenance_mode(cls):
         """
@@ -42,7 +44,7 @@ class FeatureFlag(BaseModel):
         """
         maintenance_flag = cls.buscar_por(nombre="admin_maintenance_mode")
         return maintenance_flag[0] if maintenance_flag else None
-    
+
     @classmethod
     def is_maintenance_active(cls):
         """
@@ -53,7 +55,7 @@ class FeatureFlag(BaseModel):
         """
         maintenance_flag = cls.get_maintenance_mode()
         return maintenance_flag.esta_activa if maintenance_flag else False
-    
+
     @classmethod
     def get_maintenance_message(cls):
         """

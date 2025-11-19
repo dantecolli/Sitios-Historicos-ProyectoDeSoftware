@@ -1,6 +1,7 @@
 from src.core.db import db
 from src.core.models.Base import BaseModel
 
+
 class Role(BaseModel):
     """
     Modelo que representa un rol dentro del sistema.
@@ -9,12 +10,13 @@ class Role(BaseModel):
     las acciones que un usuario puede realizar. Los roles pueden ser
     estándar o tener permisos completos si el usuario es superadministrador.
     """
+
     __tablename__ = "roles"
 
     id = db.Column(db.Integer, primary_key=True)
 
     nombre = db.Column(db.String(100), nullable=False)
-    
+
     def getPermissions(self, es_super_admin):
         """
         Devuelve la lista de nombres de permisos asociados a este rol.
@@ -31,11 +33,12 @@ class Role(BaseModel):
         """
         if es_super_admin:
             perms = Permission.listar_todos()
-        else: 
-            role_perms = RolePermission.buscar_por(rol_id = self.id)
-            perms = [role_perm.permiso for role_perm in role_perms]  # Cambiado de .permission a .permiso
+        else:
+            role_perms = RolePermission.buscar_por(rol_id=self.id)
+            perms = [
+                role_perm.permiso for role_perm in role_perms
+            ]  # Cambiado de .permission a .permiso
         return [perm.nombre for perm in perms]
-
 
     def __repr__(self):
         """
@@ -72,6 +75,7 @@ class Permission(BaseModel):
 
         return f"<Permission(id={self.id}, nombre={self.nombre})>"
 
+
 class RolePermission(BaseModel):
     """
     Modelo intermedio que representa la relación muchos-a-muchos
@@ -88,7 +92,9 @@ class RolePermission(BaseModel):
     permiso_id = db.Column(db.Integer, db.ForeignKey("permissions.id"), nullable=False)
 
     rol = db.relationship("Role", backref=db.backref("role_permissions", lazy=True))
-    permiso = db.relationship("Permission", backref=db.backref("role_permissions", lazy=True))
+    permiso = db.relationship(
+        "Permission", backref=db.backref("role_permissions", lazy=True)
+    )
 
     def __repr__(self):
         """

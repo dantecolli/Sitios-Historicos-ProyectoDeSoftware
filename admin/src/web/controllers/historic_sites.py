@@ -1,5 +1,15 @@
 # src/web/controllers/historic_sites.py
-from flask import Blueprint, request, render_template, redirect, url_for, flash, abort, Response, session
+from flask import (
+    Blueprint,
+    request,
+    render_template,
+    redirect,
+    url_for,
+    flash,
+    abort,
+    Response,
+    session,
+)
 from src.core.db import db
 from src.core.models.SitioHistorico import HistoricSite
 from src.web.utils.sites import _validate_site_form
@@ -18,8 +28,9 @@ bp = Blueprint("sites", __name__, url_prefix="/sitios")
 
 # ---------- Rutas ----------
 
+
 @bp.route("/", methods=["GET"])
-@permission_required('site_index')
+@permission_required("site_index")
 def index():
     page = max(int(request.args.get("page", 1)), 1)
     per_page = 25
@@ -31,7 +42,7 @@ def index():
         if s.imagen:
             s.portada_url = get_presigned_url(s.imagen)
         else:
-           s.portada_url = None
+            s.portada_url = None
 
     # etiquetas ordenadas
     etiquetas_lista = Tag.listar_todos(order_by="nombre", order="asc")
@@ -44,20 +55,26 @@ def index():
     )
 
 
-@bp.route("/new", methods=["GET","POST"])
-@permission_required('site_create')
+@bp.route("/new", methods=["GET", "POST"])
+@permission_required("site_create")
 def create():
     if request.method == "POST":
         data = _validate_site_form(request.form)
-        
-        site = HistoricSite.crear(**data, user_id=session.get("user_id"), etiquetas=Tag.map_id(ids=request.form.getlist("etiquetas")))
 
-         # --- GALERÍA: múltiples imágenes con metadata ---
+        site = HistoricSite.crear(
+            **data,
+            user_id=session.get("user_id"),
+            etiquetas=Tag.map_id(ids=request.form.getlist("etiquetas")),
+        )
+
+        # --- GALERÍA: múltiples imágenes con metadata ---
         galeria_files = request.files.getlist("galeria_archivo")
         titulos = request.form.getlist("galeria_titulo")
         descripciones = request.form.getlist("galeria_descripcion")
         ordenes = request.form.getlist("galeria_orden")
-        portada_index = request.form.get("galeria_portada")  # puede ser "0", "1", etc. o None
+        portada_index = request.form.get(
+            "galeria_portada"
+        )  # puede ser "0", "1", etc. o None
 
         # contar solo las imágenes que realmente tienen archivo
         nuevos_con_archivo = sum(1 for f in galeria_files if f and f.filename)
@@ -86,8 +103,9 @@ def create():
         return redirect(url_for("sites.index"))
     return render_template("sites/form.html", mode="create")
 
+
 @bp.route("/<int:site_id>/edit", methods=["GET", "POST"])
-@permission_required('site_update')
+@permission_required("site_update")
 def edit(site_id):
     site = HistoricSite.get(id=site_id) or abort(404)
 
@@ -98,7 +116,7 @@ def edit(site_id):
         site = site.update(
             **data,
             user_id=session.get("user_id"),
-            etiquetas=Tag.map_id(ids=request.form.getlist("etiquetas"))
+            etiquetas=Tag.map_id(ids=request.form.getlist("etiquetas")),
         )
 
         # ---------- GALERÍA: EXISTENTES ----------
@@ -125,17 +143,23 @@ def edit(site_id):
 
         # Regla 1: no podés setear como portada una imagen que también marcás para borrar
         if portada and portada in borrar_ids_set:
-            flash("La imagen seleccionada como portada también está marcada para eliminarse. Corregí la selección.", "danger")
+            flash(
+                "La imagen seleccionada como portada también está marcada para eliminarse. Corregí la selección.",
+                "danger",
+            )
             return render_template(
                 "sites/form.html",
                 mode="edit",
                 site=site,
             )
-        
+
         # Regla 2: no podés eliminar la portada actual si no dejás otra portada válida
         if portada_actual and str(portada_actual.id) in borrar_ids_set and not portada:
             # si NO hay nueva portada, o la 'nueva portada' también está en borrar_ids -> bloqueamos
-            flash("No podés eliminar la portada actual sin elegir otra imagen como portada.", "danger")
+            flash(
+                "No podés eliminar la portada actual sin elegir otra imagen como portada.",
+                "danger",
+            )
             return render_template(
                 "sites/form.html",
                 mode="edit",
@@ -169,8 +193,8 @@ def edit(site_id):
             files=galeria_files,
             titulos=titulos_new,
             descripciones=descs_new,
-            ordenes=ordenes_new            
-            )
+            ordenes=ordenes_new,
+        )
 
         db.session.flush()  # para que nuevas imágenes tengan id
 
@@ -195,14 +219,14 @@ def edit(site_id):
                 except (ValueError, IndexError):
                     nueva_portada_id = None
 
-
         portada_img_new = None
         if nueva_portada_id is not None:
             portada_img_new = ImagenesSitioHistorico.actualizar_portada(
-                sitio_id=site.id,
-                nueva_portada_id=nueva_portada_id
+                sitio_id=site.id, nueva_portada_id=nueva_portada_id
             )
-        ImagenesSitioHistorico.actualizar_portada(sitio_id=site.id, nueva_portada_id=portada)
+        ImagenesSitioHistorico.actualizar_portada(
+            sitio_id=site.id, nueva_portada_id=portada
+        )
 
         if portada_img_new:
             # Si se eligió una nueva imagen como portada, esa manda
@@ -214,31 +238,28 @@ def edit(site_id):
         return redirect(url_for("sites.index"))
 
     # GET
-    return render_template(
-        "sites/form.html",
-        mode="edit",
-        site=site
-    )
+    return render_template("sites/form.html", mode="edit", site=site)
+
 
 @bp.route("/<int:site_id>/delete", methods=["POST"])
-@permission_required('site_destroy')
+@permission_required("site_destroy")
 def delete(site_id):
     site = HistoricSite.get(id=site_id) or abort(404)
-    site.borrado_logico(user_id=session.get("user_id"))  
+    site.borrado_logico(user_id=session.get("user_id"))
     flash("Sitio eliminado", "warning")
     return redirect(url_for("sites.index"))
 
+
 @bp.route("/<int:site_id>/historial", methods=["GET"])
-@permission_required('site_view_history')
+@permission_required("site_view_history")
 def historial(site_id):
     site = HistoricSite.get(id=site_id) or abort(404)
     historial = site.get_historial(**request.args)
     return render_template("sites/historial.html", historial=historial, sitio=site)
 
 
-
 @bp.route("/exportar", methods=["GET"])
-@permission_required('site_export')
+@permission_required("site_export")
 def export_csv():
     # --- chequeo de permisos ---
     if session.get("rol_name") != "admin" and not session.get("es_super_admin"):
@@ -257,15 +278,27 @@ def export_csv():
     writer = csv.writer(output)
 
     # encabezados
-    writer.writerow([
-        "ID", "Nombre", "Descripción breve", "Ciudad", "Provincia",
-        "Estado de conservación", "Fecha de registro", "Latitud", "Longitud", "Tags"
-    ])
+    writer.writerow(
+        [
+            "ID",
+            "Nombre",
+            "Descripción breve",
+            "Ciudad",
+            "Provincia",
+            "Estado de conservación",
+            "Fecha de registro",
+            "Latitud",
+            "Longitud",
+            "Tags",
+        ]
+    )
 
     for sitio in sitios:
         # Evita errores si algún campo está vacío
         fecha_registro = (
-            sitio.creado.strftime("%Y-%m-%d %H:%M") if getattr(sitio, "creado", None) else ""
+            sitio.creado.strftime("%Y-%m-%d %H:%M")
+            if getattr(sitio, "creado", None)
+            else ""
         )
 
         # Si hay tags, los exporta ordenados alfabéticamente y separados por "; "
@@ -273,18 +306,20 @@ def export_csv():
         if hasattr(sitio, "etiquetas") and sitio.etiquetas:
             tags = "; ".join(sorted([t.nombre for t in sitio.etiquetas]))
 
-        writer.writerow([
-            sitio.id or "",
-            sitio.nombre or "",
-            sitio.descripcion_breve or "",
-            sitio.ciudad or "",
-            sitio.provincia or "",
-            sitio.estado_conservacion or "",
-            fecha_registro,
-            sitio.latitud or "",
-            sitio.longitud or "",
-            tags
-        ])
+        writer.writerow(
+            [
+                sitio.id or "",
+                sitio.nombre or "",
+                sitio.descripcion_breve or "",
+                sitio.ciudad or "",
+                sitio.provincia or "",
+                sitio.estado_conservacion or "",
+                fecha_registro,
+                sitio.latitud or "",
+                sitio.longitud or "",
+                tags,
+            ]
+        )
 
     # nombre de archivo dinámico
     filename = f"sitios_{datetime.now().strftime('%Y%m%d_%H%M')}.csv"

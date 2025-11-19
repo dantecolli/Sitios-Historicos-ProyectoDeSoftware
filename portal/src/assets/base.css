@@ -84,3 +84,16 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+/* ==== FORZAR TEMA CLARO ==== */
+:root {
+  --color-background: #ffffff !important;
+  --color-background-soft: #f7f7f7 !important;
+  --color-background-mute: #f0f0f0 !important;
+
+  --color-text: #000000 !important;
+  --color-heading: #000000 !important;
+
+  --color-border: rgba(60, 60, 60, 0.12) !important;
+  --color-border-hover: rgba(60, 60, 60, 0.29) !important;
+}

@@ -1,7 +1,7 @@
 import axios from 'axios'
 
 // Configurar la URL base de la API
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000/api'
 
 // Crear instancia de axios
 const apiClient = axios.create({
@@ -11,14 +11,41 @@ const apiClient = axios.create({
   }
 })
 
+// Interceptor para agregar token JWT automáticamente
+apiClient.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('jwt_token')
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
+    }
+    return config
+  },
+  (error) => {
+    return Promise.reject(error)
+  }
+)
+
 // Interceptor para manejar errores globalmente
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     console.error('API Error:', error.response?.data || error.message)
+    
+    // Si el token expiró o es inválido, redirigir a logout
+    if (error.response?.status === 401) {
+      localStorage.removeItem('jwt_token')
+      // Opcionalmente podrías redirigir o mostrar un mensaje
+    }
+    
     return Promise.reject(error)
   }
 )
+
+// ==================== HELLO ====================
+
+export const getHello = () => {
+  return apiClient.get('')
+}
 
 // ==================== SITIOS ====================
 
@@ -26,7 +53,7 @@ apiClient.interceptors.response.use(
  * Obtiene todos los sitios con filtros y paginación
  */
 export const getSitios = (params = {}) => {
-  return apiClient.get('/sites', { params })
+  return apiClient.get('/sites', { params }) 
 }
 
 /**
@@ -75,6 +102,15 @@ export const getTags = () => {
   return apiClient.get('/tags')
 }
 
+// ==================== PROVINCIAS ====================
+
+export async function getProvincias() {
+  const res = await fetch(`${import.meta.env.VITE_API_URL}/provincias`);
+  if (!res.ok) throw new Error("Error al obtener provincias");
+  return await res.json();
+}
+
+
 // ==================== FAVORITOS ====================
 
 /**
@@ -96,6 +132,13 @@ export const removeFavorito = (siteId) => {
  */
 export const getFavoritos = () => {
   return apiClient.get('/me/favorites')
+}
+
+/**
+ * Verifica si un sitio está en favoritos
+ */
+export const isFavorite = (siteId) => {
+  return apiClient.get(`/sites/${siteId}/is-favorite`)
 }
 
 export default apiClient

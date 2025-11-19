@@ -1,6 +1,7 @@
 from flask import current_app
 from datetime import timedelta
 
+
 def get_presigned_url(path: str, expires=3600):
     """
     Devuelve una URL pública temporal para un objeto de MinIO.

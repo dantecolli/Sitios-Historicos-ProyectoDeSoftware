@@ -3,6 +3,7 @@ from src.core.models.SitioHistorico import HistoricSite
 from src.web.utils import uploader
 from flask import current_app
 
+
 class ImagenesSitioHistorico(db.Model):
     __tablename__ = "historic_site_images"
 
@@ -15,12 +16,18 @@ class ImagenesSitioHistorico(db.Model):
     orden = db.Column(db.Integer, default=0)
 
     created_at = db.Column(db.DateTime, default=db.func.now())
-    updated_at = db.Column(db.DateTime, default=db.func.now(), onupdate=db.func.now()) 
+    updated_at = db.Column(db.DateTime, default=db.func.now(), onupdate=db.func.now())
 
     sitio = db.relationship("HistoricSite", backref="imagenes")
 
     @classmethod
-    def crear_multiples(cls, sitio_id, files, titulos, descripciones, ordenes, portada_index: int | None):
+    def get_by_site_id(cls, sitio_id):
+        return cls.query.filter_by(sitio_id=sitio_id).order_by(cls.orden).all()
+
+    @classmethod
+    def crear_multiples(
+        cls, sitio_id, files, titulos, descripciones, ordenes, portada_index: int | None
+    ):
         """
         Sube múltiples imágenes a MinIO y crea los registros en BD.
         Associa archivo + título + descripción + orden + es_portada.
@@ -35,7 +42,9 @@ class ImagenesSitioHistorico(db.Model):
         )
 
         portada_idx = int(portada_index) if portada_index is not None else None
-        primera_imagen_idx_real = None  # para setear portada por defecto si no eligieron
+        primera_imagen_idx_real = (
+            None  # para setear portada por defecto si no eligieron
+        )
 
         for i, f in enumerate(files):
             if not (f and f.filename):
@@ -58,11 +67,7 @@ class ImagenesSitioHistorico(db.Model):
                 max_orden = orden_val
 
             # subir archivo
-            path = uploader.upload(
-                current_app.storage,
-                f,
-                prefix=f"sites/{sitio_id}/"
-            )
+            path = uploader.upload(current_app.storage, f, prefix=f"sites/{sitio_id}/")
 
             img = cls(
                 sitio_id=sitio_id,
@@ -115,7 +120,9 @@ class ImagenesSitioHistorico(db.Model):
         return portada_img  # para que la vista pueda setear HistoricSite.imagen
 
     @classmethod
-    def actualizar_existentes(cls, sitio_id, ids, titulos, descripciones, ordenes, borrar_ids):
+    def actualizar_existentes(
+        cls, sitio_id, ids, titulos, descripciones, ordenes, borrar_ids
+    ):
         """
         Actualiza título/desc/orden de las imágenes existentes y elimina las marcadas.
         """
@@ -151,7 +158,7 @@ class ImagenesSitioHistorico(db.Model):
             except ValueError:
                 pass
         db.session.flush()
-        
+
     @classmethod
     def crear_multiples_edit(cls, sitio_id, files, titulos, descripciones, ordenes):
         """
@@ -192,11 +199,7 @@ class ImagenesSitioHistorico(db.Model):
                 max_orden = orden_val
 
             # subir archivo
-            path = uploader.upload(
-                current_app.storage,
-                f,
-                prefix=f"sites/{sitio_id}/"
-            )
+            path = uploader.upload(current_app.storage, f, prefix=f"sites/{sitio_id}/")
 
             img = cls(
                 sitio_id=sitio_id,
@@ -212,7 +215,7 @@ class ImagenesSitioHistorico(db.Model):
         # flush para obtener los IDs
         db.session.flush()
         return nuevas_imgs
-    
+
     @classmethod
     def actualizar_portada(cls, sitio_id, nueva_portada_id: int):
         """
@@ -225,7 +228,9 @@ class ImagenesSitioHistorico(db.Model):
         except (TypeError, ValueError):
             return None
 
-        cls.query.filter_by(sitio_id=sitio_id, es_portada=True).update({"es_portada": False})
+        cls.query.filter_by(sitio_id=sitio_id, es_portada=True).update(
+            {"es_portada": False}
+        )
 
         img = cls.query.get(nueva_portada_id)
         if img and img.sitio_id == sitio_id:
