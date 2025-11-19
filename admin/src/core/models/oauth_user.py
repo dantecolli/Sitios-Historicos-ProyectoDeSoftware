@@ -88,41 +88,23 @@ class OAuthUser(BaseModel):
             db.session.commit()
             return True
         return False
-
-    def get_favorites(self, page=1, per_page=25):
-        """Obtiene los sitios favoritos del usuario con paginación"""
+    
+    def get_favorites(self, page=1, per_page=25, order="desc"):
+        """
+        Devuelve los FAVORITOS (modelo Favorite) del usuario,
+        con paginación y orden por fecha creada.
+        """
         from src.core.models.favorite import Favorite
-        from src.core.models.SitioHistorico import HistoricSite
 
-        favorites_query = Favorite.query.filter_by(oauth_user_id=self.id)
-        favorites_pagination = favorites_query.paginate(
-            page=page, per_page=per_page, error_out=False
-        )
+        query = Favorite.query.filter_by(oauth_user_id=self.id)
 
-        # Obtener los sitios
-        site_ids = [f.site_id for f in favorites_pagination.items]
-        sites = (
-            HistoricSite.query.filter(HistoricSite.id.in_(site_ids)).all()
-            if site_ids
-            else []
-        )
+        # Orden por fecha del favorito
+        if order == "asc":
+            query = query.order_by(Favorite.created_at.asc())
+        else:
+            query = query.order_by(Favorite.created_at.desc())
 
-        # Crear objeto paginado manualmente
-        class FavoritesPagination:
-            def __init__(self, items, page, per_page, total, pages):
-                self.items = items
-                self.page = page
-                self.per_page = per_page
-                self.total = total
-                self.pages = pages
-
-        return FavoritesPagination(
-            items=sites,
-            page=page,
-            per_page=per_page,
-            total=favorites_query.count(),
-            pages=favorites_pagination.pages,
-        )
+        return query.paginate(page=page, per_page=per_page, error_out=False)
 
     def is_favorite(self, site_id):
         """Verifica si un sitio está en los favoritos del usuario"""

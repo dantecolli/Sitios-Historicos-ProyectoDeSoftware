@@ -18,6 +18,10 @@ class SiteReview(BaseModel):
     rating = db.Column(db.Integer, nullable=False)
     comment = db.Column(db.Text, nullable=False)
 
+    created_at = db.Column(
+        db.DateTime, nullable=False, default=db.func.current_timestamp()
+    )
+
     # Campos para moderación
     estado = db.Column(
         db.String(20), default="Pendiente", nullable=False

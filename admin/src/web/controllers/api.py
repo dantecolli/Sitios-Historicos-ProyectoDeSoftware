@@ -14,6 +14,7 @@ from src.web.schemas.sites import (
 from src.core.models.oauth_user import OAuthUser
 from src.web.schemas.tags import tag_schema, tags_schema
 from src.web.helpers.jwt_auth import jwt_required, optional_jwt
+from datetime import datetime   
 
 ## Direccion general de la API
 bp = Blueprint("api", __name__, url_prefix="/api")
@@ -225,6 +226,54 @@ def delete_site_review(site_id, review_id):
     review.borrado_logico()
     return jsonify({}), 200
 
+@bp.route("/me/reviews", methods=["GET"])
+@jwt_required
+def get_my_reviews():
+    """
+    Devuelve las reseñas hechas por el usuario autenticado,
+    con paginación y orden por fecha (asc/desc).
+    """
+    from src.core.models.SiteReview import SiteReview
+
+    user_id = request.current_user["user_id"]
+
+    page = request.args.get("page", 1, type=int)
+    per_page = request.args.get("per_page", 25, type=int)
+    order = request.args.get("order", "desc")
+
+    query = SiteReview.query.filter_by(
+        oauth_user_id=user_id,
+    )
+
+    # Orden por fecha de creación
+    if order == "asc":
+        query = query.order_by(SiteReview.created_at.asc())
+    else:
+        query = query.order_by(SiteReview.created_at.desc())
+
+    pagination = query.paginate(page=page, per_page=per_page, error_out=False)
+
+    items = []
+    for r in pagination.items:
+        items.append({
+            "id": r.id,
+            "site_id": r.site.id,
+            "site_name": r.site.nombre,
+            "rating": r.rating,
+            "date": r.created_at.isoformat(),
+            "comment": r.comment,
+            "excerpt": (r.comment[:150] + "...") if len(r.comment) > 150 else r.comment,
+            "status": r.estado,                
+            "rejection_reason": r.motivo_rechazo,  
+        })
+
+    return jsonify({
+        "items": items,
+        "page": pagination.page,
+        "pages": pagination.pages,
+        "total": pagination.total,
+        "order": order,
+    }), 200
 
 # FAVORITOS
 @bp.route("/sites/<int:site_id>/favorite", methods=["POST"])
@@ -269,6 +318,7 @@ def unfavorite_site(site_id):
 def get_favorites():
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", 25, type=int)
+    order = request.args.get("order", "desc")
 
     user_id = request.current_user["user_id"]
     user = OAuthUser.get_by_id(user_id)
@@ -277,17 +327,19 @@ def get_favorites():
         return jsonify({"error": "Usuario no encontrado"}), 404
 
     # Usar método del modelo
-    favorites_pagination = user.get_favorites(page=page, per_page=per_page)
+    favorites_pagination = user.get_favorites(page=page, per_page=per_page, order=order)
+    sites = [fav.site for fav in favorites_pagination.items]
 
     return (
         jsonify(
             {
-                "data": sites_schema.dump(favorites_pagination.items),
+                "data": sites_schema.dump(sites),
                 "meta": {
                     "page": favorites_pagination.page,
                     "per_page": favorites_pagination.per_page,
                     "total": favorites_pagination.total,
                     "pages": favorites_pagination.pages,
+                    "order": order,
                 },
             }
         ),

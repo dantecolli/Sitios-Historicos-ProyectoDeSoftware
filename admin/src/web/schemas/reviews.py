@@ -76,7 +76,7 @@ class ReviewModerateSchema(Schema):
     motivo = fields.Str(validate=validate.Length(max=200))
 
     @validates("motivo")
-    def validate_motivo(self, value):
+    def validate_motivo(self, value, **kwargs):
         if value and len(value.strip()) == 0:
             raise ValidationError("El motivo no puede estar vacío")
 

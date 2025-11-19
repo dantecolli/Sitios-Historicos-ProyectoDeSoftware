@@ -4,6 +4,7 @@ from src.core.db import db
 from src.core.models.Base import BaseModel
 
 
+
 class Favorite(BaseModel):
     """Favoritos de usuarios OAuth"""
 
@@ -17,6 +18,9 @@ class Favorite(BaseModel):
 
     site_id = db.Column(db.Integer, db.ForeignKey(HistoricSite.id), nullable=False)
 
+    created_at = db.Column(
+        db.DateTime, nullable=False, default=db.func.current_timestamp()
+    )
     # Relaciones
     oauth_user = db.relationship("OAuthUser", back_populates="favorites")
     site = db.relationship("HistoricSite", backref="favorites")
