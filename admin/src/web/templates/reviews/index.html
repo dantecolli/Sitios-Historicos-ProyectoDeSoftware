@@ -193,7 +193,9 @@
         <ul class="pagination justify-content-center mt-3">
           <!-- Anterior -->
           <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
-            <a class="page-link" href="{{ url_for('reviews.index', page=pagination.prev_num, **filters) }}">
+            {% set filter_params = dict(filters) %}
+            {% set _ = filter_params.pop('page', None) %}
+            <a class="page-link" href="{{ url_for('reviews.index', page=pagination.prev_num, **filter_params) }}">
               Anterior
             </a>
           </li>
@@ -201,8 +203,10 @@
           <!-- Páginas -->
           {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
             {% if page_num %}
+              {% set filter_params = dict(filters) %}
+              {% set _ = filter_params.pop('page', None) %}
               <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
-                <a class="page-link" href="{{ url_for('reviews.index', page=page_num, **filters) }}">
+                <a class="page-link" href="{{ url_for('reviews.index', page=page_num, **filter_params) }}">
                   {{ page_num }}
                 </a>
               </li>
@@ -215,7 +219,9 @@
 
           <!-- Siguiente -->
           <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
-            <a class="page-link" href="{{ url_for('reviews.index', page=pagination.next_num, **filters) }}">
+            {% set filter_params = dict(filters) %}
+            {% set _ = filter_params.pop('page', None) %}
+            <a class="page-link" href="{{ url_for('reviews.index', page=pagination.next_num, **filter_params) }}">
               Siguiente
             </a>
           </li>
@@ -223,8 +229,12 @@
       </nav>
 
       <p class="text-center text-muted">
+        {% set end_item = pagination.page * pagination.per_page %}
+        {% if end_item > pagination.total %}
+          {% set end_item = pagination.total %}
+        {% endif %}
         Mostrando {{ (pagination.page - 1) * pagination.per_page + 1 }} 
-        - {{ min(pagination.page * pagination.per_page, pagination.total) }} 
+        - {{ end_item }} 
         de {{ pagination.total }} reseñas
       </p>
       {% endif %}
