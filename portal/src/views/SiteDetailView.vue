@@ -11,7 +11,6 @@ import {
   addFavorito,
   removeFavorito,
   isFavorite,
-  getCurrentUser,
 } from '@/api/api'
 import L from 'leaflet'
 import "leaflet/dist/leaflet.css";

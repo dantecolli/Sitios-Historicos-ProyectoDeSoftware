@@ -141,8 +141,4 @@ export const isFavorite = (siteId) => {
   return apiClient.get(`/sites/${siteId}/is-favorite`)
 }
 
-export const getCurrentUser = () => {
-  return apiClient.get('/me')
-}
-
 export default apiClient
