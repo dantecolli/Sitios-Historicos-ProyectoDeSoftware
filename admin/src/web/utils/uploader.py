@@ -4,6 +4,7 @@ from io import BytesIO
 from uuid import uuid4
 from flask import current_app
 
+
 def upload(storage, file, prefix="uploads/"):
     """
     Sube un archivo a MinIO usando el cliente 'storage'.

@@ -1,11 +1,13 @@
 from dataclasses import dataclass
 from flask import render_template
 
+
 @dataclass
 class Error:
     code: int
-    message: str 
+    message: str
     description: str
+
 
 def not_found(e):
     error = Error(
@@ -15,6 +17,7 @@ def not_found(e):
     )
     return render_template("error.html", error=error), 404
 
+
 def unauthorized(e):
     error = Error(
         code=401,
@@ -22,6 +25,7 @@ def unauthorized(e):
         description="No tienes permiso para acceder a esta página.",
     )
     return render_template("error.html", error=error), 401
+
 
 def internal_server_error(e):
     error = Error(

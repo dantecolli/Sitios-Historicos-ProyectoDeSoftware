@@ -9,14 +9,18 @@ def slugify_unicode(value: str) -> str:
     Normaliza caracteres Unicode (por ejemplo, tildes o eñes),
     los transforma a ASCII y reemplaza los espacios por guiones medios.
     """
-    value = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii")
+    value = (
+        unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii")
+    )
     return value.lower().replace(" ", "-")
 
 
 site_tags = db.Table(
     "site_tags",
-    db.Column("site_id", db.Integer, db.ForeignKey("historic_sites.id"), primary_key=True),
-    db.Column("tag_id", db.Integer, db.ForeignKey("tags.id"), primary_key=True)
+    db.Column(
+        "site_id", db.Integer, db.ForeignKey("historic_sites.id"), primary_key=True
+    ),
+    db.Column("tag_id", db.Integer, db.ForeignKey("tags.id"), primary_key=True),
 )
 """Tabla intermedia que implementa la relación muchos-a-muchos entre `HistoricSite` y `Tag`."""
 
@@ -36,9 +40,7 @@ class Tag(BaseModel):
     created_at = db.Column(db.DateTime, server_default=db.func.now())
 
     sitios = db.relationship(
-        "HistoricSite",
-        secondary="site_tags",
-        back_populates="etiquetas"
+        "HistoricSite", secondary="site_tags", back_populates="etiquetas"
     )
 
     def __init__(self, nombre):
@@ -53,7 +55,9 @@ class Tag(BaseModel):
         Si ya existe un tag con el mismo nombre (sin distinguir mayúsculas/minúsculas),
         se lanza un error.
         """
-        exists = Tag.query.filter(db.func.lower(Tag.nombre) == self.nombre.lower()).first()
+        exists = Tag.query.filter(
+            db.func.lower(Tag.nombre) == self.nombre.lower()
+        ).first()
         if exists and exists.id != self.id:
             raise ValueError("Ya existe un tag con ese nombre")
         db.session.add(self)
@@ -99,7 +103,7 @@ class Tag(BaseModel):
             query = query.order_by(cls.created_at.desc())
 
         return query.paginate(page=page, per_page=per_page)
-    
+
     @classmethod
     def map_to_id(cls, tag_names) -> list:
         """
@@ -107,7 +111,7 @@ class Tag(BaseModel):
         """
         tags = cls.query.filter(cls.slug.in_(tag_names)).all()
         return [str(tag.id) for tag in tags]
-    
+
     @classmethod
     def map_to_name(cls, tag_ids) -> list:
         """
