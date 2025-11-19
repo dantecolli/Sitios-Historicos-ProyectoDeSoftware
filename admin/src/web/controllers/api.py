@@ -14,6 +14,7 @@ from src.web.schemas.sites import (
 from src.core.models.oauth_user import OAuthUser
 from src.web.schemas.tags import tag_schema, tags_schema
 from src.web.helpers.jwt_auth import jwt_required, optional_jwt
+from src.web.schemas.oauth_user import oauth_user_schema
 
 ## Direccion general de la API
 bp = Blueprint("api", __name__, url_prefix="/api")
@@ -41,12 +42,10 @@ def sites_index():
     # Obtener parámetros de paginación directamente (no van al schema)
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", 25, type=int)
-    sort = request.args.get("sort", None, type=str)
-
-    # Cargar solo los filtros (excluyendo page, per_page, sort)
+    order_by = request.args.get("order_by")
+    
     args = site_filter_schema.load(request.args)
-
-    sites = HistoricSite.buscar_paginado(args, page, per_page)
+    sites = HistoricSite.buscar_paginado(args, page, per_page, order_by)
 
     return (
         jsonify(
@@ -263,6 +262,17 @@ def unfavorite_site(site_id):
 
     return jsonify({"message": "Sitio removido de favoritos"}), 200
 
+
+@bp.route("/me", methods=["GET"])
+@jwt_required
+def get_session():
+    user_id = request.current_user["user_id"]
+    user = OAuthUser.get_by_id(user_id)
+
+    if not user:
+        return jsonify({"error": "Usuario no encontrado"}), 404
+
+    return jsonify(oauth_user_schema.dump(user)), 200
 
 @bp.route("/me/favorites", methods=["GET"])
 @jwt_required

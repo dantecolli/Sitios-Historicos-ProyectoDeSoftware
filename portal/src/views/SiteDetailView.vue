@@ -11,6 +11,7 @@ import {
   addFavorito,
   removeFavorito,
   isFavorite,
+  getCurrentUser,
 } from '@/api/api'
 import L from 'leaflet'
 import "leaflet/dist/leaflet.css";
@@ -153,6 +154,14 @@ const initMap = async () => {
 
 
 // ---- Carga de datos ----
+const loadUser = async () => {
+  if (isAuthenticated.value) {
+    const currentuser = await getCurrentUser()
+    console.log('Current user:', currentuser)
+    return currentuser
+  }
+}
+
 const loadSite = async () => {
   loadingSite.value = true
   siteError.value = null
@@ -181,6 +190,7 @@ const loadReviews = async (page = 1) => {
     const response = await getReviews(site.value.id, { page, per_page: 25 })
     const data = response.data || response
     reviews.value = data.data || []
+    console.log('Reviews loaded:', reviews.value)
     reviewsMeta.value = data.meta || {
       page,
       per_page: 25,
@@ -359,6 +369,8 @@ const starsArray = computed(() => {
 })
 
 onMounted(async () => {
+  /// List authStore attributes
+  console.log('AuthStore:', loadUser())
   await loadSite()
 
   await nextTick()   // esperar a que exista el div
@@ -523,7 +535,7 @@ watch(
           class="review-item"
         >
           <div class="review-head">
-            <strong>{{ rev.user_email || 'Usuario' }}</strong>
+            <strong>{{ rev.user_alias || 'Usuario' }}</strong>
             <span>{{ rev.rating }}★</span>
           </div>
 

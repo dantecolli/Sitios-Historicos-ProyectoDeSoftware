@@ -31,6 +31,12 @@ class HistoricSiteSchema(SQLAlchemyAutoSchema):
     tags = fields.Method("get_tags")
     imagen = fields.Method("get_image_url")
     gallery = fields.Method("get_gallery_url")
+    rating = fields.Method("get_rating")
+
+    def get_rating(self, obj):
+        if obj:
+            return obj.get_puntuacion_media(obj.id)
+        return None
 
     def get_image_url(self, obj):
         if obj.imagen:
@@ -145,12 +151,12 @@ class SiteFilterSchema(SQLAlchemyAutoSchema):
     # Campos de paginación y ordenamiento (se ignoran en el transform)
     page = fields.Int(load_only=False, dump_only=False)
     per_page = fields.Int(load_only=False, dump_only=False)
-    sort = fields.Str(load_only=False, dump_only=False)
+    order_by = fields.Str(load_only=False, dump_only=False)
 
     @post_load
     def transform_filters(self, data, **kwargs):
         # Excluir campos de paginación del resultado transformado
-        pagination_fields = {"page", "per_page", "sort"}
+        pagination_fields = {"page", "per_page", "order_by"}
 
         field_mapping = {
             "text": "texto",
@@ -159,8 +165,7 @@ class SiteFilterSchema(SQLAlchemyAutoSchema):
             "province": "provincia",
             "name": "nombre",
             "visible": "visible",
-            "tags": "etiquetas",
-            "order_by": "ordenar_por",
+            "tags": "etiquetas"
         }
 
         transformed = []
@@ -187,12 +192,19 @@ class SiteReviewSchema(SQLAlchemyAutoSchema):
     inserted_at = fields.DateTime(attribute="creado", dump_only=True)
     updated_at = fields.DateTime(attribute="actualizado", dump_only=True)
     user_email = fields.Method("get_user_email")
+    user_alias = fields.Method("get_user_alias")
 
     def get_user_email(self, obj):
         """Obtiene el email del usuario que creó la reseña"""
         if obj.oauth_user:
             return obj.oauth_user.email
         return "Usuario"
+
+    def get_user_alias(self, obj):
+        """Obtiene el alias del usuario que creó la reseña"""
+        if obj.oauth_user:
+            return obj.oauth_user.name or obj.oauth_user.email
+        return "Anónimo"
 
     class Meta:
         model = SiteReview
