@@ -1,7 +1,9 @@
 <script setup>
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 import ReviewModal from '@/components/ReviewModal.vue'
+import LoginRequiredModal from '@/components/LoginRequiredModal.vue'
 import {
   getSitioById,
   getReviews,
@@ -24,6 +26,7 @@ L.Icon.Default.mergeOptions({
 
 const route = useRoute()
 const router = useRouter()
+const authStore = useAuthStore()
 
 const site = ref(null)
 const loadingSite = ref(true)
@@ -46,12 +49,20 @@ const isFavoriteSite = ref(false)
 const loadingFavorite = ref(false)
 
 const reviewModalRef = ref(null)
+const loginRequiredModalRef = ref(null)
 const showReviewModal = ref(false)
 const newReviewRating = ref(0)
 const newReviewComment = ref('')
 const submittingReview = ref(false)
 
-const isAuthenticated = computed(() => !!localStorage.getItem('jwt_token'))
+// Toast notifications
+const toast = ref({
+  show: false,
+  message: '',
+  type: 'success', // 'success' | 'error' | 'info'
+})
+
+const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 // ---- Imagen principal + galería ----
 const mainImage = computed(() => {
@@ -262,7 +273,21 @@ const toggleFavorite = async () => {
 }
 
 // ---- Reseñas: crear ----
+const showToast = (message, type = 'success') => {
+  toast.value = { show: true, message, type }
+  setTimeout(() => {
+    toast.value.show = false
+  }, 5000)
+}
+
 const openReviewModal = async () => {
+  // Verificar si hay sesión iniciada
+  if (!isAuthenticated.value) {
+    await loginRequiredModalRef.value.handleOpen()
+    return
+  }
+
+  // Si hay sesión, abrir el modal de reseña
   const result = await reviewModalRef.value.handleOpenModal('Escribir reseña')
 
   if (!result) return
@@ -285,6 +310,8 @@ const submitReview = async (rating, comment) => {
     })
 
     showReviewModal.value = false
+    
+    showToast('¡Reseña enviada exitosamente! Será revisada por moderadores antes de publicarse.', 'success')
 
     // Recargar reseñas y promedio
     await loadReviews(1)
@@ -292,6 +319,8 @@ const submitReview = async (rating, comment) => {
 
   } catch (err) {
     console.error('Error creando reseña', err)
+    const errorMsg = err.response?.data?.message || err.message || 'No se pudo enviar la reseña'
+    showToast(`Error: ${errorMsg}`, 'error')
   } finally {
     submittingReview.value = false
   }
@@ -532,6 +561,16 @@ watch(
 
     <!-- MODAL DE RESEÑA -->
     <ReviewModal ref="reviewModalRef"/>
+    
+    <!-- MODAL DE LOGIN REQUERIDO -->
+    <LoginRequiredModal ref="loginRequiredModalRef"/>
+    
+    <!-- TOAST NOTIFICATIONS -->
+    <Transition name="toast">
+      <div v-if="toast.show" :class="['toast-notification', `toast-${toast.type}`]">
+        {{ toast.message }}
+      </div>
+    </Transition>
   </div>
 </template>
 
@@ -773,4 +812,56 @@ watch(
   width: 100% !important;
 }
 
+/* TOAST NOTIFICATIONS */
+.toast-notification {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  min-width: 300px;
+  max-width: 500px;
+  padding: 1rem 1.5rem;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 9999;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.toast-success {
+  background: #10b981;
+  color: white;
+}
+
+.toast-error {
+  background: #ef4444;
+  color: white;
+}
+
+.toast-info {
+  background: #3b82f6;
+  color: white;
+}
+
+.toast-enter-active,
+.toast-leave-active {
+  transition: all 0.3s ease;
+}
+
+.toast-enter-from {
+  opacity: 0;
+  transform: translateY(-20px);
+}
+
+.toast-leave-to {
+  opacity: 0;
+  transform: translateX(100px);
+}
+
+@media (max-width: 768px) {
+  .toast-notification {
+    right: 10px;
+    left: 10px;
+    min-width: auto;
+  }
+}
 </style>
