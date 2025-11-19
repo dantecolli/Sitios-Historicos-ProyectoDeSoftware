@@ -4,6 +4,7 @@ import ApiTestView from '../views/ApiTestView.vue'
 import AuthCallback from '../views/AuthCallback.vue'
 import SiteDetailView from '@/views/SiteDetailView.vue'
 import SitesListView from '../views/SitesListView.vue'
+import ProfileView from '../views/ProfileView.vue'
 
 
 const router = createRouter({
@@ -45,6 +46,12 @@ const router = createRouter({
       name: 'site-detail',
       component: SiteDetailView,
       props: true
+    },
+    {
+      path: '/perfil',
+      name: 'Profile',
+      component: ProfileView,
+      meta: { requiresAuth: true }
     },
   ],
 })

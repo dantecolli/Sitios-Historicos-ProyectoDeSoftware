@@ -6,6 +6,7 @@
         :src="authStore.user.picture" 
         :alt="authStore.user.name"
         class="user-avatar"
+        referrerpolicy="no-referrer"
       />
       <div v-else class="user-avatar-placeholder">
         {{ userInitials }}
@@ -20,6 +21,13 @@
       <div class="menu-header">
         <div class="user-email">{{ authStore.user?.email }}</div>
       </div>
+      <div class="menu-divider"></div>
+      <button @click="goToProfile" class="menu-item">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M8 8a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm0 1c-2.33 0-7 1.17-7 3.5V14h14v-1.5C15 10.17 10.33 9 8 9z"/>
+        </svg>
+        Mi perfil
+      </button>
       <div class="menu-divider"></div>
       <button @click="handleLogout" class="menu-item logout">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
@@ -67,6 +75,12 @@ const handleClickOutside = (event) => {
     showMenu.value = false
   }
 }
+
+const goToProfile = () => {
+  showMenu.value = false
+  router.push('/perfil')  
+}
+
 
 onMounted(() => {
   document.addEventListener('click', handleClickOutside)
