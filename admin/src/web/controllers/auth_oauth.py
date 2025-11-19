@@ -1,7 +1,7 @@
 """Controlador de autenticación con Google OAuth"""
 
 import os
-from flask import Blueprint, redirect, request, jsonify, session
+from flask import Blueprint, redirect, request, jsonify, session, url_for
 from authlib.integrations.flask_client import OAuth
 from src.core.models.oauth_user import OAuthUser
 from src.web.helpers.jwt_auth import generate_jwt_token
@@ -32,7 +32,7 @@ def google_login():
     """Inicia el proceso de autenticación con Google"""
     # URL de callback después de la autenticación
     redirect_uri = request.args.get(
-        "redirect_uri", "http://localhost:5000/api/auth/google/callback"
+        "redirect_uri", url_for("auth_oauth.google_callback", _external=True)
     )
 
     # Guardar URL de origen del frontend para redirección final
