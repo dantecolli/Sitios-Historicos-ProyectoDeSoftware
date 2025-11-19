@@ -55,6 +55,23 @@
         />
       </div>
 
+      <!-- ORDENAR (a la derecha) -->
+      <div class="flex items-center">
+        <select
+          v-model="orderBy"
+          @change="onSearchInput"
+          class="p-2 border rounded bg-white text-black"
+        >
+          <option value="">Ordenar por...</option>
+          <option value="fecha_asc">Fecha ↑</option>
+          <option value="fecha_desc">Fecha ↓</option>
+          <option value="nombre_asc">Nombre A→Z</option>
+          <option value="nombre_desc">Nombre Z→A</option>
+          <option value="ranking_desc">Mejor rankeados</option>
+          <option value="ranking_asc">Peor rankeados</option>
+        </select>
+      </div>
+
       <!-- BOTÓN LIMPIAR FILTROS -->
       <button
         @click="resetFilters"
@@ -98,13 +115,10 @@ const error = ref("");
 const search = ref("");
 const city = ref("");
 const province = ref("");
-
-// 🚀 ARRAY DE OBJETOS para multiselect
-//    v-model = array de objetos
 const tags = ref([]);
 const tagsList = ref([]);
-
 const provincesList = ref([]);
+const orderBy = ref("");
 
 let debounceTimer = null;
 
@@ -124,7 +138,6 @@ function resetFilters() {
 async function fetchTags() {
   try {
     const result = await getTags();
-    // 💥 EL backend ya devuelve objetos: { id, nombre, slug }
     tagsList.value = result.data ?? [];
   } catch (err) {
     console.error("Error fetching tags:", err);
@@ -152,8 +165,8 @@ async function loadSites() {
       text: search.value.trim(),
       city: city.value.trim(),
       province: province.value,
-      // ✔ enviamos los slugs al backend
-      tags: tags.value.map(t => t.slug).join(",")
+      tags: tags.value.map(t => t.slug).join(","),
+      ordenar_por: orderBy.value 
     };
 
     const result = await getSitios(params);
