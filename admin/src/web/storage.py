@@ -6,7 +6,7 @@ class Storage:
         if app is not None:
             self.init_app(app)
     
-    def init_app(self, app, env="development"):
+    def init_app(self, app):
         try: 
             print("Initializing Minio client with endpoint:", app.config["MINIO_SERVER"])
             self._client = Minio(
@@ -35,7 +35,7 @@ class Storage:
     def wipe(self, bucket):
         """Delete all objects in the bucket. Safe for dev environment."""
         if not self._client:
-            print("Storage not initialized — cannot wipe.")
+            print("Storage not initialized. Cannot wipe.")
             return
 
         if not self._client.list_buckets():

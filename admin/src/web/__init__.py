@@ -22,7 +22,7 @@ def create_app(env="development", static_folder="../../static"):
     app.config.from_object(config[env])
     
     # Inicializar storage
-    storage.init_app(app, env)
+    storage.init_app(app)
     
     # Inicializar DB
     initialize_db(app, env)

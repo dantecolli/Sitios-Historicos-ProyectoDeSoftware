@@ -209,6 +209,11 @@ def seed(app):
                 }
             sitios.append(new_sitio)
 
+    from src.web.storage import storage
+    minio_is_up = storage._client is not None
+    if not minio_is_up:
+        print("Storage not initialized. Skipping image uploads.")
+    
     for s in sitios:
         if HistoricSite.existe(nombre=s["nombre"]):
             print(f"{s['nombre']} ya existe")
@@ -240,30 +245,32 @@ def seed(app):
         )
         db.session.flush()
         
-        BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-        SEED_IMAGE_FOLDER = os.path.join(BASE_DIR, "seed_data", "images")
         
-        from src.core.models.ImagenesSitioHistorico import ImagenesSitioHistorico
-        
-        image_list = s["imagenes_seed"]
-        files = [LocalImageFile(os.path.join(SEED_IMAGE_FOLDER, i["file"])) for i in image_list]
-        titulos = [i["titulo"] for i in image_list]
-        portada_index = [i["es_portada"] for i in image_list].index(True)
-        
-        try:
-            portada_img = ImagenesSitioHistorico.crear_multiples(
-                sitio_id=site.id,
-                files=files,
-                descripciones=[None] * len(files),
-                ordenes=[None] * len(files),
-                titulos=titulos,
-                portada_index=portada_index,
-            )
-        except FileNotFoundError as e:
-            print(f"Seed warning: {e}. Skipping images for {site.nombre}")
-        
-        if portada_img:
-            site.imagen = portada_img.image_path
+        if minio_is_up:
+            BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+            SEED_IMAGE_FOLDER = os.path.join(BASE_DIR, "seed_data", "images")
+            
+            from src.core.models.ImagenesSitioHistorico import ImagenesSitioHistorico
+            
+            image_list = s["imagenes_seed"]
+            files = [LocalImageFile(os.path.join(SEED_IMAGE_FOLDER, i["file"])) for i in image_list]
+            titulos = [i["titulo"] for i in image_list]
+            portada_index = [i["es_portada"] for i in image_list].index(True)
+            
+            try:
+                portada_img = ImagenesSitioHistorico.crear_multiples(
+                    sitio_id=site.id,
+                    files=files,
+                    descripciones=[None] * len(files),
+                    ordenes=[None] * len(files),
+                    titulos=titulos,
+                    portada_index=portada_index,
+                )
+            except Exception as e:
+                print(f"Seed warning: {e}. Skipping images for {site.nombre}")
+            
+            if portada_img:
+                site.imagen = portada_img.image_path
             
         review_map = {
             1: "Un desastre",
