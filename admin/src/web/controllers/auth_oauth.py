@@ -1,7 +1,7 @@
 """Controlador de autenticación con Google OAuth"""
 
 import os
-from flask import Blueprint, redirect, request, jsonify, session
+from flask import Blueprint, redirect, request, jsonify, session, url_for
 from authlib.integrations.flask_client import OAuth
 from src.core.models.oauth_user import OAuthUser
 from src.web.helpers.jwt_auth import generate_jwt_token

@@ -93,6 +93,13 @@ export const createReview = (siteId, data) => {
   return apiClient.post(`/sites/${siteId}/reviews`, data)
 }
 
+/**
+ * Edita una reseña
+ */
+export const editReview = (siteId, reviewId, data) => {
+  return apiClient.put(`/sites/${siteId}/reviews/${reviewId}`, data)
+}
+
 // ==================== TAGS ====================
 
 /**
@@ -135,10 +142,24 @@ export const getFavoritos = () => {
 }
 
 /**
+ * Obtiene las reseñas del usuario
+ */
+export const getMyReviews = (params = {}) => {
+  return apiClient.get('/me/reviews', { params })
+}
+
+/**
  * Verifica si un sitio está en favoritos
  */
 export const isFavorite = (siteId) => {
   return apiClient.get(`/sites/${siteId}/is-favorite`)
+}
+
+/**
+ * Verifica si el usuario puede reseñar un sitio, incluye el motivo si no puede
+ */
+export const canReview = (siteId) => {
+  return apiClient.get(`/sites/${siteId}/reviews/me`)
 }
 
 export default apiClient

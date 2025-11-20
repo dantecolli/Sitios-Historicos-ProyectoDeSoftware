@@ -58,8 +58,8 @@
           ></textarea>
 
           <div class="character-count" :class="{ error: showTextError }">
-            {{ internalComments.length }}/{{ maxCharacters }} caracteres
-            <span v-if="showTextError" class="error-text"> - Entrada inválida</span>
+            {{ internalComments.length }}/{{ maxCharacters }}
+            <span v-if="showTextError" class="error-text"> - entre {{ minCharacters }} y {{ maxCharacters }} caracteres</span>
           </div>
         </div>
       </div>
@@ -88,7 +88,8 @@ const title = ref('')
 const internalRating = ref(0)
 const hoverRating = ref(0)
 const internalComments = ref('')
-const maxCharacters = 200
+const minCharacters = 20
+const maxCharacters = 1000
 
 const showRatingError = ref(false)
 const showTextError = ref(false)
@@ -100,7 +101,7 @@ let resolvePromise = null
 const validateComment = () => {
   const text = internalComments.value
 
-  if (text.trim().length === 0 || text.length > maxCharacters) {
+  if (text.trim().length < minCharacters || text.length > maxCharacters) {
     showTextError.value = true
   } else {
     showTextError.value = false
@@ -110,7 +111,7 @@ const validateComment = () => {
 const isAcceptDisabled = computed(() => {
   return (
     internalRating.value === 0 ||
-    internalComments.value.trim().length === 0 ||
+    internalComments.value.trim().length < minCharacters ||
     internalComments.value.length > maxCharacters
   )
 })

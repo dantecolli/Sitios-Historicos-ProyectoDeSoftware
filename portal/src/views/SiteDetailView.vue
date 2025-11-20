@@ -8,9 +8,11 @@ import {
   getSitioById,
   getReviews,
   createReview,
+  editReview,
   addFavorito,
   removeFavorito,
   isFavorite,
+  canReview,
 } from '@/api/api'
 import L from 'leaflet'
 import "leaflet/dist/leaflet.css";
@@ -54,6 +56,9 @@ const showReviewModal = ref(false)
 const newReviewRating = ref(0)
 const newReviewComment = ref('')
 const submittingReview = ref(false)
+
+const canUserReview = ref(true)
+const canUserReviewMsg = ref('')
 
 // Toast notifications
 const toast = ref({
@@ -148,10 +153,6 @@ const initMap = async () => {
   markerInstance = L.marker([lat, lon]).addTo(mapInstance);
 };
 
-
-
-
-
 // ---- Carga de datos ----
 const loadSite = async () => {
   loadingSite.value = true
@@ -181,6 +182,7 @@ const loadReviews = async (page = 1) => {
     const response = await getReviews(site.value.id, { page, per_page: 25 })
     const data = response.data || response
     reviews.value = data.data || []
+    console.log('Reviews loaded:', reviews.value)
     reviewsMeta.value = data.meta || {
       page,
       per_page: 25,
@@ -280,23 +282,81 @@ const showToast = (message, type = 'success') => {
   }, 5000)
 }
 
-const openReviewModal = async () => {
+const checkCanReview = async () => {
+  try {
+    const resp = await canReview(site.value.id)
+    const data = resp.data?.response ?? resp.response
+
+    canUserReview.value = data.result
+    canUserReviewMsg.value = data.reason || ''
+
+  } catch (err) {
+    console.error("Error checking canReview:", err)
+    // If the user is logged but the backend denies for some other reason
+    canUserReview.value = false
+    cannotReviewMsg.value = "No puedes reseñar este sitio."
+  }
+}
+
+const openReviewModal = async (rev) => {
   // Verificar si hay sesión iniciada
   if (!isAuthenticated.value) {
     await loginRequiredModalRef.value.handleOpen()
     return
   }
+  if (!canUserReview.value && !rev) {
+    showToast(`No puedes reseñar este sitio: ${canUserReviewMsg.value}`, 'error')
+    return
+  }
 
+  const titleString = rev ? 'Editar reseña' : 'Escribir reseña'
+  const initialRating = rev ? rev.rating : 0
+  const initialComments = rev ? rev.comment : ''
   // Si hay sesión, abrir el modal de reseña
-  const result = await reviewModalRef.value.handleOpenModal('Escribir reseña')
+  const result = await reviewModalRef.value.handleOpenModal(
+    titleString,
+    initialRating,
+    initialComments
+  )
 
   if (!result) return
-  await submitReview(result.rating, result.comment)
+  if (!rev) { await submitReview(result.rating, result.comment) }
+  else {
+    await submitEditReview(rev, result.rating, result.comment)
+  }
+  await checkCanReview()
 }
 
 const closeReviewModal = () => {
   showReviewModal.value = false
 }
+
+const submitEditReview = async (rev, rating, comment) => {
+  if (!site.value) return
+  if (!rating || !comment.trim()) return
+
+  submittingReview.value = true
+  try {
+    await editReview(site.value.id, rev.id, {
+      rating,
+      comment: comment.trim(),
+    })
+
+    showReviewModal.value = false
+    showToast('¡Reseña editada exitosamente! Será revisada por moderadores antes de publicarse.', 'success')
+
+    // Recargar reseñas y promedio
+    await loadReviews(1)
+    await calculateAverageRating()
+
+  } catch (err) {
+    console.error('Error editando reseña', err)
+    const errorMsg = err.response?.data?.message || err.message || 'No se pudo editar la reseña'
+    showToast(`Error: ${errorMsg}`, 'error')
+  } finally {
+    submittingReview.value = false
+  }
+  }
 
 const submitReview = async (rating, comment) => {
   if (!site.value) return
@@ -359,6 +419,8 @@ const starsArray = computed(() => {
 })
 
 onMounted(async () => {
+  /// List authStore attributes
+  console.log('AuthStore:', authStore)
   await loadSite()
 
   await nextTick()   // esperar a que exista el div
@@ -368,6 +430,10 @@ onMounted(async () => {
     await loadReviews(1)
     await calculateAverageRating()
     await loadFavorite()
+
+    if (isAuthenticated.value) {
+      await checkCanReview()
+    }
   }
 })
 
@@ -495,7 +561,7 @@ watch(
       <div class="reviews-header">
         <h2>Reseñas</h2>
 
-        <button class="review-btn" @click="openReviewModal">
+        <button class="review-btn" @click="openReviewModal(rev=null)">
           Escribir reseña
         </button>
       </div>
@@ -523,7 +589,7 @@ watch(
           class="review-item"
         >
           <div class="review-head">
-            <strong>{{ rev.user_alias || 'Usuario' }}</strong>
+            <strong>{{ rev.user_alias || 'Usuario' }} <span v-if="rev.user_email === authStore.user.email">(usted)</span> </strong>
             <span>{{ rev.rating }}★</span>
           </div>
 
@@ -532,6 +598,15 @@ watch(
           </small>
 
           <p class="review-text">{{ rev.comment }}</p>
+          <div style="display:flex; justify-content:flex-end; margin-top:0.5rem;">
+            <button
+              class="review-btn"
+              v-if="rev.user_email === authStore.user.email"
+              @click="openReviewModal(rev)"
+            >
+              Editar reseña
+            </button>
+          </div>
         </li>
       </ul>
 
@@ -715,6 +790,10 @@ watch(
   color: white;
   border-radius: 8px;
   cursor: pointer;
+}
+.review-btn.disabled {
+  background: #888;   /* grey */
+  cursor: not-allowed;
 }
 .rating-summary {
   text-align: center;

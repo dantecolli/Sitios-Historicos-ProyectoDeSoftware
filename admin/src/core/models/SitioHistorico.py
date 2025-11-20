@@ -159,30 +159,20 @@ class HistoricSite(BaseModel):
         return None
 
     @classmethod
-    def buscar_paginado(cls, args, page=1, per_page=25):
+    def buscar_paginado(cls, args, page=1, per_page=25, order_by="creado", order="desc"):
         """
         Aplica filtros de búsqueda sobre los sitios históricos, excluyendo los borrados,
         y devuelve los resultados paginados.
-
-        Args:
-            args (dict): Diccionario con filtros opcionales (nombre, ciudad, provincia,
-                         categoria, estado, visible, etiquetas).
-            page (int): Número de página actual.
-            per_page (int): Cantidad de resultados por página.
-
-        Returns:
-            Pagination: Objeto de paginación con los resultados filtrados y ordenados por fecha de creación descendente.
         """
         q = cls.query.filter(cls.deleted.is_(False))
-
         texto = args.get("texto")
         nombre = args.get("nombre")
         ciudad = args.get("ciudad")
         provincia = args.get("provincia")
         categoria = args.get("categoria")
-        estado = args.get("estado")
-        visible = args.get("visible")
-        etiquetas_id = args.getlist("etiquetas") if args.get("etiquetas") else None
+        estado    = args.get("estado")
+        visible   = args.get("visible")
+        etiquetas_id = args.getlist("etiquetas")
 
         if texto:
             q = q.filter(
@@ -209,11 +199,50 @@ class HistoricSite(BaseModel):
             q = q.filter_by(visible=(visible == "1"))
         if etiquetas_id:
             q = q.filter(cls.etiquetas.any(Tag.id.in_(etiquetas_id)))
-        # Ordena y pagina (consulta ejecutada aquí)
-        return q.order_by(cls.creado.desc()).paginate(
-            page=page, per_page=per_page, error_out=False
-        )
 
+        ## Esta ranciada es para calcular la puntuacion media durante la query
+        ## SERIA MUCHO mas facil grabarla y actualizarla cada vez que hay un review nuevo, pero bueh
+        if order_by == "rating":
+            items = q.all()
+
+            items.sort(key=lambda x: x.get_puntuacion_media(x.id) or 0, reverse=True)
+
+            total = len(items)
+            start = (page - 1) * per_page
+            end = start + per_page
+            paginated_items = items[start:end]
+
+            class SimplePagination:
+                def __init__(self, items, total, page, per_page):
+                    self.items = items
+                    self.total = total
+                    self.page = page
+                    self.per_page = per_page
+                    self.pages = (total + per_page - 1) // per_page
+
+            return SimplePagination(
+                items=paginated_items,
+                total=total,
+                page=page,
+                per_page=per_page,
+            )
+        
+        else:
+            if order_by:
+                if order_by not in cls.__table__.columns:
+                    ## Mapear valor de filtro a atributos de clase
+                    order_by = cls.map_param_name(order_by)
+                q = q.order_by(getattr(cls, order_by).desc() if order == "desc" else getattr(cls, order_by).asc())
+            return q.paginate(page=page, per_page=per_page, error_out=False)
+
+    @classmethod
+    def map_param_name(self, name):
+        dict = {"name": "nombre", "city": "ciudad", "province": "provincia", "category": "categoria", "text": "texto",}
+        if name in dict:
+            return dict[name]
+        ## Defaultear a creado si no se puede resolver el filtro
+        return "creado"
+    
     @classmethod
     def buscar_filtrado(cls, args):
         """
