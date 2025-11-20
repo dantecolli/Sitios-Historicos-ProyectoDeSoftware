@@ -11,6 +11,7 @@ from src.web.schemas.sites import (
     review_schema,
     site_form_schema,
 )
+from src.core.models.favorite import Favorite
 from src.core.models.oauth_user import OAuthUser
 from src.web.schemas.tags import tag_schema, tags_schema
 from src.web.helpers.jwt_auth import jwt_required, optional_jwt
@@ -39,12 +40,64 @@ def index():
 
 ## SITIOS
 @bp.route("/sites", methods=["GET"])
+@optional_jwt
 def sites_index():
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", 25, type=int)
 
+    params = request.args.to_dict()
+    favoritos = params.pop("favoritos", None)
+
     # Filtros validados
-    args = site_filter_schema.load(request.args)
+    args = site_filter_schema.load(params)
+    # FILTRO DE FAVORITOS (opcional)
+
+    if favoritos == "true":
+        from src.web.helpers.jwt_auth import jwt_required
+        from src.core.models.oauth_user import OAuthUser
+
+        try:
+            jwt_required(lambda: None)()  # valida token
+        except:
+            return jsonify({"error": "Debes iniciar sesión para ver favoritos"}), 401
+
+        user_id = request.current_user["user_id"]
+        user = OAuthUser.get_by_id(user_id)
+
+        # Obtener IDs de favoritos del usuario
+        fav_ids = [f.site_id for f in user.favorites.all()]
+
+        # Si no tiene favoritos → devolver vacío
+        if not fav_ids:
+            return jsonify({
+                "data": [],
+                "meta": {
+                    "page": 1,
+                    "per_page": per_page,
+                    "total": 0,
+                    "pages": 0
+                }
+            }), 200
+
+        # Aplicar filtro directamente en la query base
+        paginated = HistoricSite.query.filter(
+            HistoricSite.id.in_(fav_ids),
+            HistoricSite.deleted.is_(False)
+        ).paginate(page=page, per_page=per_page, error_out=False)
+
+        items = paginated.items
+
+        return jsonify({
+            "data": sites_schema.dump(items),
+            "meta": {
+                "page": paginated.page,
+                "per_page": paginated.per_page,
+                "total": paginated.total,
+                "pages": paginated.pages,
+                "favoritos": True
+            }
+        }), 200
+
 
     # Buscar + filtrar + paginar (lo hace el modelo)
     paginated = HistoricSite.buscar_paginado(args, page, per_page)
@@ -66,7 +119,6 @@ def sites_index():
 
     elif order_by == "nombre_desc":
         items = sorted(items, key=lambda s: s.nombre.lower(), reverse=True)
-
     elif order_by == "rating_asc":
         items = sorted(items, key=lambda s: s.get_puntuacion_media(s.id) or 0)
 
