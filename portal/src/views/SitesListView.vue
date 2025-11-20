@@ -118,7 +118,7 @@
         />
       </div>
 
-      <!-- ORDENAR (a la derecha) -->
+      <!-- ORDENAR  -->
       <div class="flex items-center">
         <select
           v-model="orderBy"
@@ -130,8 +130,8 @@
           <option value="fecha_desc">Fecha ↓</option>
           <option value="nombre_asc">Nombre A→Z</option>
           <option value="nombre_desc">Nombre Z→A</option>
-          <option value="ranking_desc">Mejor rankeados</option>
-          <option value="ranking_asc">Peor rankeados</option>
+          <option value="rating_desc">Mejor rankeados</option>
+          <option value="rating_asc">Peor rankeados</option>
         </select>
       </div>
 
