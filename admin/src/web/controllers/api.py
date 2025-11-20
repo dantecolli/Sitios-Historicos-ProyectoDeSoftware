@@ -15,6 +15,7 @@ from src.core.models.oauth_user import OAuthUser
 from src.web.schemas.tags import tag_schema, tags_schema
 from src.web.helpers.jwt_auth import jwt_required, optional_jwt
 from datetime import datetime   
+from src.web.schemas.oauth_user import oauth_user_schema
 
 ## Direccion general de la API
 bp = Blueprint("api", __name__, url_prefix="/api")
@@ -39,35 +40,100 @@ def index():
 ## SITIOS
 @bp.route("/sites", methods=["GET"])
 def sites_index():
-    # Obtener parámetros de paginación directamente (no van al schema)
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", 25, type=int)
-    sort = request.args.get("sort", None, type=str)
 
-    # Cargar solo los filtros (excluyendo page, per_page, sort)
+    # Filtros validados
     args = site_filter_schema.load(request.args)
 
-    sites = HistoricSite.buscar_paginado(args, page, per_page)
+    # Buscar + filtrar + paginar (lo hace el modelo)
+    paginated = HistoricSite.buscar_paginado(args, page, per_page)
 
-    return (
-        jsonify(
-            {
-                "data": sites_schema.dump(sites.items),
-                "meta": {
-                    "page": page,
-                    "per_page": per_page,
-                    "total": sites.total,
-                    "pages": sites.pages,
-                },
-            }
-        ),
-        200,
-    )
+    # Esto es una LISTA de Python
+    items = paginated.items
 
+    order_by = request.args.get("ordenar_por")
+
+    # ---- ORDENAMIENTO EN PYTHON ----
+    if order_by == "fecha_asc":
+        items = sorted(items, key=lambda s: s.creado)
+
+    elif order_by == "fecha_desc":
+        items = sorted(items, key=lambda s: s.creado, reverse=True)
+
+    elif order_by == "nombre_asc":
+        items = sorted(items, key=lambda s: s.nombre.lower())
+
+    elif order_by == "nombre_desc":
+        items = sorted(items, key=lambda s: s.nombre.lower(), reverse=True)
+
+    elif order_by == "ranking_asc":
+        items = sorted(items, key=lambda s: s.visits)
+
+    elif order_by == "ranking_desc":
+        items = sorted(items, key=lambda s: s.visits, reverse=True)
+
+    # devolver la misma metadata de paginate
+    return jsonify({
+        "data": sites_schema.dump(items),
+        "meta": {
+            "page": paginated.page,
+            "per_page": paginated.per_page,
+            "total": paginated.total,
+            "pages": paginated.pages
+        }
+    }), 200
+    
+## Endpoint de emergencia
+@bp.route("/sitesV2", methods=["GET"])
+def sites_indexV2():    
+    ## order_by : creado, name, rating, visits
+    ## order: asc, desc
+    ## por defecto: creado, desc
+    
+    ## filtros: 
+    # tags (monumento,infraestructura-cultural,etc) - formato slug
+    # text: string que compara varios campos. probablemente usar ese para la barra
+    # city
+    # province
+    
+    page = request.args.get("page", 1, type=int)
+    per_page = request.args.get("per_page", 25, type=int)
+    if request.args.get("order_by"):
+        order_by = request.args.get("order_by")
+    elif request.args.get("ordenar_por"):
+        order_by = request.args.get("ordenar_por")
+    else:
+        order_by = "creado"
+    order = request.args.get("order", "desc")
+    
+    try: 
+        args = site_filter_schema.load(request.args)
+    except Exception as err:
+        return jsonify({"Validation Error": err.messages}), 400
+
+    paginated = HistoricSite.buscar_paginado(args, page, per_page, order_by=order_by, order=order)
+    items = paginated.items
+    return jsonify({
+        "data": sites_schema.dump(items),
+        "meta": {
+            "page": paginated.page,
+            "per_page": paginated.per_page,
+            "total": paginated.total,
+            "pages": paginated.pages,
+            "order_by": order_by,
+            "order": order,
+            ## Campo de filtros en el return, por si sirve para algo en el front
+            "filters": {k: v for k, v in request.args.items() if k not in ("page", "per_page", "order_by", "order")}
+        }
+    }), 200
 
 @bp.route("/sites/<int:site_id>", methods=["GET"])
 def get_site(site_id):
     site = HistoricSite.get(id=site_id)
+    if not site:
+        return jsonify({"error": "No se encontro el sitio"}), 404
+    
     site.visit_count()
 
     if site:
@@ -183,6 +249,10 @@ def post_site_review(site_id):
     site = HistoricSite.get(id=site_id)
     if not site:
         return jsonify({"error": "No se encontro el sitio"}), 404
+    
+    from src.core.models.SiteReview import SiteReview
+    if not SiteReview.can_review(site_id=site_id, oauth_user_id=user.id)["result"]:
+        return jsonify({"error": SiteReview.can_review(site_id=site_id, oauth_user_id=user.id)["reason"]}), 400
 
     # Obtener datos del body JSON
     data = request.get_json()
@@ -194,6 +264,18 @@ def post_site_review(site_id):
             jsonify(
                 {"error": "Faltan datos, el rating y el comentario son obligatorios"}
             ),
+            400,
+        )
+    
+    if rating < 1 or rating > 5:
+        return (
+            jsonify({"error": "El rating debe estar entre 1 y 5"}),
+            400,
+        )
+    
+    if len(comment.strip()) < 20 or len(comment) > 1000:
+        return (
+            jsonify({"error": "El comentario debe tener entre 20 y 1000 caracteres"}),
             400,
         )
 
@@ -208,6 +290,65 @@ def post_site_review(site_id):
             }
         ),
         201,
+    )
+
+@bp.route("/sites/<int:site_id>/reviews/<int:review_id>", methods=["PUT"])
+@jwt_required
+def update_site_review(site_id, review_id):
+    user_id = request.current_user["user_id"]
+    user = OAuthUser.get_by_id(user_id)
+
+    if not user:
+        return jsonify({"error": "Usuario no encontrado"}), 404
+
+    site = HistoricSite.get(id=site_id)
+    if not site:
+        return jsonify({"error": "No se encontro el sitio"}), 404
+
+    from src.core.models.SiteReview import SiteReview
+
+    review = SiteReview.get(id=review_id)
+    if not review:
+        return jsonify({"error": "No se encontro la reseña"}), 404
+    
+    if review.oauth_user_id != user.id:
+        return jsonify({"error": "No tienes permiso para editar esta reseña"}), 403
+
+    # Obtener datos del body JSON
+    data = request.get_json()
+    rating = data.get("rating", None)
+    comment = data.get("comment", None)
+
+    if not rating or not comment:
+        return (
+            jsonify(
+                {"error": "Faltan datos, el rating y el comentario son obligatorios"}
+            ),
+            400,
+        )
+    
+    if rating < 1 or rating > 5:
+        return (
+            jsonify({"error": "El rating debe estar entre 1 y 5"}),
+            400,
+        )
+    
+    if len(comment.strip()) < 20 or len(comment) > 1000:
+        return (
+            jsonify({"error": "El comentario debe tener entre 20 y 1000 caracteres"}),
+            400,
+        )
+
+    review.update(rating=rating, comment=comment)
+
+    return (
+        jsonify(
+            {
+                "message": "Reseña actualizada exitosamente",
+                "data": review_schema.dump(review),
+            }
+        ),
+        200,
     )
 
 
@@ -225,6 +366,25 @@ def delete_site_review(site_id, review_id):
 
     review.borrado_logico()
     return jsonify({}), 200
+
+@bp.route("/sites/<int:site_id>/reviews/me", methods=["GET"])
+@jwt_required
+def can_I_review(site_id):
+    user_id = request.current_user["user_id"]
+    user = OAuthUser.get_by_id(user_id)
+
+    if not user:
+        return jsonify({"error": "Usuario no encontrado"}), 404
+
+    site = HistoricSite.get(id=site_id)
+    if not site:
+        return jsonify({"error": "No se encontro el sitio"}), 404
+    
+    from src.core.models.SiteReview import SiteReview
+
+    ## True si no hay ninguna reseña pendiente o aprobada
+    res = SiteReview.can_review(site_id=site_id, oauth_user_id=user.id)
+    return jsonify({"response": res}), 200
 
 @bp.route("/me/reviews", methods=["GET"])
 @jwt_required
@@ -267,6 +427,8 @@ def get_my_reviews():
             "rejection_reason": r.motivo_rechazo,  
         })
 
+    print(items)
+    
     return jsonify({
         "items": items,
         "page": pagination.page,
@@ -313,11 +475,22 @@ def unfavorite_site(site_id):
     return jsonify({"message": "Sitio removido de favoritos"}), 200
 
 
+@bp.route("/auth/me", methods=["GET"])
+@jwt_required
+def get_session():
+    user_id = request.current_user["user_id"]
+    user = OAuthUser.get_by_id(user_id)
+
+    if not user:
+        return jsonify({"error": "Usuario no encontrado"}), 404
+
+    return jsonify({"data": oauth_user_schema.dump(user)}), 200
+
 @bp.route("/me/favorites", methods=["GET"])
 @jwt_required
 def get_favorites():
     page = request.args.get("page", 1, type=int)
-    per_page = request.args.get("per_page", 25, type=int)
+    per_page = request.args.get("per_page", 5, type=int)
     order = request.args.get("order", "desc")
 
     user_id = request.current_user["user_id"]
@@ -384,3 +557,4 @@ def provincias_index():
     provincias = [p[0] for p in provincias if p[0]]
 
     return jsonify({"data": provincias}), 200
+

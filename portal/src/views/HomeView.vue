@@ -18,8 +18,7 @@ const isAuthenticated = computed(() => authStore.isAuthenticated)
 const getSitiosRecientes = () => {
   return getSitios({ 
     page: 1, 
-    per_page: 5,
-    sort: 'recent' 
+    per_page: 5
   })
 }
 </script>
@@ -35,7 +34,7 @@ const getSitiosRecientes = () => {
         title="🔥 Sitios Más Visitados"
         :fetch-function="getSitiosMasVisitados"
         :show-rating="false"
-        view-all-route="/sitios?sort=visits"
+        view-all-route="/sitios?order_by=visits"
       />
 
       <!-- Sección: Mejor Puntuados -->
@@ -43,7 +42,7 @@ const getSitiosRecientes = () => {
         title="⭐ Mejor Puntuados"
         :fetch-function="getSitiosMejorPuntuados"
         :show-rating="true"
-        view-all-route="/sitios?sort=rating"
+        view-all-route="/sitios?order_by=rating"
       />
 
       <!-- Sección: Favoritos -->
@@ -54,7 +53,7 @@ const getSitiosRecientes = () => {
         title="🆕 Recientemente Agregados"
         :fetch-function="getSitiosRecientes"
         :show-rating="false"
-        view-all-route="/sitios?sort=recent"
+        view-all-route="/sitios?order_by=creado"
       />
     </div>
   </div>

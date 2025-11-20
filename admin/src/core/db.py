@@ -195,6 +195,25 @@ def seed(app):
                 {"file": "teatro_1.jpg", "titulo": "Teatro Colón", "es_portada": True}
             ],
         },
+        {
+            "nombre": "Monumento Nacional a la Bandera",
+            "descripcion_breve": "Monumento a la bandera de Argentina.",
+            "descripcion_completa": "Inaugurado en 1957. Construido para conmemorar la creación de la Bandera en 1812.",
+            "ciudad": "Rosario",
+            "provincia": "Santa Fe",
+            "categoria": "Monumento",
+            "latitud": -32.9479,
+            "longitud": -60.629752,
+            "location": WKTElement("POINT(-60.629752 -32.9479)", srid=4326),
+            "estado_conservacion": "Bueno",
+            "anio_inauguracion": 1936,
+            "etiquetas": ["Monumento", "Historia"],
+            "visible": True,
+            "tags": [],
+            "imagenes_seed": [
+                {"file": "monumento_1.jpg", "titulo": "Monumento Nacional a la Bandera", "es_portada": True}
+            ],
+        }
     ]
 
     if genRandom:

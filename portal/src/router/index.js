@@ -16,7 +16,7 @@ const router = createRouter({
       component: HomeView,
     },
     {
-      path: '/sites/:id',
+      path: '/sitios/:id',
       name: 'site-detail',
       component: () => import('../views/SiteDetailView.vue'),
       props: true,
@@ -40,12 +40,6 @@ const router = createRouter({
       path: '/auth/callback',
       name: 'auth-callback',
       component: AuthCallback,
-    },
-      {
-      path: '/sites/:id',
-      name: 'site-detail',
-      component: SiteDetailView,
-      props: true
     },
     {
       path: '/perfil',

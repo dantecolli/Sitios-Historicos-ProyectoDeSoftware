@@ -31,6 +31,12 @@ class HistoricSiteSchema(SQLAlchemyAutoSchema):
     tags = fields.Method("get_tags")
     imagen = fields.Method("get_image_url")
     gallery = fields.Method("get_gallery_url")
+    rating = fields.Method("get_rating")
+
+    def get_rating(self, obj):
+        if obj:
+            return obj.get_puntuacion_media(obj.id)
+        return None
 
     def get_image_url(self, obj):
         if obj.imagen:
@@ -142,15 +148,17 @@ class SiteFilterSchema(SQLAlchemyAutoSchema):
     long = fields.Float()
     radius = fields.Int()
 
-    # Campos de paginación y ordenamiento (se ignoran en el transform)
+    # Campos de paginación y ordenamiento (se ignoran en el transform, agrego campos adicionales que tal vez rompan la consulta)
     page = fields.Int(load_only=False, dump_only=False)
     per_page = fields.Int(load_only=False, dump_only=False)
-    sort = fields.Str(load_only=False, dump_only=False)
+    order_by = fields.Str(load_only=False, dump_only=False)
+    order = fields.Str(load_only=False, dump_only=False)
+    ordenar_por = fields.Str(load_only=False, dump_only=False)
 
     @post_load
     def transform_filters(self, data, **kwargs):
         # Excluir campos de paginación del resultado transformado
-        pagination_fields = {"page", "per_page", "sort"}
+        pagination_fields = {"page", "per_page", "order_by", "order", "ordenar_por"}
 
         field_mapping = {
             "text": "texto",
@@ -159,8 +167,7 @@ class SiteFilterSchema(SQLAlchemyAutoSchema):
             "province": "provincia",
             "name": "nombre",
             "visible": "visible",
-            "tags": "etiquetas",
-            "order_by": "ordenar_por",
+            "tags": "etiquetas"
         }
 
         transformed = []
@@ -168,13 +175,26 @@ class SiteFilterSchema(SQLAlchemyAutoSchema):
             # Ignorar campos de paginación
             if key in pagination_fields:
                 continue
+                
+            if key == 'tags':
+                if value is None:
+                    continue
 
-            if key == "tags" and value:
-                # Split comma-separated string into list
-                tag_names = [tag.strip() for tag in value.split(",")]
+                value = value.strip()
+
+                # si viene vacío NO hacemos nada
+                if value == "":
+                    continue
+
+                # obtener slugs reales
+                tag_names = [t.strip() for t in value.split(",") if t.strip() != ""]
+                if not tag_names:
+                    continue
+
                 tag_ids = Tag.map_to_id(tag_names)
                 for tag_id in tag_ids:
-                    transformed.append(("etiquetas", tag_id))
+                    transformed.append(('etiquetas', int(tag_id)))
+                continue
 
             elif key in field_mapping:
                 transformed.append((field_mapping[key], value))
@@ -187,12 +207,20 @@ class SiteReviewSchema(SQLAlchemyAutoSchema):
     inserted_at = fields.DateTime(attribute="creado", dump_only=True)
     updated_at = fields.DateTime(attribute="actualizado", dump_only=True)
     user_email = fields.Method("get_user_email")
+    user_alias = fields.Method("get_user_alias")
 
     def get_user_email(self, obj):
         """Obtiene el email del usuario que creó la reseña"""
-        if obj.oauth_user:
+        try:
             return obj.oauth_user.email
-        return "Usuario"
+        except AttributeError:
+            return "Usuario anónimo"
+
+    def get_user_alias(self, obj):
+        """Obtiene el alias del usuario que creó la reseña"""
+        if obj.oauth_user:
+            return obj.oauth_user.name or obj.oauth_user.email
+        return "Anónimo"
 
     class Meta:
         model = SiteReview
