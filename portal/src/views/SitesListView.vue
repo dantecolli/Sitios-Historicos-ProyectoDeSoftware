@@ -67,6 +67,7 @@
           placeholder="Todos los tags"
           label="nombre"
           track-by="slug"
+<<<<<<< HEAD
           class="mb-3"
           @update:model-value="onSearchInput"
         />
@@ -134,10 +135,22 @@
           class="px-4 py-2 bg-red-500 text-white rounded-lg shadow hover:bg-red-600 transition h-fit"
         >
           🔄 Limpiar filtros
+=======
+          @update:model-value= "onSearchInput"
+        />
+        <!-- FAVORITOS  -->
+        <button
+          @click="toggleFavoritos"
+          class="favoritos-btn"
+          :class="{ active: favoritos === 'true' }"
+        >
+          ⭐ Favoritos
+>>>>>>> 191e31edc3cc31031dc500d8cabdf769f52fb2e9
         </button>
       </div>
     </div>
 
+<<<<<<< HEAD
     <!-- CONTENIDO DESKTOP: filtros laterales + listado -->
     <div class="md:flex md:gap-6">
       <!-- FILTROS LATERALES DESKTOP -->
@@ -145,6 +158,15 @@
         v-show="isDesktop"
         class="flex flex-col w-full md:w-1/3 lg:w-1/4 shrink-0 gap-4 mb-0 border-r pr-4"
       >
+=======
+
+    <!-- FILTROS + BOTÓN -->
+    <div class="desktop-filters md:block w-full mb-8">
+
+      <!-- CONTENEDOR DE FILTROS -->
+      <div class=" flex flex-wrap items-center justify-between gap-4">
+
+>>>>>>> 191e31edc3cc31031dc500d8cabdf769f52fb2e9
         <!-- Buscar -->
         <input
           v-model="search"
@@ -188,8 +210,13 @@
           placeholder="Todos los tags"
           label="nombre"
           track-by="slug"
+<<<<<<< HEAD
           class="mb-3"
           @update:model-value="onSearchInput"
+=======
+          class="flex-1 min-w-[200px]"
+          @update:model-value= "onSearchInput"
+>>>>>>> 191e31edc3cc31031dc500d8cabdf769f52fb2e9
         />
 
 
@@ -250,6 +277,18 @@
           <option value="rating_desc">Mejor rankeados</option>
           <option value="rating_asc">Peor rankeados</option>
         </select>
+<<<<<<< HEAD
+=======
+      </div>
+      <!-- FAVORITOS  -->
+      <button
+        @click="toggleFavoritos"
+        class="favoritos-btn"
+        :class="{ active: favoritos === 'true' }"
+      >
+        ⭐ Favoritos
+      </button>
+>>>>>>> 191e31edc3cc31031dc500d8cabdf769f52fb2e9
 
         <!-- BOTÓN LIMPIAR FILTROS -->
         <button
@@ -278,6 +317,7 @@
             />
           </div>
 
+<<<<<<< HEAD
           <!-- PAGINACIÓN -->
           <div
             v-if="totalPages > 1"
@@ -305,6 +345,23 @@
           </div>
         </div>
       </section>
+=======
+    <!-- Mensaje cuando no hay sitios -->
+    <p v-if="!loading && sites.length === 0" class="text-gray-600 text-lg mt-4">
+      No se encontraron sitios con los filtros aplicados.
+    </p>
+
+    <!-- LISTADO -->
+    <div 
+      v-else
+      class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"
+    >
+      <SiteCard 
+        v-for="site in sites" 
+        :key="site.id" 
+        :site="site"
+      />
+>>>>>>> 191e31edc3cc31031dc500d8cabdf769f52fb2e9
     </div>
   </main>
 </template>
@@ -333,6 +390,7 @@ const tags = ref([]);
 const tagsList = ref([]);
 const provincesList = ref([]);
 const orderBy = ref("");
+const favoritos = ref("");
 
 // mapa
 const mapLat = ref(null);
@@ -376,6 +434,7 @@ function loadFiltersFromURL() {
   city.value = route.query.city || "";
   province.value = route.query.province || "";
   orderBy.value = route.query.ordenar_por || "";
+  favoritos.value = route.query.favoritos || "";
 
   page.value = route.query.page ? parseInt(route.query.page) || 1 : 1;
 
@@ -407,12 +466,18 @@ function updateURL() {
       tags: tags.value.length
         ? tags.value.map((t) => t.slug).join(",")
         : undefined,
+<<<<<<< HEAD
       page: page.value || 1,
       lat: mapLat.value !== null ? mapLat.value : undefined,
       lng: mapLng.value !== null ? mapLng.value : undefined,
       radius:
         mapLat.value !== null ? mapRadiusKm.value : undefined,
     },
+=======
+      favoritos: favoritos.value || undefined,
+      page: 1
+    }
+>>>>>>> 191e31edc3cc31031dc500d8cabdf769f52fb2e9
   });
 }
 
@@ -446,6 +511,7 @@ function resetFilters() {
   clearSelectedPointLayers();
 }
 
+<<<<<<< HEAD
 // cambio de página
 function changePage(newPage) {
   if (newPage < 1 || newPage === page.value) return;
@@ -470,6 +536,15 @@ function clearMapPoint() {
 }
 
 // Traer datos auxiliares
+=======
+function toggleFavoritos() {
+  favoritos.value = favoritos.value === "true" ? "" : "true";
+  onSearchInput();
+}
+
+
+//Traer datos
+>>>>>>> 191e31edc3cc31031dc500d8cabdf769f52fb2e9
 async function fetchTags() {
   try {
     const result = await getTags();
@@ -506,6 +581,7 @@ async function loadSites() {
       lat: mapLat.value,
       lng: mapLng.value,
       radius_km: mapLat.value !== null ? mapRadiusKm.value : undefined,
+      favoritos: favoritos.value || undefined,
     };
 
     const result = await getSitios(params);
@@ -727,6 +803,7 @@ watch(mapRadiusKm, () => {
 window.setMapPoint = setMapPoint;
 </script>
 
+<<<<<<< HEAD
 <style scoped>
 .leaflet-container {
   height: 100%;
@@ -740,3 +817,39 @@ window.setMapPoint = setMapPoint;
 }
 
 </style>
+=======
+
+<style scoped>
+  /* Estilo base para que copie el diseño de tus botones actuales */
+  .favoritos-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 12x;          /* igual que px-4 py-2 */
+    font-size: 14px;
+    border: 1px solid #ccc;
+    border-radius: 0px;         /* igual que rounded-lg */
+    cursor: pointer;
+    margin-right: 6px;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+   }
+
+  .favoritos-btn:hover {
+    background-color: #dcdcdc;
+  }
+
+  /* Cuando está activado: amarillo */
+  .favoritos-btn.active {
+    background-color: #ffd54f !important;  /* amarillo clarito */
+    border-color: #e0a800 !important;      /* dorado */
+  }
+  /* Ocultar filtros de escritorio en mobile */
+  @media (max-width: 680px) {
+    .desktop-filters {
+      display: none !important;
+    }
+  }
+
+</style>
+
+>>>>>>> 191e31edc3cc31031dc500d8cabdf769f52fb2e9
