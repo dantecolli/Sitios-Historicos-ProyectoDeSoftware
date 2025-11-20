@@ -236,7 +236,7 @@
               <input
                 type="range"
                 min="1"
-                max="100"
+                max="500"
                 step="1"
                 v-model.number="mapRadiusKm"
                 @change="onSearchInput"
@@ -269,13 +269,14 @@
         ⭐ Favoritos
       </button>
 
-        <!-- BOTÓN LIMPIAR FILTROS -->
-        <button
-          @click="resetFilters"
-          class="px-4 py-2 bg-red-500 text-white rounded-lg shadow hover:bg-red-600 transition h-fit"
-        >
-          🔄 Limpiar filtros
-        </button>
+      <!-- BOTÓN LIMPIAR FILTROS -->
+      <button
+        @click="resetFilters"
+        class="px-4 py-2 bg-red-500 text-white rounded-lg shadow hover:bg-red-600 transition h-fit"
+      >
+        🔄 Limpiar filtros
+      </button>
+    </div>
       <!-- LISTADO + PAGINACIÓN -->
       <section class="flex-1 mt-4 md:mt-0">
         <!-- Mensajes -->
@@ -284,9 +285,11 @@
 
         <!-- LISTADO -->
         <div v-else>
-          <div
-            class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
-          >
+          <p v-if="!loading && sites.length === 0" class="text-gray-600 text-lg mt-4">
+            No se encontraron sitios con los filtros aplicados.
+          </p>
+
+          <div v-else class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             <SiteCard
               v-for="site in sites"
               :key="site.id"
@@ -295,10 +298,7 @@
           </div>
 
           <!-- PAGINACIÓN -->
-          <div
-            v-if="totalPages > 1"
-            class="flex items-center justify-center gap-4 mt-6"
-          >
+          <div v-if="totalPages > 1" class="flex items-center justify-center gap-4 mt-6" >
             <button
               @click="changePage(page - 1)"
               :disabled="page <= 1"
@@ -321,23 +321,6 @@
           </div>
         </div>
       </section>
-    </div>
-    <!-- Mensaje cuando no hay sitios -->
-    <p v-if="!loading && sites.length === 0" class="text-gray-600 text-lg mt-4">
-      No se encontraron sitios con los filtros aplicados.
-    </p>
-
-    <!-- LISTADO -->
-    <div 
-      v-else
-      class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"
-    >
-      <SiteCard 
-        v-for="site in sites" 
-        :key="site.id" 
-        :site="site"
-      />
-    </div>
   </main>
 </template>
 

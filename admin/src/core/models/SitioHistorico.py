@@ -174,8 +174,8 @@ class HistoricSite(BaseModel):
         visible   = args.get("visible")
         etiquetas_id = args.getlist("etiquetas")
         lat = args.get("lat")
-        lng = args.get("lng")
-        radius_km = args.get("radius_km")
+        long = args.get("long")
+        radius = args.get("radius")
 
         if texto:
             q = q.filter(
@@ -204,9 +204,9 @@ class HistoricSite(BaseModel):
             q = q.filter(cls.etiquetas.any(Tag.id.in_(etiquetas_id)))
 
         # --------- filtro por mapa ---------
-        if lat is not None and lng is not None and radius_km:
-            center = geoelements.WKTElement(f"POINT({lng} {lat})", srid=4326)
-            radius_m = float(radius_km) * 1000.0
+        if lat is not None and long is not None and radius:
+            center = geoelements.WKTElement(f"POINT({long} {lat})", srid=4326)
+            radius_m = float(radius) * 1000.0
 
             q = q.filter(
                 ST_DWithin(
