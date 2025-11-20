@@ -196,9 +196,10 @@ class SiteReviewSchema(SQLAlchemyAutoSchema):
 
     def get_user_email(self, obj):
         """Obtiene el email del usuario que creó la reseña"""
-        if obj.oauth_user:
+        try:
             return obj.oauth_user.email
-        return "Usuario"
+        except AttributeError:
+            return "Usuario anónimo"
 
     def get_user_alias(self, obj):
         """Obtiene el alias del usuario que creó la reseña"""
