@@ -148,4 +148,11 @@ export const isFavorite = (siteId) => {
   return apiClient.get(`/sites/${siteId}/is-favorite`)
 }
 
+/**
+ * Verifica si el usuario puede reseñar un sitio, incluye el motivo si no puede
+ */
+export const canReview = (siteId) => {
+  return apiClient.get(`/sites/${siteId}/reviews/me`)
+}
+
 export default apiClient

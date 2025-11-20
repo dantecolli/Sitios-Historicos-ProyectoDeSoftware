@@ -64,6 +64,26 @@ class SiteReview(BaseModel):
         self.moderado_por = user_id
         self.fecha_moderacion = datetime.now()
         db.session.commit()
+    
+    @classmethod
+    def can_review(cls, site_id, oauth_user_id):
+        review = (
+            SiteReview.query
+                .filter(
+                    SiteReview.site_id == site_id,
+                    SiteReview.oauth_user_id == oauth_user_id,
+                    SiteReview.estado.in_(["Pendiente", "Aprobada"])
+                )
+                .first()
+        )
+
+        if review:
+            return {
+                "result": False,
+                "reason": f"Ya tienes una reseña {review.estado}."
+            }
+
+        return {"result": True, "reason": None}
 
     def __repr__(self):
         return f"<SiteReview id={self.id}, site_id={self.site_id}, rating={self.rating}, estado={self.estado}>"

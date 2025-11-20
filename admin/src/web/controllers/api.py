@@ -131,6 +131,9 @@ def sites_indexV2():
 @bp.route("/sites/<int:site_id>", methods=["GET"])
 def get_site(site_id):
     site = HistoricSite.get(id=site_id)
+    if not site:
+        return jsonify({"error": "No se encontro el sitio"}), 404
+    
     site.visit_count()
 
     if site:
@@ -246,6 +249,10 @@ def post_site_review(site_id):
     site = HistoricSite.get(id=site_id)
     if not site:
         return jsonify({"error": "No se encontro el sitio"}), 404
+    
+    from src.core.models.SiteReview import SiteReview
+    if not SiteReview.can_review(site_id=site_id, oauth_user_id=user.id)["result"]:
+        return jsonify({"error": SiteReview.can_review(site_id=site_id, oauth_user_id=user.id)["reason"]}), 400
 
     # Obtener datos del body JSON
     data = request.get_json()
@@ -257,6 +264,18 @@ def post_site_review(site_id):
             jsonify(
                 {"error": "Faltan datos, el rating y el comentario son obligatorios"}
             ),
+            400,
+        )
+    
+    if rating < 1 or rating > 5:
+        return (
+            jsonify({"error": "El rating debe estar entre 1 y 5"}),
+            400,
+        )
+    
+    if len(comment.strip()) < 20 or len(comment) > 1000:
+        return (
+            jsonify({"error": "El comentario debe tener entre 20 y 1000 caracteres"}),
             400,
         )
 
@@ -307,6 +326,18 @@ def update_site_review(site_id, review_id):
             ),
             400,
         )
+    
+    if rating < 1 or rating > 5:
+        return (
+            jsonify({"error": "El rating debe estar entre 1 y 5"}),
+            400,
+        )
+    
+    if len(comment.strip()) < 20 or len(comment) > 1000:
+        return (
+            jsonify({"error": "El comentario debe tener entre 20 y 1000 caracteres"}),
+            400,
+        )
 
     review.update(rating=rating, comment=comment)
 
@@ -335,6 +366,25 @@ def delete_site_review(site_id, review_id):
 
     review.borrado_logico()
     return jsonify({}), 200
+
+@bp.route("/sites/<int:site_id>/reviews/me", methods=["GET"])
+@jwt_required
+def can_I_review(site_id):
+    user_id = request.current_user["user_id"]
+    user = OAuthUser.get_by_id(user_id)
+
+    if not user:
+        return jsonify({"error": "Usuario no encontrado"}), 404
+
+    site = HistoricSite.get(id=site_id)
+    if not site:
+        return jsonify({"error": "No se encontro el sitio"}), 404
+    
+    from src.core.models.SiteReview import SiteReview
+
+    ## True si no hay ninguna reseña pendiente o aprobada
+    res = SiteReview.can_review(site_id=site_id, oauth_user_id=user.id)
+    return jsonify({"response": res}), 200
 
 @bp.route("/me/reviews", methods=["GET"])
 @jwt_required

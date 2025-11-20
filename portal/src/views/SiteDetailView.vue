@@ -12,6 +12,7 @@ import {
   addFavorito,
   removeFavorito,
   isFavorite,
+  canReview,
 } from '@/api/api'
 import L from 'leaflet'
 import "leaflet/dist/leaflet.css";
@@ -55,6 +56,9 @@ const showReviewModal = ref(false)
 const newReviewRating = ref(0)
 const newReviewComment = ref('')
 const submittingReview = ref(false)
+
+const canUserReview = ref(true)
+const canUserReviewMsg = ref('')
 
 // Toast notifications
 const toast = ref({
@@ -148,10 +152,6 @@ const initMap = async () => {
   if (markerInstance) markerInstance.remove();
   markerInstance = L.marker([lat, lon]).addTo(mapInstance);
 };
-
-
-
-
 
 // ---- Carga de datos ----
 const loadSite = async () => {
@@ -282,15 +282,42 @@ const showToast = (message, type = 'success') => {
   }, 5000)
 }
 
+const checkCanReview = async () => {
+  try {
+    const resp = await canReview(site.value.id)
+    const data = resp.data?.response ?? resp.response
+
+    canUserReview.value = data.result
+    canUserReviewMsg.value = data.reason || ''
+
+  } catch (err) {
+    console.error("Error checking canReview:", err)
+    // If the user is logged but the backend denies for some other reason
+    canUserReview.value = false
+    cannotReviewMsg.value = "No puedes reseñar este sitio."
+  }
+}
+
 const openReviewModal = async (rev) => {
   // Verificar si hay sesión iniciada
   if (!isAuthenticated.value) {
     await loginRequiredModalRef.value.handleOpen()
     return
   }
+  if (!canUserReview.value && !rev) {
+    showToast(`No puedes reseñar este sitio: ${canUserReviewMsg.value}`, 'error')
+    return
+  }
 
+  const titleString = rev ? 'Editar reseña' : 'Escribir reseña'
+  const initialRating = rev ? rev.rating : 0
+  const initialComments = rev ? rev.comment : ''
   // Si hay sesión, abrir el modal de reseña
-  const result = await reviewModalRef.value.handleOpenModal('Escribir reseña')
+  const result = await reviewModalRef.value.handleOpenModal(
+    titleString,
+    initialRating,
+    initialComments
+  )
 
   if (!result) return
   if (!rev) { await submitReview(result.rating, result.comment) }
@@ -402,6 +429,10 @@ onMounted(async () => {
     await loadReviews(1)
     await calculateAverageRating()
     await loadFavorite()
+
+    if (isAuthenticated.value) {
+      await checkCanReview()
+    }
   }
 })
 
@@ -758,6 +789,10 @@ watch(
   color: white;
   border-radius: 8px;
   cursor: pointer;
+}
+.review-btn.disabled {
+  background: #888;   /* grey */
+  cursor: not-allowed;
 }
 .rating-summary {
   text-align: center;
