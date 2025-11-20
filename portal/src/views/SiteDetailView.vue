@@ -16,7 +16,9 @@ import {
 } from '@/api/api'
 import L from 'leaflet'
 import "leaflet/dist/leaflet.css";
+import { useToast } from '@/composables/toast'
 
+const { showToast } = useToast()
 
 delete L.Icon.Default.prototype._getIconUrl;
 
@@ -59,13 +61,6 @@ const submittingReview = ref(false)
 
 const canUserReview = ref(true)
 const canUserReviewMsg = ref('')
-
-// Toast notifications
-const toast = ref({
-  show: false,
-  message: '',
-  type: 'success', // 'success' | 'error' | 'info'
-})
 
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 
@@ -275,13 +270,6 @@ const toggleFavorite = async () => {
 }
 
 // ---- Reseñas: crear ----
-const showToast = (message, type = 'success') => {
-  toast.value = { show: true, message, type }
-  setTimeout(() => {
-    toast.value.show = false
-  }, 5000)
-}
-
 const checkCanReview = async () => {
   try {
     const resp = await canReview(site.value.id)
@@ -639,13 +627,6 @@ watch(
     
     <!-- MODAL DE LOGIN REQUERIDO -->
     <LoginRequiredModal ref="loginRequiredModalRef"/>
-    
-    <!-- TOAST NOTIFICATIONS -->
-    <Transition name="toast">
-      <div v-if="toast.show" :class="['toast-notification', `toast-${toast.type}`]">
-        {{ toast.message }}
-      </div>
-    </Transition>
   </div>
 </template>
 
@@ -889,58 +870,5 @@ watch(
 .leaflet-container {
   height: 100% !important;
   width: 100% !important;
-}
-
-/* TOAST NOTIFICATIONS */
-.toast-notification {
-  position: fixed;
-  top: 20px;
-  right: 20px;
-  min-width: 300px;
-  max-width: 500px;
-  padding: 1rem 1.5rem;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  z-index: 9999;
-  font-weight: 500;
-  line-height: 1.5;
-}
-
-.toast-success {
-  background: #10b981;
-  color: white;
-}
-
-.toast-error {
-  background: #ef4444;
-  color: white;
-}
-
-.toast-info {
-  background: #3b82f6;
-  color: white;
-}
-
-.toast-enter-active,
-.toast-leave-active {
-  transition: all 0.3s ease;
-}
-
-.toast-enter-from {
-  opacity: 0;
-  transform: translateY(-20px);
-}
-
-.toast-leave-to {
-  opacity: 0;
-  transform: translateX(100px);
-}
-
-@media (max-width: 768px) {
-  .toast-notification {
-    right: 10px;
-    left: 10px;
-    min-width: auto;
-  }
 }
 </style>
