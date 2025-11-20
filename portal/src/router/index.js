@@ -1,6 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
-import ApiTestView from '../views/ApiTestView.vue'
 import AuthCallback from '../views/AuthCallback.vue'
 import SiteDetailView from '../views/SiteDetailView.vue'
 import SitesListView from '../views/SitesListView.vue'
