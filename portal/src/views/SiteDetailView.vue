@@ -343,7 +343,7 @@ const submitEditReview = async (rev, rating, comment) => {
     })
 
     showReviewModal.value = false
-    showToast('¡Reseña editada exitosamente!', 'success')
+    showToast('¡Reseña editada exitosamente! Será revisada por moderadores antes de publicarse.', 'success')
 
     // Recargar reseñas y promedio
     await loadReviews(1)
