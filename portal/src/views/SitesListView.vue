@@ -67,7 +67,6 @@
           placeholder="Todos los tags"
           label="nombre"
           track-by="slug"
-<<<<<<< HEAD
           class="mb-3"
           @update:model-value="onSearchInput"
         />
@@ -135,7 +134,6 @@
           class="px-4 py-2 bg-red-500 text-white rounded-lg shadow hover:bg-red-600 transition h-fit"
         >
           🔄 Limpiar filtros
-=======
           @update:model-value= "onSearchInput"
         />
         <!-- FAVORITOS  -->
@@ -145,12 +143,10 @@
           :class="{ active: favoritos === 'true' }"
         >
           ⭐ Favoritos
->>>>>>> 191e31edc3cc31031dc500d8cabdf769f52fb2e9
         </button>
       </div>
     </div>
 
-<<<<<<< HEAD
     <!-- CONTENIDO DESKTOP: filtros laterales + listado -->
     <div class="md:flex md:gap-6">
       <!-- FILTROS LATERALES DESKTOP -->
@@ -158,15 +154,6 @@
         v-show="isDesktop"
         class="flex flex-col w-full md:w-1/3 lg:w-1/4 shrink-0 gap-4 mb-0 border-r pr-4"
       >
-=======
-
-    <!-- FILTROS + BOTÓN -->
-    <div class="desktop-filters md:block w-full mb-8">
-
-      <!-- CONTENEDOR DE FILTROS -->
-      <div class=" flex flex-wrap items-center justify-between gap-4">
-
->>>>>>> 191e31edc3cc31031dc500d8cabdf769f52fb2e9
         <!-- Buscar -->
         <input
           v-model="search"
@@ -210,13 +197,8 @@
           placeholder="Todos los tags"
           label="nombre"
           track-by="slug"
-<<<<<<< HEAD
-          class="mb-3"
-          @update:model-value="onSearchInput"
-=======
           class="flex-1 min-w-[200px]"
           @update:model-value= "onSearchInput"
->>>>>>> 191e31edc3cc31031dc500d8cabdf769f52fb2e9
         />
 
 
@@ -277,9 +259,7 @@
           <option value="rating_desc">Mejor rankeados</option>
           <option value="rating_asc">Peor rankeados</option>
         </select>
-<<<<<<< HEAD
-=======
-      </div>
+      </aside>
       <!-- FAVORITOS  -->
       <button
         @click="toggleFavoritos"
@@ -288,7 +268,6 @@
       >
         ⭐ Favoritos
       </button>
->>>>>>> 191e31edc3cc31031dc500d8cabdf769f52fb2e9
 
         <!-- BOTÓN LIMPIAR FILTROS -->
         <button
@@ -317,7 +296,6 @@
             />
           </div>
 
-<<<<<<< HEAD
           <!-- PAGINACIÓN -->
           <div
             v-if="totalPages > 1"
@@ -345,7 +323,6 @@
           </div>
         </div>
       </section>
-=======
     <!-- Mensaje cuando no hay sitios -->
     <p v-if="!loading && sites.length === 0" class="text-gray-600 text-lg mt-4">
       No se encontraron sitios con los filtros aplicados.
@@ -361,7 +338,6 @@
         :key="site.id" 
         :site="site"
       />
->>>>>>> 191e31edc3cc31031dc500d8cabdf769f52fb2e9
     </div>
   </main>
 </template>
@@ -466,18 +442,14 @@ function updateURL() {
       tags: tags.value.length
         ? tags.value.map((t) => t.slug).join(",")
         : undefined,
-<<<<<<< HEAD
       page: page.value || 1,
       lat: mapLat.value !== null ? mapLat.value : undefined,
       lng: mapLng.value !== null ? mapLng.value : undefined,
       radius:
         mapLat.value !== null ? mapRadiusKm.value : undefined,
-    },
-=======
       favoritos: favoritos.value || undefined,
       page: 1
     }
->>>>>>> 191e31edc3cc31031dc500d8cabdf769f52fb2e9
   });
 }
 
@@ -511,7 +483,6 @@ function resetFilters() {
   clearSelectedPointLayers();
 }
 
-<<<<<<< HEAD
 // cambio de página
 function changePage(newPage) {
   if (newPage < 1 || newPage === page.value) return;
@@ -536,7 +507,6 @@ function clearMapPoint() {
 }
 
 // Traer datos auxiliares
-=======
 function toggleFavoritos() {
   favoritos.value = favoritos.value === "true" ? "" : "true";
   onSearchInput();
@@ -544,7 +514,6 @@ function toggleFavoritos() {
 
 
 //Traer datos
->>>>>>> 191e31edc3cc31031dc500d8cabdf769f52fb2e9
 async function fetchTags() {
   try {
     const result = await getTags();
@@ -803,7 +772,6 @@ watch(mapRadiusKm, () => {
 window.setMapPoint = setMapPoint;
 </script>
 
-<<<<<<< HEAD
 <style scoped>
 .leaflet-container {
   height: 100%;
@@ -816,10 +784,6 @@ window.setMapPoint = setMapPoint;
   text-align: left;
 }
 
-</style>
-=======
-
-<style scoped>
   /* Estilo base para que copie el diseño de tus botones actuales */
   .favoritos-btn {
     display: inline-flex;
@@ -852,4 +816,3 @@ window.setMapPoint = setMapPoint;
 
 </style>
 
->>>>>>> 191e31edc3cc31031dc500d8cabdf769f52fb2e9
