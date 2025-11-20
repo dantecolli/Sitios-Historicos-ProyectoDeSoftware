@@ -156,6 +156,7 @@ import SiteCard from '@/components/SiteCard.vue' // ajustá la ruta si es otra
 import { computed, reactive, ref, onMounted, watch } from 'vue'
 import axios from 'axios'
 import { useAuthStore } from '@/stores/auth'
+import { getFavoritos, getMyReviews } from '@/api/api'
 
 const authStore = useAuthStore()
 
@@ -206,13 +207,14 @@ const API_BASE = import.meta.env.VITE_API_URL // ajustá si usás VITE_API_URL d
 const fetchReviews = async () => {
   reviews.loading = true
   try {
-    const res = await axios.get(`${API_BASE}/me/reviews`, {
+    const res = await getMyReviews({
         params: { page: reviews.page, order: reviews.order }
     })
     reviews.items = res.data.items
     reviews.page = res.data.page
     reviews.pages = res.data.pages
     reviews.total = res.data.total
+    
   } finally {
     reviews.loading = false
   }
@@ -221,7 +223,7 @@ const fetchReviews = async () => {
 const fetchFavorites = async () => {
   favorites.loading = true
   try {
-    const res = await axios.get(`${API_BASE}/me/favorites`, {
+    const res = await getFavoritos({
       params: {
         page: favorites.page,
         per_page: 25,

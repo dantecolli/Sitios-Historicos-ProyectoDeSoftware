@@ -427,6 +427,8 @@ def get_my_reviews():
             "rejection_reason": r.motivo_rechazo,  
         })
 
+    print(items)
+    
     return jsonify({
         "items": items,
         "page": pagination.page,

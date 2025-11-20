@@ -142,6 +142,13 @@ export const getFavoritos = () => {
 }
 
 /**
+ * Obtiene las reseñas del usuario
+ */
+export const getMyReviews = (params = {}) => {
+  return apiClient.get('/me/reviews', { params })
+}
+
+/**
  * Verifica si un sitio está en favoritos
  */
 export const isFavorite = (siteId) => {
