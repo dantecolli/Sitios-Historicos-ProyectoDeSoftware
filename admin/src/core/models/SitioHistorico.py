@@ -170,15 +170,9 @@ class HistoricSite(BaseModel):
         ciudad = args.get("ciudad")
         provincia = args.get("provincia")
         categoria = args.get("categoria")
-<<<<<<< HEAD
-        estado = args.get("estado")
-        visible = args.get("visible")
-        etiquetas_id = args.getlist("etiquetas") if args.get("etiquetas") else None
-=======
         estado    = args.get("estado")
         visible   = args.get("visible")
         etiquetas_id = args.getlist("etiquetas")
->>>>>>> feature/site-list
 
         if texto:
             q = q.filter(
