@@ -22,3 +22,15 @@ a,
   }
 }
 
+/* Mostrar el botón solo en mobile */
+.mobile-filters-btn {
+  display: block;
+}
+
+/* Ocultar en desktop (≥ 768px) */
+@media (min-width: 680px) {
+  .mobile-filters-btn {
+    display: none !important;
+  }
+}
+

@@ -1,7 +1,9 @@
 <script setup>
-import { computed } from "vue";
-import { RouterLink } from "vue-router";
 
+import { computed } from "vue";
+import { RouterLink, useRoute } from "vue-router";
+
+const route = useRoute();
 const props = defineProps({
   site: {
     type: Object,
@@ -37,7 +39,7 @@ const imageUrl = computed(() => {
 </script>
 
 <template>
-  <RouterLink :to="`/sites/${site.id}`" class="site-card">
+  <RouterLink :to="{ name: 'site-detail', params: { id: site.id }, query: route.query }" class="site-card">
     <div class="card h-100">
       <div class="card-content">
         <div class="card-body">
