@@ -149,8 +149,6 @@ const initMap = async () => {
   const lat = site.value.latitud || site.value.lat;
   const lon = site.value.longitud || site.value.long;
 
-  console.log("COORDENADAS:", lat, lon);
-
   if (!lat || !lon) return;
 
   if (!mapInstance) {
@@ -182,14 +180,11 @@ const loadSite = async () => {
   siteError.value = null
   try {
     const id = Number(route.params.id)
-    console.log('Loading site with ID:', id)
     if (!id || isNaN(id)) {
       throw new Error('ID de sitio inválido')
     }
     const response = await getSitioById(id)
-    console.log('Site response:', response)
     site.value = response.data || response
-    console.log('Site loaded:', site.value)
   } catch (err) {
     console.error('Error loading site:', err)
     siteError.value = err.response?.data?.message || 'No se pudo cargar el sitio.'
@@ -205,7 +200,6 @@ const loadReviews = async (page = 1) => {
     const response = await getReviews(site.value.id, { page, per_page: 25 })
     const data = response.data || response
     reviews.value = data.data || []
-    console.log('Reviews loaded:', reviews.value)
     reviewsMeta.value = data.meta || {
       page,
       per_page: 25,
@@ -489,8 +483,6 @@ const checkReviewsEnabled = async () => {
 }
 
 onMounted(async () => {
-  /// List authStore attributes
-  console.log('AuthStore:', authStore)
   await loadSite()
   await checkReviewsEnabled()
 
@@ -675,7 +667,7 @@ watch(
           class="review-item"
         >
           <div class="review-head">
-            <strong>{{ rev.user_alias || 'Usuario' }} <span v-if="rev.user_email === authStore.user.email">(usted)</span> </strong>
+            <strong>{{ rev.user_alias || 'Usuario' }} <span v-if="isAuthenticated && rev.user_email === authStore.user.email">(usted)</span> </strong>
             <span>{{ rev.rating }}★</span>
           </div>
 
@@ -686,7 +678,7 @@ watch(
           <p class="review-text">{{ rev.comment }}</p>
           <div style="display:flex; justify-content:flex-end; margin-top:0.5rem;">
             <button
-              v-if="reviewsEnabled && rev.user_email === authStore.user.email"
+              v-if="isAuthenticated && reviewsEnabled && rev.user_email === authStore.user.email"
               class="review-btn"
               @click="openReviewModal(rev)"
             >

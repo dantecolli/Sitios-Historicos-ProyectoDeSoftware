@@ -1,4 +1,4 @@
-from marshmallow import fields, post_load
+from marshmallow import EXCLUDE, fields, post_load, pre_load
 from marshmallow_sqlalchemy import SQLAlchemyAutoSchema
 from src.core.models.SitioHistorico import HistoricSite
 from src.core.models.Tag import Tag
@@ -155,6 +155,20 @@ class SiteFilterSchema(SQLAlchemyAutoSchema):
     order_by = fields.Str(load_only=False, dump_only=False)
     order = fields.Str(load_only=False, dump_only=False)
     ordenar_por = fields.Str(load_only=False, dump_only=False)
+    
+    class Meta:
+        unknown = EXCLUDE
+        
+    @pre_load
+    def log_unknown_fields(self, data, **kwargs):
+        valid_fields = set(self.fields.keys())
+        incoming_fields = set(data.keys())
+        unknown = incoming_fields - valid_fields
+
+        if unknown:
+            print("Unknown fields excluded by schema:", unknown)
+
+        return data
 
     @post_load
     def transform_filters(self, data, **kwargs):
