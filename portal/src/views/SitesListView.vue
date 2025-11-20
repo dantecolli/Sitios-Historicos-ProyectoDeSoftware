@@ -15,7 +15,7 @@
 
     <!-- Panel de filtros en mobile -->
     <div
-      v-if="showFilters && !isDesktop"
+      v-show="showFilters && !isDesktop"
       class="fixed inset-0 bg-white z-50 p-4 overflow-y-auto"
     >
       <button
@@ -740,10 +740,18 @@ onMounted(async () => {
 
 // cuando se abre el panel mobile, inicializamos el mapa si aún no existe
 watch(showFilters, async (open) => {
-  if (open && !isDesktop.value && !mobileMap.value) {
+  if (open && !isDesktop.value) {
     await nextTick();
-    mobileMap.value = initMap("map-mobile", "mobile");
+
+    if (!mobileMap.value) {
+      mobileMap.value = initMap("map-mobile", "mobile");
+    } else {
+      // Leaflet + contenedor que estuvo oculto
+      mobileMap.value.invalidateSize();
+    }
+
     updateMarkers();
+
   }
 });
 
