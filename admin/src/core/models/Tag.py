@@ -110,8 +110,13 @@ class Tag(BaseModel):
         Devuelve los IDs de los tags que coinciden con los slugs dados.
         """
         tags = cls.query.filter(cls.slug.in_(tag_names)).all()
+<<<<<<< HEAD
         return [str(tag.id) for tag in tags]
 
+=======
+        return [(tag.id) for tag in tags]
+    
+>>>>>>> feature/site-list
     @classmethod
     def map_to_name(cls, tag_ids) -> list:
         """

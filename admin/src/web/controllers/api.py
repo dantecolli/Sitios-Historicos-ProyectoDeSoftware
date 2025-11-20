@@ -40,28 +40,49 @@ def index():
 ## SITIOS
 @bp.route("/sites", methods=["GET"])
 def sites_index():
-    # Obtener parámetros de paginación directamente (no van al schema)
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", 25, type=int)
-    order_by = request.args.get("order_by")
-    
-    args = site_filter_schema.load(request.args)
-    sites = HistoricSite.buscar_paginado(args, page, per_page, order_by)
 
-    return (
-        jsonify(
-            {
-                "data": sites_schema.dump(sites.items),
-                "meta": {
-                    "page": page,
-                    "per_page": per_page,
-                    "total": sites.total,
-                    "pages": sites.pages,
-                },
-            }
-        ),
-        200,
-    )
+    # Filtros validados
+    args = site_filter_schema.load(request.args)
+
+    # Buscar + filtrar + paginar (lo hace el modelo)
+    paginated = HistoricSite.buscar_paginado(args, page, per_page)
+
+    # Esto es una LISTA de Python
+    items = paginated.items
+
+    order_by = args.get("ordenar_por")
+
+    # ---- ORDENAMIENTO EN PYTHON ----
+    if order_by == "fecha_asc":
+        items = sorted(items, key=lambda s: s.creado)
+
+    elif order_by == "fecha_desc":
+        items = sorted(items, key=lambda s: s.creado, reverse=True)
+
+    elif order_by == "nombre_asc":
+        items = sorted(items, key=lambda s: s.nombre.lower())
+
+    elif order_by == "nombre_desc":
+        items = sorted(items, key=lambda s: s.nombre.lower(), reverse=True)
+
+    elif order_by == "ranking_asc":
+        items = sorted(items, key=lambda s: s.visits)
+
+    elif order_by == "ranking_desc":
+        items = sorted(items, key=lambda s: s.visits, reverse=True)
+
+    # devolver la misma metadata de paginate
+    return jsonify({
+        "data": sites_schema.dump(items),
+        "meta": {
+            "page": paginated.page,
+            "per_page": paginated.per_page,
+            "total": paginated.total,
+            "pages": paginated.pages
+        }
+    }), 200
 
 
 @bp.route("/sites/<int:site_id>", methods=["GET"])
@@ -441,3 +462,4 @@ def provincias_index():
     provincias = [p[0] for p in provincias if p[0]]
 
     return jsonify({"data": provincias}), 200
+
