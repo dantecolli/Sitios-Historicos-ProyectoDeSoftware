@@ -71,28 +71,45 @@
           @update:model-value="onSearchInput"
         />
 
-        <!-- MAPA (placeholder para búsqueda visual) -->
+  
+
+        <!-- MAPA (búsqueda visual) -->
         <div class="border rounded p-3">
           <p class="text-sm font-semibold mb-2">Búsqueda en mapa</p>
-          <div
-            id="map-mobile"
-            class="h-48 bg-gray-200 mb-2 flex items-center justify-center text-xs text-gray-700"
-          >
-            Mapa aquí (integrar Leaflet/Mapbox y llamar a
-            <code>setMapPoint(lat, lng)</code>)
+
+          <div id="map-mobile" class="mb-2 rounded overflow-hidden border border-red-500" style="height: 260px; background: lightgray;">
+            <!-- Si ves este texto es que Leaflet no se está montando -->
+            Mapa (debug)
           </div>
-          <div class="flex gap-2 text-xs text-gray-600 items-center">
-            <span v-if="mapLat !== null && mapLng !== null">
-              Punto seleccionado: {{ mapLat.toFixed(3) }},
-              {{ mapLng.toFixed(3) }}
-            </span>
-            <button
-              v-if="mapLat !== null && mapLng !== null"
-              @click="clearMapPoint"
-              class="ml-auto px-2 py-1 border rounded"
-            >
-              Quitar punto
-            </button>
+
+          <div class="flex flex-col gap-2 text-xs text-gray-600">
+            <div class="flex items-center gap-2">
+              <span v-if="mapLat !== null && mapLng !== null">
+                Punto: {{ mapLat.toFixed(3) }}, {{ mapLng.toFixed(3) }}
+              </span>
+              <button
+                v-if="mapLat !== null && mapLng !== null"
+                @click="clearMapPoint"
+                class="ml-auto px-2 py-1 border rounded"
+              >
+                Quitar punto
+              </button>
+            </div>
+
+            <!-- Radio de búsqueda -->
+            <div class="flex flex-col gap-1">
+              <label class="text-xs font-semibold">
+                Radio de búsqueda: {{ mapRadiusKm }} km
+              </label>
+              <input
+                type="range"
+                min="1"
+                max="100"
+                step="1"
+                v-model.number="mapRadiusKm"
+                @change="onSearchInput"
+              />
+            </div>
           </div>
         </div>
 
@@ -123,10 +140,10 @@
 
     <!-- CONTENIDO DESKTOP: filtros laterales + listado -->
     <div class="md:flex md:gap-6">
-      <!-- FILTROS LATERALES DESKTOP (solo se renderiza en escritorio) -->
+      <!-- FILTROS LATERALES DESKTOP -->
       <aside
-        v-if="isDesktop"
-        class="flex flex-col w-1/3 lg:w-1/4 shrink-0 gap-4 mb-0 border-r pr-4"
+        v-show="isDesktop"
+        class="flex flex-col w-full md:w-1/3 lg:w-1/4 shrink-0 gap-4 mb-0 border-r pr-4"
       >
         <!-- Buscar -->
         <input
@@ -175,28 +192,47 @@
           @update:model-value="onSearchInput"
         />
 
-        <!-- MAPA (placeholder búsqueda visual) -->
+
+        <!-- MAPA (búsqueda visual) -->
         <div class="border rounded p-3 mb-3">
           <p class="text-sm font-semibold mb-2">Búsqueda en mapa</p>
+
           <div
             id="map-desktop"
-            class="h-48 bg-gray-200 mb-2 flex items-center justify-center text-xs text-gray-700"
+            class="mb-2 rounded overflow-hidden border border-red-500"
+            style="height: 260px; background: lightgray;"
           >
-            Mapa aquí (integrar Leaflet/Mapbox y llamar a
-            <code>setMapPoint(lat, lng)</code>)
+            Mapa (debug)
           </div>
-          <div class="flex gap-2 text-xs text-gray-600 items-center">
-            <span v-if="mapLat !== null && mapLng !== null">
-              Punto seleccionado: {{ mapLat.toFixed(3) }},
-              {{ mapLng.toFixed(3) }}
-            </span>
-            <button
-              v-if="mapLat !== null && mapLng !== null"
-              @click="clearMapPoint"
-              class="ml-auto px-2 py-1 border rounded"
-            >
-              Quitar punto
-            </button>
+
+
+          <div class="flex flex-col gap-2 text-xs text-gray-600">
+            <div class="flex items-center gap-2">
+              <span v-if="mapLat !== null && mapLng !== null">
+                Punto: {{ mapLat.toFixed(3) }}, {{ mapLng.toFixed(3) }}
+              </span>
+              <button
+                v-if="mapLat !== null && mapLng !== null"
+                @click="clearMapPoint"
+                class="ml-auto px-2 py-1 border rounded"
+              >
+                Quitar punto
+              </button>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <label class="text-xs font-semibold">
+                Radio de búsqueda: {{ mapRadiusKm }} km
+              </label>
+              <input
+                type="range"
+                min="1"
+                max="100"
+                step="1"
+                v-model.number="mapRadiusKm"
+                @change="onSearchInput"
+              />
+            </div>
           </div>
         </div>
 
@@ -225,7 +261,7 @@
       </aside>
 
       <!-- LISTADO + PAGINACIÓN -->
-      <section class="flex-1">
+      <section class="flex-1 mt-4 md:mt-0">
         <!-- Mensajes -->
         <p v-if="loading">Cargando sitios...</p>
         <p v-else-if="error" class="text-red-600">Error: {{ error }}</p>
@@ -274,15 +310,18 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, watch } from "vue";
+import { ref, onMounted, onUnmounted, watch, nextTick } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import Multiselect from "vue-multiselect";
 import "vue-multiselect/dist/vue-multiselect.min.css";
 import SiteCard from "../components/SiteCard.vue";
 import { getSitios, getTags, getProvincias } from "../api/api";
 
-console.log("MONTANDO SitesListView...");
-
+// Leaflet
+import * as L from "leaflet";
+const DEFAULT_LAT = -34.6037;
+const DEFAULT_LNG = -58.3816;
+const DEFAULT_RADIUS_KM = 100; 
 const sites = ref([]);
 const loading = ref(false);
 const error = ref("");
@@ -298,7 +337,17 @@ const orderBy = ref("");
 // mapa
 const mapLat = ref(null);
 const mapLng = ref(null);
-const mapRadiusKm = ref(5); // valor por defecto
+const mapRadiusKm = ref(100); // km
+
+// refs para mapas Leaflet
+const desktopMap = ref(null);
+const mobileMap = ref(null);
+
+// capas para markers + punto seleccionado
+let desktopMarkersLayer = null;
+let mobileMarkersLayer = null;
+let desktopSelectedLayer = null;
+let mobileSelectedLayer = null;
 
 // paginación
 const page = ref(1);
@@ -315,9 +364,7 @@ const router = useRouter();
 let debounceTimer = null;
 
 function updateIsDesktop() {
-  // 768px = breakpoint md típico
   isDesktop.value = window.innerWidth >= 768;
-  // si paso a desktop cierro panel mobile
   if (isDesktop.value) {
     showFilters.value = false;
   }
@@ -339,8 +386,8 @@ function loadFiltersFromURL() {
     route.query.lng !== undefined ? parseFloat(route.query.lng) : null;
   mapRadiusKm.value =
     route.query.radius !== undefined
-      ? parseFloat(route.query.radius)
-      : mapRadiusKm.value;
+      ? parseFloat(route.query.radius) || 100
+      : 100;
 
   // Reconstruir tags DESPUÉS de cargar tagsList
   if (route.query.tags && tagsList.value.length > 0) {
@@ -363,14 +410,14 @@ function updateURL() {
       page: page.value || 1,
       lat: mapLat.value !== null ? mapLat.value : undefined,
       lng: mapLng.value !== null ? mapLng.value : undefined,
-      radius: mapLat.value !== null ? mapRadiusKm.value : undefined,
+      radius:
+        mapLat.value !== null ? mapRadiusKm.value : undefined,
     },
   });
 }
 
 // Cuando cambia algún filtro
 function onSearchInput() {
-  // cada vez que cambio filtros, vuelvo a página 1
   page.value = 1;
 
   clearTimeout(debounceTimer);
@@ -388,13 +435,15 @@ function resetFilters() {
   tags.value = [];
   mapLat.value = null;
   mapLng.value = null;
+  mapRadiusKm.value = 100;
 
   page.value = 1;
 
   router.replace({ query: {} });
-
-  // en mobile también cierro panel
   showFilters.value = false;
+
+  // también limpiamos capas de mapa
+  clearSelectedPointLayers();
 }
 
 // cambio de página
@@ -409,6 +458,7 @@ function setMapPoint(lat, lng) {
   mapLat.value = lat;
   mapLng.value = lng;
   onSearchInput();
+  drawSelectedPointOnMaps(true);
 }
 
 // Limpiar punto de mapa
@@ -416,9 +466,10 @@ function clearMapPoint() {
   mapLat.value = null;
   mapLng.value = null;
   onSearchInput();
+  clearSelectedPointLayers();
 }
 
-// Traer datos
+// Traer datos auxiliares
 async function fetchTags() {
   try {
     const result = await getTags();
@@ -438,8 +489,8 @@ async function fetchProvinces() {
   }
 }
 
+// Llamada principal
 async function loadSites() {
-  console.log("loadSites() llamado!");
   loading.value = true;
   error.value = "";
 
@@ -460,28 +511,157 @@ async function loadSites() {
     const result = await getSitios(params);
     const data = result.data;
 
+    // tu API: { data: [...], meta: { page, pages, per_page, total } }
     sites.value = data.data ?? data.results ?? [];
 
-    // distintos posibles formatos de paginación
     if (data.meta) {
       totalPages.value =
-        data.meta.last_page || data.meta.total_pages || totalPages.value;
+        data.meta.pages ||
+        data.meta.last_page ||
+        data.meta.total_pages ||
+        1;
     } else if (data.last_page) {
       totalPages.value = data.last_page;
     } else if (data.total_pages) {
       totalPages.value = data.total_pages;
     } else {
-      // fallback: asumimos al menos una página
       totalPages.value = Math.max(page.value, 1);
     }
+
+    // actualizar marcadores del mapa
+    updateMarkers();
   } catch (err) {
-    error.value = err.message;
+    console.error(err);
+    error.value = err.message || "Error al cargar sitios";
   } finally {
     loading.value = false;
   }
 }
 
-// Orden correcto al iniciar
+/* ===========================
+   LEAFLET: inicialización mapa
+   =========================== */
+
+function initMap(containerId, type) {
+  const el = document.getElementById(containerId);
+  if (!el) {
+    console.log("initMap -> containerId:", containerId, "el:", el);
+    return null;
+  }
+
+  const map = L.map(el, {
+    zoomControl: true,
+  }).setView([-34.6037, -58.3816], 5); // centro aproximado AR
+
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: "&copy; OpenStreetMap contributors",
+  }).addTo(map);
+
+  // clic en mapa => setea punto y dispara búsqueda
+  map.on("click", (e) => {
+    setMapPoint(e.latlng.lat, e.latlng.lng);
+  });
+
+  // según tipo, guardamos layerGroup para markers
+  if (type === "desktop") {
+    desktopMarkersLayer = L.layerGroup().addTo(map);
+  } else {
+    mobileMarkersLayer = L.layerGroup().addTo(map);
+  }
+
+  // si ya hay punto seleccionado por URL, lo dibujamos
+  if (mapLat.value !== null && mapLng.value !== null) {
+    drawSelectedPointOnMaps();
+  }
+
+  return map;
+}
+
+// Dibuja/actualiza el círculo + marker en ambos mapas
+function drawSelectedPointOnMaps(centerMap = false) {
+  clearSelectedPointLayers();
+
+  if (mapLat.value === null || mapLng.value === null) return;
+
+  const latlng = [mapLat.value, mapLng.value];
+  const radiusMeters = mapRadiusKm.value * 1000;
+
+  if (desktopMap.value) {
+    desktopSelectedLayer = L.layerGroup().addTo(desktopMap.value);
+
+    L.circle(latlng, { radius: radiusMeters }).addTo(desktopSelectedLayer);
+
+    if (centerMap) {
+      const currentZoom = desktopMap.value.getZoom
+        ? desktopMap.value.getZoom()
+        : 10;
+      desktopMap.value.setView(latlng, currentZoom);
+    }
+
+  }
+
+  if (mobileMap.value) {
+    mobileSelectedLayer = L.layerGroup().addTo(mobileMap.value);
+
+      L.circle(latlng, { radius: radiusMeters }).addTo(mobileSelectedLayer);
+
+    if (centerMap) {
+      const currentZoom = mobileMap.value.getZoom
+        ? mobileMap.value.getZoom()
+        : 10;
+      mobileMap.value.setView(latlng, currentZoom);
+    }
+  }
+}
+
+// Borrar capas de punto seleccionado
+function clearSelectedPointLayers() {
+  if (desktopMap.value && desktopSelectedLayer) {
+    desktopMap.value.removeLayer(desktopSelectedLayer);
+    desktopSelectedLayer = null;
+  }
+  if (mobileMap.value && mobileSelectedLayer) {
+    mobileMap.value.removeLayer(mobileSelectedLayer);
+    mobileSelectedLayer = null;
+  }
+}
+
+// Poner marcadores de los sitios en el mapa
+function updateMarkers() {
+  const currentSites = sites.value || [];
+
+  if (desktopMap.value && desktopMarkersLayer) {
+    desktopMarkersLayer.clearLayers();
+    currentSites.forEach((s) => {
+      if (s.lat !== undefined && s.long !== undefined) {
+        L.marker([s.lat, s.long])
+          .bindPopup(
+            `<strong>${s.name}</strong><br>${s.city}, ${s.province}`
+          )
+          .addTo(desktopMarkersLayer);
+      }
+    });
+  }
+
+  if (mobileMap.value && mobileMarkersLayer) {
+    mobileMarkersLayer.clearLayers();
+    currentSites.forEach((s) => {
+      if (s.lat !== undefined && s.long !== undefined) {
+        L.marker([s.lat, s.long])
+          .bindPopup(
+            `<strong>${s.name}</strong><br>${s.city}, ${s.province}`
+          )
+          .addTo(mobileMarkersLayer);
+      }
+    });
+  }
+}
+
+/* ===========================
+   Ciclo de vida
+   =========================== */
+
 onMounted(async () => {
   updateIsDesktop();
   window.addEventListener("resize", updateIsDesktop);
@@ -489,11 +669,42 @@ onMounted(async () => {
   await fetchTags();
   await fetchProvinces();
   loadFiltersFromURL();
+
+  // Esperar al DOM para inicializar mapas
+  await nextTick();
+
+  if (isDesktop.value) {
+    desktopMap.value = initMap("map-desktop", "desktop");
+  }
+
+  if (!isDesktop.value && showFilters.value) {
+    mobileMap.value = initMap("map-mobile", "mobile");
+  }
+
   await loadSites();
+});
+
+
+// cuando se abre el panel mobile, inicializamos el mapa si aún no existe
+watch(showFilters, async (open) => {
+  if (open && !isDesktop.value && !mobileMap.value) {
+    await nextTick();
+    mobileMap.value = initMap("map-mobile", "mobile");
+    updateMarkers();
+  }
 });
 
 onUnmounted(() => {
   window.removeEventListener("resize", updateIsDesktop);
+
+  if (desktopMap.value) {
+    desktopMap.value.remove();
+    desktopMap.value = null;
+  }
+  if (mobileMap.value) {
+    mobileMap.value.remove();
+    mobileMap.value = null;
+  }
 });
 
 // Si cambia la URL (back/forward, compartir link, etc.) recargo filtros y sitios
@@ -505,6 +716,27 @@ watch(
   }
 );
 
+// Si cambia el radio, redibujar círculo (además de disparar búsqueda por @change)
+watch(mapRadiusKm, () => {
+  if (mapLat.value !== null && mapLng.value !== null) {
+    drawSelectedPointOnMaps();
+  }
+});
+
 // Exponer setMapPoint por si se usa desde un script externo del mapa
 window.setMapPoint = setMapPoint;
 </script>
+
+<style scoped>
+.leaflet-container {
+  height: 100%;
+  width: 100%;
+  background: #e5e5e5;
+  z-index: 0;
+}
+.mobile-filters-btn {
+  width: 100%;
+  text-align: left;
+}
+
+</style>
