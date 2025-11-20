@@ -16,6 +16,8 @@ import {
 } from '@/api/api'
 import L from 'leaflet'
 import "leaflet/dist/leaflet.css";
+import ImageViewer from '@/components/ImageViewer.vue'
+
 
 
 delete L.Icon.Default.prototype._getIconUrl;
@@ -25,6 +27,8 @@ L.Icon.Default.mergeOptions({
   iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
 });
+
+const imageViewerRef = ref(null)
 
 const route = useRoute()
 const router = useRouter()
@@ -103,14 +107,23 @@ const mainImage = computed(() => {
 
 const galleryImages = computed(() => {
   if (!site.value) return []
-  const imagenes = site.value.imagenes || site.value.imagenes_sitio || site.value.imagenes
-  if (!imagenes || !imagenes.length) return []
 
-  const mainSrc = mainImage.value?.src
-  return imagenes
-    .filter((img) => img.image_path !== mainSrc)
-    .sort((a, b) => (a.orden || 0) - (b.orden || 0))
+  // Si la galería viene como array de STRINGS
+  if (Array.isArray(site.value.gallery)) {
+    return site.value.gallery
+      .filter(url => url !== mainImage.value?.src)
+      .map(url => ({ src: url }))   // convertir a objetos
+  }
+
+  // Si en otro sitio vienen como objetos
+  const imagenes = site.value.imagenes || site.value.imagenes_sitio
+  if (!imagenes) return []
+
+  return imagenes.map(img => ({
+    src: img.image_path
+  }))
 })
+
 
 // ---- Map (Leaflet) ----
 const mapContainer = ref(null)
@@ -425,6 +438,19 @@ const starsArray = computed(() => {
   }
 })
 
+const viewerImages = computed(() => {
+  return [
+    { src: mainImage.value?.src },
+    ...galleryImages.value.map(img => ({
+      src: img.src || img.image_path
+    }))
+  ].filter(Boolean)
+})
+
+
+
+
+
 onMounted(async () => {
   /// List authStore attributes
   console.log('AuthStore:', authStore)
@@ -444,7 +470,6 @@ onMounted(async () => {
   }
 })
 
-
 watch(
   () => site.value,
   async (value) => {
@@ -454,6 +479,7 @@ watch(
     }
   }
 )
+
 
 </script>
 
@@ -507,13 +533,15 @@ watch(
         :src="site.imagen"
         :alt="site.name"
         class="hero-image"
-    />
+        @click="imageViewerRef.open(viewerImages, 0)"
 
+    />
     <div v-else class="no-image">
         <p>Sin imagen disponible</p>
     </div>
     </section>
 
+  
 
     <!-- DESCRIPCIÓN -->
     <section class="description-section">
@@ -646,6 +674,9 @@ watch(
     
     <!-- MODAL DE LOGIN REQUERIDO -->
     <LoginRequiredModal ref="loginRequiredModalRef"/>
+
+    <!-- IMAGE VIEWER -->
+    <ImageViewer ref="imageViewerRef" />
     
     <!-- TOAST NOTIFICATIONS -->
     <Transition name="toast">
