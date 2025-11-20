@@ -29,6 +29,7 @@ const handleSearch = () => {
           <input
             v-model="searchQuery"
             type="text"
+            maxlength="50"
             class="form-control"
             placeholder="Buscar sitios históricos..."
             aria-label="Buscar sitios"
