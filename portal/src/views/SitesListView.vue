@@ -417,7 +417,7 @@ function loadFiltersFromURL() {
   mapLat.value =
     route.query.lat !== undefined ? parseFloat(route.query.lat) : null;
   mapLng.value =
-    route.query.lng !== undefined ? parseFloat(route.query.lng) : null;
+    route.query.long !== undefined ? parseFloat(route.query.long) : null;
   mapRadiusKm.value =
     route.query.radius !== undefined
       ? parseFloat(route.query.radius) || 100
@@ -443,7 +443,7 @@ function updateURL() {
         : undefined,
       page: page.value || 1,
       lat: mapLat.value !== null ? mapLat.value : undefined,
-      lng: mapLng.value !== null ? mapLng.value : undefined,
+      long: mapLng.value !== null ? mapLng.value : undefined,
       radius:
         mapLat.value !== null ? mapRadiusKm.value : undefined,
       favoritos: favoritos.value || undefined,
@@ -547,8 +547,8 @@ async function loadSites() {
       tags: tags.value.map((t) => t.slug).join(","),
       ordenar_por: orderBy.value || "",
       lat: mapLat.value,
-      lng: mapLng.value,
-      radius_km: mapLat.value !== null ? mapRadiusKm.value : undefined,
+      long: mapLng.value,
+      radius: mapLat.value !== null ? mapRadiusKm.value : undefined,
       favoritos: favoritos.value || undefined,
     };
 
