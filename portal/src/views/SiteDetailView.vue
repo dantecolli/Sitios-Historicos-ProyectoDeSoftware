@@ -324,6 +324,7 @@ const openReviewModal = async (rev) => {
   else {
     await submitEditReview(rev, result.rating, result.comment)
   }
+  await checkCanReview()
 }
 
 const closeReviewModal = () => {
