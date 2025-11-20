@@ -62,13 +62,22 @@
           placeholder="Todos los tags"
           label="nombre"
           track-by="slug"
+          @update:model-value= "onSearchInput"
         />
+        <!-- FAVORITOS  -->
+        <button
+          @click="toggleFavoritos"
+          class="favoritos-btn"
+          :class="{ active: favoritos === 'true' }"
+        >
+          ⭐ Favoritos
+        </button>
       </div>
     </div>
 
 
     <!-- FILTROS + BOTÓN -->
-    <div class="hidden md:block w-full mb-8">
+    <div class="desktop-filters md:block w-full mb-8">
 
       <!-- CONTENEDOR DE FILTROS -->
       <div class=" flex flex-wrap items-center justify-between gap-4">
@@ -115,6 +124,7 @@
           label="nombre"
           track-by="slug"
           class="flex-1 min-w-[200px]"
+          @update:model-value= "onSearchInput"
         />
       </div>
 
@@ -134,6 +144,14 @@
           <option value="rating_asc">Peor rankeados</option>
         </select>
       </div>
+      <!-- FAVORITOS  -->
+      <button
+        @click="toggleFavoritos"
+        class="favoritos-btn"
+        :class="{ active: favoritos === 'true' }"
+      >
+        ⭐ Favoritos
+      </button>
 
       <!-- BOTÓN LIMPIAR FILTROS -->
       <button
@@ -148,6 +166,11 @@
     <!-- Mensajes -->
     <p v-if="loading">Cargando sitios...</p>
     <p v-else-if="error" class="text-red-600">Error: {{ error }}</p>
+
+    <!-- Mensaje cuando no hay sitios -->
+    <p v-if="!loading && sites.length === 0" class="text-gray-600 text-lg mt-4">
+      No se encontraron sitios con los filtros aplicados.
+    </p>
 
     <!-- LISTADO -->
     <div 
@@ -182,6 +205,7 @@ const tags = ref([]);
 const tagsList = ref([]);
 const provincesList = ref([]);
 const orderBy = ref("");
+const favoritos = ref("");
 
 const route = useRoute();
 const router = useRouter();
@@ -197,6 +221,7 @@ function loadFiltersFromURL() {
   city.value = route.query.city || "";
   province.value = route.query.province || "";
   orderBy.value = route.query.ordenar_por || "";
+  favoritos.value = route.query.favoritos || "";
 
   // Reconstruir tags DESPUÉS de cargar tagsList
   if (route.query.tags && tagsList.value.length > 0) {
@@ -216,6 +241,7 @@ function updateURL() {
       tags: tags.value.length
         ? tags.value.map(t => t.slug).join(",")
         : undefined,
+      favoritos: favoritos.value || undefined,
       page: 1
     }
   });
@@ -241,6 +267,12 @@ function resetFilters() {
   router.replace({ query: {} });
   loadSites();
 }
+
+function toggleFavoritos() {
+  favoritos.value = favoritos.value === "true" ? "" : "true";
+  onSearchInput();
+}
+
 
 //Traer datos
 async function fetchTags() {
@@ -275,7 +307,8 @@ async function loadSites() {
       city: city.value.trim(),
       province: province.value,
       tags: tags.value.map(t => t.slug).join(","),
-      ordenar_por: orderBy.value || ""
+      ordenar_por: orderBy.value || "",
+      favoritos: favoritos.value || undefined,
     };
 
     const result = await getSitios(params);
@@ -296,3 +329,38 @@ onMounted(async () => {
   loadSites();
 });
 </script>
+
+
+<style scoped>
+  /* Estilo base para que copie el diseño de tus botones actuales */
+  .favoritos-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 12x;          /* igual que px-4 py-2 */
+    font-size: 14px;
+    border: 1px solid #ccc;
+    border-radius: 0px;         /* igual que rounded-lg */
+    cursor: pointer;
+    margin-right: 6px;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+   }
+
+  .favoritos-btn:hover {
+    background-color: #dcdcdc;
+  }
+
+  /* Cuando está activado: amarillo */
+  .favoritos-btn.active {
+    background-color: #ffd54f !important;  /* amarillo clarito */
+    border-color: #e0a800 !important;      /* dorado */
+  }
+  /* Ocultar filtros de escritorio en mobile */
+  @media (max-width: 680px) {
+    .desktop-filters {
+      display: none !important;
+    }
+  }
+
+</style>
+
