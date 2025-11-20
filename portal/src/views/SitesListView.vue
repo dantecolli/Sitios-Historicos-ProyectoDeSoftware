@@ -104,7 +104,7 @@
               <input
                 type="range"
                 min="1"
-                max="100"
+                max="500"
                 step="1"
                 v-model.number="mapRadiusKm"
                 @change="onSearchInput"
