@@ -17,7 +17,9 @@ import {
 } from '@/api/api'
 import L from 'leaflet'
 import "leaflet/dist/leaflet.css";
+import { useToast } from '@/composables/toast'
 
+const { showToast } = useToast()
 
 delete L.Icon.Default.prototype._getIconUrl;
 
@@ -262,11 +264,17 @@ const redirectToLogin = () => {
 
 const toggleFavorite = async () => {
   if (!isAuthenticated.value) {
-    redirectToLogin()
+    loginRequiredModalRef.value?.handleOpen(
+  "Para agregar este sitio a favoritos necesitas iniciar sesión con tu cuenta de Google."
+)
+
     return
   }
+
   if (!site.value) return
+
   loadingFavorite.value = true
+
   try {
     if (isFavoriteSite.value) {
       await removeFavorito(site.value.id)
@@ -276,20 +284,14 @@ const toggleFavorite = async () => {
       isFavoriteSite.value = true
     }
   } catch (err) {
-    console.error('Error al cambiar favorito', err)
+    console.error('Error al cambiar favorito:', err)
   } finally {
     loadingFavorite.value = false
   }
 }
 
-// ---- Reseñas: crear ----
-const showToast = (message, type = 'success') => {
-  toast.value = { show: true, message, type }
-  setTimeout(() => {
-    toast.value.show = false
-  }, 5000)
-}
 
+// ---- Reseñas: crear ----
 const checkCanReview = async () => {
   try {
     const resp = await canReview(site.value.id)

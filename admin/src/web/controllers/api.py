@@ -373,7 +373,7 @@ def delete_site_review(site_id, review_id):
     if not review:
         return jsonify({"error": "No se encontro la reseña"}), 404
 
-    review.borrado_logico()
+    review.borrado_fisico()
     return jsonify({}), 200
 
 @bp.route("/sites/<int:site_id>/reviews/me", methods=["GET"])
