@@ -52,7 +52,7 @@ def sites_index():
     # Esto es una LISTA de Python
     items = paginated.items
 
-    order_by = args.get("ordenar_por")
+    order_by = request.args.get("ordenar_por")
 
     # ---- ORDENAMIENTO EN PYTHON ----
     if order_by == "fecha_asc":
@@ -83,7 +83,50 @@ def sites_index():
             "pages": paginated.pages
         }
     }), 200
+    
+## Endpoint de emergencia
+@bp.route("/sitesV2", methods=["GET"])
+def sites_indexV2():    
+    ## order_by : creado, name, rating, visits
+    ## order: asc, desc
+    ## por defecto: creado, desc
+    
+    ## filtros: 
+    # tags (monumento,infraestructura-cultural,etc) - formato slug
+    # text: string que compara varios campos. probablemente usar ese para la barra
+    # city
+    # province
+    
+    page = request.args.get("page", 1, type=int)
+    per_page = request.args.get("per_page", 25, type=int)
+    if request.args.get("order_by"):
+        order_by = request.args.get("order_by")
+    elif request.args.get("ordenar_por"):
+        order_by = request.args.get("ordenar_por")
+    else:
+        order_by = "creado"
+    order = request.args.get("order", "desc")
+    
+    try: 
+        args = site_filter_schema.load(request.args)
+    except Exception as err:
+        return jsonify({"Validation Error": err.messages}), 400
 
+    paginated = HistoricSite.buscar_paginado(args, page, per_page, order_by=order_by, order=order)
+    items = paginated.items
+    return jsonify({
+        "data": sites_schema.dump(items),
+        "meta": {
+            "page": paginated.page,
+            "per_page": paginated.per_page,
+            "total": paginated.total,
+            "pages": paginated.pages,
+            "order_by": order_by,
+            "order": order,
+            ## Campo de filtros en el return, por si sirve para algo en el front
+            "filters": {k: v for k, v in request.args.items() if k not in ("page", "per_page", "order_by", "order")}
+        }
+    }), 200
 
 @bp.route("/sites/<int:site_id>", methods=["GET"])
 def get_site(site_id):
@@ -395,7 +438,7 @@ def get_session():
 @jwt_required
 def get_favorites():
     page = request.args.get("page", 1, type=int)
-    per_page = request.args.get("per_page", 25, type=int)
+    per_page = request.args.get("per_page", 5, type=int)
     order = request.args.get("order", "desc")
 
     user_id = request.current_user["user_id"]

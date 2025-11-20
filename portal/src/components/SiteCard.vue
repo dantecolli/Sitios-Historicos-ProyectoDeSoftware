@@ -37,11 +37,7 @@ const imageUrl = computed(() => {
 </script>
 
 <template>
-<<<<<<< HEAD
-  <RouterLink :to="{ name: 'site-detail', params: { id: site.id } }" class="site-card">
-=======
   <RouterLink :to="{ name: 'site-detail', params: { id: site.id }, query: route.query }" class="site-card">
->>>>>>> feature/site-list
     <div class="card h-100">
       <div class="card-content">
         <!-- IMAGEN A LA IZQUIERDA -->

@@ -148,15 +148,17 @@ class SiteFilterSchema(SQLAlchemyAutoSchema):
     long = fields.Float()
     radius = fields.Int()
 
-    # Campos de paginación y ordenamiento (se ignoran en el transform)
+    # Campos de paginación y ordenamiento (se ignoran en el transform, agrego campos adicionales que tal vez rompan la consulta)
     page = fields.Int(load_only=False, dump_only=False)
     per_page = fields.Int(load_only=False, dump_only=False)
     order_by = fields.Str(load_only=False, dump_only=False)
+    order = fields.Str(load_only=False, dump_only=False)
+    ordenar_por = fields.Str(load_only=False, dump_only=False)
 
     @post_load
     def transform_filters(self, data, **kwargs):
         # Excluir campos de paginación del resultado transformado
-        pagination_fields = {"page", "per_page", "order_by"}
+        pagination_fields = {"page", "per_page", "order_by", "order", "ordenar_por"}
 
         field_mapping = {
             "text": "texto",

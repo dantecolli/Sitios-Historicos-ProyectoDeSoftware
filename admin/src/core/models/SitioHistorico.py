@@ -159,7 +159,7 @@ class HistoricSite(BaseModel):
         return None
 
     @classmethod
-    def buscar_paginado(cls, args, page=1, per_page=25, order_by="creado"):
+    def buscar_paginado(cls, args, page=1, per_page=25, order_by="creado", order="desc"):
         """
         Aplica filtros de búsqueda sobre los sitios históricos, excluyendo los borrados,
         y devuelve los resultados paginados.
@@ -200,6 +200,8 @@ class HistoricSite(BaseModel):
         if etiquetas_id:
             q = q.filter(cls.etiquetas.any(Tag.id.in_(etiquetas_id)))
 
+        ## Esta ranciada es para calcular la puntuacion media durante la query
+        ## SERIA MUCHO mas facil grabarla y actualizarla cada vez que hay un review nuevo, pero bueh
         if order_by == "rating":
             items = q.all()
 
@@ -224,15 +226,23 @@ class HistoricSite(BaseModel):
                 page=page,
                 per_page=per_page,
             )
-
+        
         else:
             if order_by:
-                q = q.order_by(getattr(cls, order_by).desc())
-            else:
-                q = q.order_by(cls.creado.desc())
-
+                if order_by not in cls.__table__.columns:
+                    ## Mapear valor de filtro a atributos de clase
+                    order_by = cls.map_param_name(order_by)
+                q = q.order_by(getattr(cls, order_by).desc() if order == "desc" else getattr(cls, order_by).asc())
             return q.paginate(page=page, per_page=per_page, error_out=False)
 
+    @classmethod
+    def map_param_name(self, name):
+        dict = {"name": "nombre", "city": "ciudad", "province": "provincia", "category": "categoria", "text": "texto",}
+        if name in dict:
+            return dict[name]
+        ## Defaultear a creado si no se puede resolver el filtro
+        return "creado"
+    
     @classmethod
     def buscar_filtrado(cls, args):
         """
