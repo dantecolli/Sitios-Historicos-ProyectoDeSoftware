@@ -56,7 +56,7 @@
       <ul v-else class="card-list">
         <li v-for="review in reviews.items" :key="review.id" class="card">
             <RouterLink
-            :to="`/sites/${review.site_id}`"
+            :to="`/sitios/${review.site_id}`"
             class="card-link"
             >
             <div class="card-header">

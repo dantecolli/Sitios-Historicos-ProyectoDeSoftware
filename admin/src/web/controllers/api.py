@@ -67,11 +67,11 @@ def sites_index():
     elif order_by == "nombre_desc":
         items = sorted(items, key=lambda s: s.nombre.lower(), reverse=True)
 
-    elif order_by == "ranking_asc":
-        items = sorted(items, key=lambda s: s.visits)
+    elif order_by == "rating_asc":
+        items = sorted(items, key=lambda s: s.get_puntuacion_media(s.id) or 0)
 
-    elif order_by == "ranking_desc":
-        items = sorted(items, key=lambda s: s.visits, reverse=True)
+    elif order_by == "rating_desc":
+        items = sorted(items, key=lambda s: s.get_puntuacion_media(s.id) or 0, reverse=True)
 
     # devolver la misma metadata de paginate
     return jsonify({
