@@ -29,11 +29,6 @@ const router = createRouter({
       component: () => import('../views/AboutView.vue'),
     },
     {
-      path: '/api-test',
-      name: 'api-test',
-      component: ApiTestView,
-    },
-    {
       path:'/sitios',
       name: 'site-list',
       component: SitesListView
