@@ -77,7 +77,7 @@
 
 
     <!-- FILTROS + BOTÓN -->
-    <div class="hidden md:block w-full mb-8">
+    <div class="desktop-filters md:block w-full mb-8">
 
       <!-- CONTENEDOR DE FILTROS -->
       <div class=" flex flex-wrap items-center justify-between gap-4">
@@ -355,5 +355,12 @@ onMounted(async () => {
     background-color: #ffd54f !important;  /* amarillo clarito */
     border-color: #e0a800 !important;      /* dorado */
   }
+  /* Ocultar filtros de escritorio en mobile */
+  @media (max-width: 680px) {
+    .desktop-filters {
+      display: none !important;
+    }
+  }
+
 </style>
 
