@@ -104,7 +104,7 @@
               <input
                 type="range"
                 min="1"
-                max="100"
+                max="500"
                 step="1"
                 v-model.number="mapRadiusKm"
                 @change="onSearchInput"
@@ -262,6 +262,7 @@
       </aside>
       <!-- FAVORITOS  -->
       <button
+        v-if="authStore.isAuthenticated"
         @click="toggleFavoritos"
         class="favoritos-btn"
         :class="{ active: favoritos === 'true' }"
@@ -323,7 +324,7 @@
       </section>
     </div>
     <!-- Mensaje cuando no hay sitios -->
-    <p v-if="!loading && sites.length === 0" class="text-gray-600 text-lg mt-4">
+    <p v-if="!loading && !initialLoad && sites.length === 0" class="text-gray-600 text-lg mt-4">
       No se encontraron sitios con los filtros aplicados.
     </p>
 
@@ -342,18 +343,33 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, watch, nextTick } from "vue";
+
+import { 
+  ref, 
+  onMounted, 
+  onUnmounted, 
+  watch, 
+  nextTick 
+} from "vue";
+
+import { useAuthStore } from "@/stores/auth";
 import { useRoute, useRouter } from "vue-router";
+
 import Multiselect from "vue-multiselect";
 import "vue-multiselect/dist/vue-multiselect.min.css";
+
 import SiteCard from "../components/SiteCard.vue";
 import { getSitios, getTags, getProvincias } from "../api/api";
 
 // Leaflet
 import * as L from "leaflet";
+
+// -------------------------
+// VARIABLES GLOBALES
+// -------------------------
 const DEFAULT_LAT = -34.6037;
 const DEFAULT_LNG = -58.3816;
-const DEFAULT_RADIUS_KM = 100; 
+
 const sites = ref([]);
 const loading = ref(false);
 const error = ref("");
@@ -367,33 +383,32 @@ const provincesList = ref([]);
 const orderBy = ref("");
 const favoritos = ref("");
 
-// mapa
+const showFilters = ref(false);
+const isDesktop = ref(false);
+
+const route = useRoute();
+const router = useRouter();
+const authStore = useAuthStore();
+const initialLoad = ref(true);
+
+// MAPA
 const mapLat = ref(null);
 const mapLng = ref(null);
-const mapRadiusKm = ref(100); // km
+const mapRadiusKm = ref(100);
 
-// refs para mapas Leaflet
 const desktopMap = ref(null);
 const mobileMap = ref(null);
-
-// capas para markers + punto seleccionado
 let desktopMarkersLayer = null;
 let mobileMarkersLayer = null;
 let desktopSelectedLayer = null;
 let mobileSelectedLayer = null;
 
-// paginación
+// PAGINACIÓN
 const page = ref(1);
 const perPage = 10;
 const totalPages = ref(1);
 
-// mobile / desktop
-const isDesktop = ref(false);
-const showFilters = ref(false);
-
-const route = useRoute();
-const router = useRouter();
-
+// DEBOUNCE
 let debounceTimer = null;
 
 function updateIsDesktop() {
@@ -551,7 +566,6 @@ async function loadSites() {
       radius_km: mapLat.value !== null ? mapRadiusKm.value : undefined,
       favoritos: favoritos.value || undefined,
     };
-
     const result = await getSitios(params);
     const data = result.data;
 
@@ -575,11 +589,23 @@ async function loadSites() {
     // actualizar marcadores del mapa
     updateMarkers();
   } catch (err) {
+    // Si no está logeado y tocó favoritos
+    if (err.response?.status === 401) {
+      favoritos.value = ""; 
+      error.value = "Debes iniciar sesión para ver tus favoritos.";
+      return;
+    }
+    error.value = err.message;
     console.error(err);
     error.value = err.message || "Error al cargar sitios";
   } finally {
     loading.value = false;
+    if (initialLoad.value){
+      initialLoad.value = false;
+    }
   }
+
+
 }
 
 /* ===========================
