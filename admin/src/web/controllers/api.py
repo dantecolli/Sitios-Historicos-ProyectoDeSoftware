@@ -61,6 +61,11 @@ def sites_index():
         except:
             return jsonify({"error": "Debes iniciar sesión para ver favoritos"}), 401
 
+        # Asegurar que existe request.current_user
+        user_data = getattr(request, "current_user", None)
+        if not user_data:
+            return jsonify({"error": "Debes iniciar sesión para ver favoritos"}), 401
+
         user_id = request.current_user["user_id"]
         user = OAuthUser.get_by_id(user_id)
 

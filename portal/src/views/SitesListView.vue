@@ -146,6 +146,7 @@
       </div>
       <!-- FAVORITOS  -->
       <button
+        v-if="authStore.isAuthenticated"
         @click="toggleFavoritos"
         class="favoritos-btn"
         :class="{ active: favoritos === 'true' }"
@@ -168,7 +169,7 @@
     <p v-else-if="error" class="text-red-600">Error: {{ error }}</p>
 
     <!-- Mensaje cuando no hay sitios -->
-    <p v-if="!loading && sites.length === 0" class="text-gray-600 text-lg mt-4">
+    <p v-if="!loading && !initialLoad && sites.length === 0" class="text-gray-600 text-lg mt-4">
       No se encontraron sitios con los filtros aplicados.
     </p>
 
@@ -188,6 +189,7 @@
 
 <script setup>
 import { ref, onMounted, watch } from "vue";
+import { useAuthStore } from "@/stores/auth";
 import { useRoute, useRouter } from "vue-router";
 import Multiselect from "vue-multiselect";
 import "vue-multiselect/dist/vue-multiselect.min.css";
@@ -206,11 +208,11 @@ const tagsList = ref([]);
 const provincesList = ref([]);
 const orderBy = ref("");
 const favoritos = ref("");
-
 const route = useRoute();
 const router = useRouter();
-
 const showFilters = ref(false);
+const authStore = useAuthStore();
+const initialLoad = ref(true);
 
 
 let debounceTimer = null;
@@ -310,16 +312,25 @@ async function loadSites() {
       ordenar_por: orderBy.value || "",
       favoritos: favoritos.value || undefined,
     };
-
     const result = await getSitios(params);
     sites.value = result.data.data ?? [];
   } catch (err) {
+
+    // Si no está logeado y tocó favoritos
+    if (err.response?.status === 401) {
+      favoritos.value = ""; 
+      error.value = "Debes iniciar sesión para ver tus favoritos.";
+      return;
+    }
     error.value = err.message;
   } finally {
     loading.value = false;
+    if (initialLoad.value){
+      initialLoad.value = false;
+    }
   }
-}
 
+}
 
 //Orden correcto al iniciar
 onMounted(async () => {
