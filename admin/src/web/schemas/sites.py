@@ -21,6 +21,7 @@ class HistoricSiteSchema(SQLAlchemyAutoSchema):
     category = fields.Str(attribute="categoria")
     lat = fields.Float(attribute="latitud")
     long = fields.Float(attribute="longitud")
+    
 
     state_of_conservation = fields.Str(attribute="estado_conservacion")
     inauguration_year = fields.Int(attribute="anio_inauguracion")
@@ -146,7 +147,7 @@ class SiteFilterSchema(SQLAlchemyAutoSchema):
 
     lat = fields.Float()
     long = fields.Float()
-    radius = fields.Int()
+    radius = fields.Float()
 
     # Campos de paginación y ordenamiento (se ignoran en el transform, agrego campos adicionales que tal vez rompan la consulta)
     page = fields.Int(load_only=False, dump_only=False)

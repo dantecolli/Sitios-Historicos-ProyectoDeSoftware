@@ -173,6 +173,9 @@ class HistoricSite(BaseModel):
         estado    = args.get("estado")
         visible   = args.get("visible")
         etiquetas_id = args.getlist("etiquetas")
+        lat = args.get("lat")
+        lng = args.get("lng")
+        radius_km = args.get("radius_km")
 
         if texto:
             q = q.filter(
@@ -199,6 +202,21 @@ class HistoricSite(BaseModel):
             q = q.filter_by(visible=(visible == "1"))
         if etiquetas_id:
             q = q.filter(cls.etiquetas.any(Tag.id.in_(etiquetas_id)))
+
+        # --------- filtro por mapa ---------
+        if lat is not None and lng is not None and radius_km:
+            center = geoelements.WKTElement(f"POINT({lng} {lat})", srid=4326)
+            radius_m = float(radius_km) * 1000.0
+
+            q = q.filter(
+                ST_DWithin(
+                    HistoricSite.location.cast(Geography),
+                    center,
+                    radius_m
+                )
+            )
+        
+
 
         ## Esta ranciada es para calcular la puntuacion media durante la query
         ## SERIA MUCHO mas facil grabarla y actualizarla cada vez que hay un review nuevo, pero bueh
