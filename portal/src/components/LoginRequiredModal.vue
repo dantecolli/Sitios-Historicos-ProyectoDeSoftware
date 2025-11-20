@@ -17,8 +17,9 @@
           </svg>
           
           <p class="message-text">
-            Para escribir una reseña necesitas iniciar sesión con tu cuenta de Google.
+            {{ currentMessage }}
           </p>
+
         </div>
       </div>
 
@@ -44,25 +45,35 @@
 <script setup>
 import { ref } from 'vue'
 
-const showModal = ref(false)
+const props = defineProps({
+  message: {
+    type: String,
+    default: "Para escribir una reseña necesitas iniciar sesión con tu cuenta de Google."
+  }
+})
 
-const handleOpen = () => {
+const showModal = ref(false)
+const currentMessage = ref(props.message)
+
+const handleOpen = (customMessage = null) => {
+  if (customMessage) {
+    currentMessage.value = customMessage
+  } else {
+    currentMessage.value = props.message
+  }
+
   showModal.value = true
-  return new Promise((resolve) => {
-    const checkInterval = setInterval(() => {
-      if (!showModal.value) {
-        clearInterval(checkInterval)
-        resolve()
-      }
-    }, 100)
-  })
 }
+
 
 const handleClose = () => {
   showModal.value = false
 }
 
 const handleLogin = () => {
+  // Guardar la URL actual para redirigir después del login
+  localStorage.setItem('redirect_after_login', window.location.pathname + window.location.search)
+  
   // Construir URL del backend correctamente
   let backendUrl = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000/api'
   
@@ -85,6 +96,7 @@ const handleLogin = () => {
 defineExpose({
   handleOpen,
 })
+
 </script>
 
 <style scoped>

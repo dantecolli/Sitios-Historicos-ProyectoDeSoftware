@@ -11,6 +11,7 @@ from src.web.schemas.sites import (
     review_schema,
     site_form_schema,
 )
+from src.core.models.favorite import Favorite
 from src.core.models.oauth_user import OAuthUser
 from src.web.schemas.tags import tag_schema, tags_schema
 from src.web.helpers.jwt_auth import jwt_required, optional_jwt
@@ -39,12 +40,64 @@ def index():
 
 ## SITIOS
 @bp.route("/sites", methods=["GET"])
+@optional_jwt
 def sites_index():
     page = request.args.get("page", 1, type=int)
     per_page = request.args.get("per_page", 25, type=int)
 
+    params = request.args.to_dict()
+    favoritos = params.pop("favoritos", None)
+
     # Filtros validados
-    args = site_filter_schema.load(request.args)
+    args = site_filter_schema.load(params)
+    # FILTRO DE FAVORITOS (opcional)
+
+    if favoritos == "true":
+        from src.web.helpers.jwt_auth import jwt_required
+        from src.core.models.oauth_user import OAuthUser
+
+        try:
+            jwt_required(lambda: None)()  # valida token
+        except:
+            return jsonify({"error": "Debes iniciar sesión para ver favoritos"}), 401
+
+        user_id = request.current_user["user_id"]
+        user = OAuthUser.get_by_id(user_id)
+
+        # Obtener IDs de favoritos del usuario
+        fav_ids = [f.site_id for f in user.favorites.all()]
+
+        # Si no tiene favoritos → devolver vacío
+        if not fav_ids:
+            return jsonify({
+                "data": [],
+                "meta": {
+                    "page": 1,
+                    "per_page": per_page,
+                    "total": 0,
+                    "pages": 0
+                }
+            }), 200
+
+        # Aplicar filtro directamente en la query base
+        paginated = HistoricSite.query.filter(
+            HistoricSite.id.in_(fav_ids),
+            HistoricSite.deleted.is_(False)
+        ).paginate(page=page, per_page=per_page, error_out=False)
+
+        items = paginated.items
+
+        return jsonify({
+            "data": sites_schema.dump(items),
+            "meta": {
+                "page": paginated.page,
+                "per_page": paginated.per_page,
+                "total": paginated.total,
+                "pages": paginated.pages,
+                "favoritos": True
+            }
+        }), 200
+
 
     # Buscar + filtrar + paginar (lo hace el modelo)
     paginated = HistoricSite.buscar_paginado(args, page, per_page)
@@ -66,12 +119,11 @@ def sites_index():
 
     elif order_by == "nombre_desc":
         items = sorted(items, key=lambda s: s.nombre.lower(), reverse=True)
+    elif order_by == "rating_asc":
+        items = sorted(items, key=lambda s: s.get_puntuacion_media(s.id) or 0)
 
-    elif order_by == "ranking_asc":
-        items = sorted(items, key=lambda s: s.visits)
-
-    elif order_by == "ranking_desc":
-        items = sorted(items, key=lambda s: s.visits, reverse=True)
+    elif order_by == "rating_desc":
+        items = sorted(items, key=lambda s: s.get_puntuacion_media(s.id) or 0, reverse=True)
 
     # devolver la misma metadata de paginate
     return jsonify({
@@ -240,6 +292,15 @@ def get_site_review(site_id, review_id):
 @bp.route("/sites/<int:site_id>/reviews", methods=["POST"])
 @jwt_required
 def post_site_review(site_id):
+    from src.core.models.FeatureFlags import FeatureFlag
+    
+    # Verificar si las reseñas están habilitadas
+    reviews_flag = FeatureFlag.buscar_por(nombre="reviews_enabled")
+    if reviews_flag and not reviews_flag[0].esta_activa:
+        return jsonify({
+            "error": "Las reseñas están temporalmente deshabilitadas"
+        }), 403
+    
     user_id = request.current_user["user_id"]
     user = OAuthUser.get_by_id(user_id)
 
@@ -364,7 +425,7 @@ def delete_site_review(site_id, review_id):
     if not review:
         return jsonify({"error": "No se encontro la reseña"}), 404
 
-    review.borrado_logico()
+    review.borrado_fisico()
     return jsonify({}), 200
 
 @bp.route("/sites/<int:site_id>/reviews/me", methods=["GET"])
@@ -558,3 +619,49 @@ def provincias_index():
 
     return jsonify({"data": provincias}), 200
 
+
+# FEATURE FLAGS - Endpoints públicos
+@bp.route("/feature-flags/portal-maintenance", methods=["GET"])
+def get_portal_maintenance_status():
+    """
+    Verifica si el portal está en modo mantenimiento.
+    Endpoint público (sin autenticación).
+    """
+    from src.core.models.FeatureFlags import FeatureFlag
+    
+    flag_list = FeatureFlag.buscar_por(nombre="portal_maintenance_mode")
+    flag = flag_list[0] if flag_list else None
+    
+    if not flag:
+        return jsonify({
+            "enabled": False,
+            "message": ""
+        }), 200
+    
+    return jsonify({
+        "enabled": flag.esta_activa,
+        "message": flag.mensaje_mantenimiento or "El portal está en mantenimiento. Vuelve pronto."
+    }), 200
+
+
+@bp.route("/feature-flags/reviews-enabled", methods=["GET"])
+def get_reviews_enabled_status():
+    """
+    Verifica si las reseñas están habilitadas.
+    Endpoint público (sin autenticación).
+    """
+    from src.core.models.FeatureFlags import FeatureFlag
+    
+    flag_list = FeatureFlag.buscar_por(nombre="reviews_enabled")
+    flag = flag_list[0] if flag_list else None
+    
+    if not flag:
+        return jsonify({
+            "enabled": True,  # Por defecto habilitado
+            "message": ""
+        }), 200
+    
+    return jsonify({
+        "enabled": flag.esta_activa,
+        "message": flag.mensaje_mantenimiento or "Las reseñas están temporalmente deshabilitadas."
+    }), 200

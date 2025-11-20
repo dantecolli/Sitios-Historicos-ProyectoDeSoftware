@@ -9,7 +9,7 @@ const handleSearch = () => {
   if (searchQuery.value.trim()) {
     router.push({
       path: '/sitios',
-      query: { q: searchQuery.value.trim() }
+      query: { text: searchQuery.value.trim() }
     })
   }
 }
@@ -29,6 +29,7 @@ const handleSearch = () => {
           <input
             v-model="searchQuery"
             type="text"
+            maxlength="50"
             class="form-control"
             placeholder="Buscar sitios históricos..."
             aria-label="Buscar sitios"

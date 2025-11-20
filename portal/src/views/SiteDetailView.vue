@@ -13,10 +13,15 @@ import {
   removeFavorito,
   isFavorite,
   canReview,
+  apiClient,
 } from '@/api/api'
 import L from 'leaflet'
 import "leaflet/dist/leaflet.css";
+import ImageViewer from '@/components/ImageViewer.vue'
 
+import { useToast } from '@/composables/toast'
+
+const { showToast } = useToast()
 
 delete L.Icon.Default.prototype._getIconUrl;
 
@@ -25,6 +30,8 @@ L.Icon.Default.mergeOptions({
   iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
 });
+
+const imageViewerRef = ref(null)
 
 const route = useRoute()
 const router = useRouter()
@@ -60,12 +67,19 @@ const submittingReview = ref(false)
 const canUserReview = ref(true)
 const canUserReviewMsg = ref('')
 
+// Feature flag: reviews enabled
+const reviewsEnabled = ref(true)
+const reviewsDisabledMessage = ref('Las reseñas están temporalmente deshabilitadas.')
+
 // Toast notifications
 const toast = ref({
   show: false,
   message: '',
   type: 'success', // 'success' | 'error' | 'info'
 })
+
+// Alert modal for reviews disabled
+const showReviewsDisabledAlert = ref(false)
 
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 
@@ -103,14 +117,23 @@ const mainImage = computed(() => {
 
 const galleryImages = computed(() => {
   if (!site.value) return []
-  const imagenes = site.value.imagenes || site.value.imagenes_sitio || site.value.imagenes
-  if (!imagenes || !imagenes.length) return []
 
-  const mainSrc = mainImage.value?.src
-  return imagenes
-    .filter((img) => img.image_path !== mainSrc)
-    .sort((a, b) => (a.orden || 0) - (b.orden || 0))
+  // Si la galería viene como array de STRINGS
+  if (Array.isArray(site.value.gallery)) {
+    return site.value.gallery
+      .filter(url => url !== mainImage.value?.src)
+      .map(url => ({ src: url }))   // convertir a objetos
+  }
+
+  // Si en otro sitio vienen como objetos
+  const imagenes = site.value.imagenes || site.value.imagenes_sitio
+  if (!imagenes) return []
+
+  return imagenes.map(img => ({
+    src: img.image_path
+  }))
 })
+
 
 // ---- Map (Leaflet) ----
 const mapContainer = ref(null)
@@ -254,11 +277,17 @@ const redirectToLogin = () => {
 
 const toggleFavorite = async () => {
   if (!isAuthenticated.value) {
-    redirectToLogin()
+    loginRequiredModalRef.value?.handleOpen(
+  "Para agregar este sitio a favoritos necesitas iniciar sesión con tu cuenta de Google."
+)
+
     return
   }
+
   if (!site.value) return
+
   loadingFavorite.value = true
+
   try {
     if (isFavoriteSite.value) {
       await removeFavorito(site.value.id)
@@ -268,20 +297,14 @@ const toggleFavorite = async () => {
       isFavoriteSite.value = true
     }
   } catch (err) {
-    console.error('Error al cambiar favorito', err)
+    console.error('Error al cambiar favorito:', err)
   } finally {
     loadingFavorite.value = false
   }
 }
 
-// ---- Reseñas: crear ----
-const showToast = (message, type = 'success') => {
-  toast.value = { show: true, message, type }
-  setTimeout(() => {
-    toast.value.show = false
-  }, 5000)
-}
 
+// ---- Reseñas: crear ----
 const checkCanReview = async () => {
   try {
     const resp = await canReview(site.value.id)
@@ -351,12 +374,23 @@ const submitEditReview = async (rev, rating, comment) => {
 
   } catch (err) {
     console.error('Error editando reseña', err)
-    const errorMsg = err.response?.data?.message || err.message || 'No se pudo editar la reseña'
-    showToast(`Error: ${errorMsg}`, 'error')
+    
+    // Si es un 403, mostrar modal de reseñas deshabilitadas
+    if (err.response?.status === 403) {
+      showReviewModal.value = false
+      showReviewsDisabledAlert.value = true
+      // Actualizar el estado local
+      reviewsEnabled.value = false
+      const errorMessage = err.response?.data?.message || 'Las reseñas han sido deshabilitadas.'
+      reviewsDisabledMessage.value = errorMessage
+    } else {
+      const errorMsg = err.response?.data?.message || err.message || 'No se pudo editar la reseña'
+      showToast(`Error: ${errorMsg}`, 'error')
+    }
   } finally {
     submittingReview.value = false
   }
-  }
+}
 
 const submitReview = async (rating, comment) => {
   if (!site.value) return
@@ -379,8 +413,19 @@ const submitReview = async (rating, comment) => {
 
   } catch (err) {
     console.error('Error creando reseña', err)
-    const errorMsg = err.response?.data?.message || err.message || 'No se pudo enviar la reseña'
-    showToast(`Error: ${errorMsg}`, 'error')
+    
+    // Si es un 403, mostrar modal de reseñas deshabilitadas
+    if (err.response?.status === 403) {
+      showReviewModal.value = false
+      showReviewsDisabledAlert.value = true
+      // Actualizar el estado local
+      reviewsEnabled.value = false
+      const errorMessage = err.response?.data?.message || 'Las reseñas han sido deshabilitadas.'
+      reviewsDisabledMessage.value = errorMessage
+    } else {
+      const errorMsg = err.response?.data?.message || err.message || 'No se pudo enviar la reseña'
+      showToast(`Error: ${errorMsg}`, 'error')
+    }
   } finally {
     submittingReview.value = false
   }
@@ -418,10 +463,36 @@ const starsArray = computed(() => {
   }
 })
 
+const viewerImages = computed(() => {
+  return [
+    { src: mainImage.value?.src },
+    ...galleryImages.value.map(img => ({
+      src: img.src || img.image_path
+    }))
+  ].filter(Boolean)
+})
+
+// ---- Check if reviews are enabled (feature flag) ----
+const checkReviewsEnabled = async () => {
+  try {
+    const response = await apiClient.get('/feature-flags/reviews-enabled')
+    const data = response.data
+    reviewsEnabled.value = data.enabled
+    if (data.message) {
+      reviewsDisabledMessage.value = data.message
+    }
+  } catch (err) {
+    console.error('Error checking reviews enabled flag:', err)
+    // Default to enabled if check fails
+    reviewsEnabled.value = true
+  }
+}
+
 onMounted(async () => {
   /// List authStore attributes
   console.log('AuthStore:', authStore)
   await loadSite()
+  await checkReviewsEnabled()
 
   await nextTick()   // esperar a que exista el div
 
@@ -437,7 +508,6 @@ onMounted(async () => {
   }
 })
 
-
 watch(
   () => site.value,
   async (value) => {
@@ -447,6 +517,7 @@ watch(
     }
   }
 )
+
 
 </script>
 
@@ -500,13 +571,15 @@ watch(
         :src="site.imagen"
         :alt="site.name"
         class="hero-image"
-    />
+        @click="imageViewerRef.open(viewerImages, 0)"
 
+    />
     <div v-else class="no-image">
         <p>Sin imagen disponible</p>
     </div>
     </section>
 
+  
 
     <!-- DESCRIPCIÓN -->
     <section class="description-section">
@@ -561,9 +634,22 @@ watch(
       <div class="reviews-header">
         <h2>Reseñas</h2>
 
-        <button class="review-btn" @click="openReviewModal(rev=null)">
+        <button 
+          v-if="reviewsEnabled"
+          class="review-btn" 
+          @click="openReviewModal(rev=null)"
+        >
           Escribir reseña
         </button>
+      </div>
+
+      <!-- Alert when reviews are disabled -->
+      <div 
+        v-if="!reviewsEnabled" 
+        class="alert alert-warning" 
+        role="alert"
+      >
+        {{ reviewsDisabledMessage }}
       </div>
 
       <!-- PROMEDIO -->
@@ -600,8 +686,8 @@ watch(
           <p class="review-text">{{ rev.comment }}</p>
           <div style="display:flex; justify-content:flex-end; margin-top:0.5rem;">
             <button
+              v-if="reviewsEnabled && rev.user_email === authStore.user.email"
               class="review-btn"
-              v-if="rev.user_email === authStore.user.email"
               @click="openReviewModal(rev)"
             >
               Editar reseña
@@ -639,6 +725,26 @@ watch(
     
     <!-- MODAL DE LOGIN REQUERIDO -->
     <LoginRequiredModal ref="loginRequiredModalRef"/>
+
+    <!-- IMAGE VIEWER -->
+    <ImageViewer ref="imageViewerRef" />
+    
+    <!-- MODAL DE RESEÑAS DESHABILITADAS -->
+    <div v-if="showReviewsDisabledAlert" class="modal-overlay" @click="showReviewsDisabledAlert = false">
+      <div class="modal-alert" @click.stop>
+        <div class="modal-alert-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+            <path d="M7.002 11a1 1 0 1 1 2 0 1 1 0 0 1-2 0zM7.1 4.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 4.995z"/>
+          </svg>
+        </div>
+        <h3 class="modal-alert-title">Reseñas Deshabilitadas</h3>
+        <p class="modal-alert-message">{{ reviewsDisabledMessage }}</p>
+        <button class="modal-alert-button" @click="showReviewsDisabledAlert = false">
+          Entendido
+        </button>
+      </div>
+    </div>
     
     <!-- TOAST NOTIFICATIONS -->
     <Transition name="toast">
@@ -943,4 +1049,169 @@ watch(
     min-width: auto;
   }
 }
-</style>
+
+/* MODAL ALERT FOR REVIEWS DISABLED */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+  animation: fadeIn 0.2s ease;
+}
+
+.modal-alert {
+  background: white;
+  border-radius: 16px;
+  padding: 2rem;
+  max-width: 400px;
+  width: 90%;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  text-align: center;
+  animation: slideUp 0.3s ease;
+}
+
+.modal-alert-icon {
+  color: #f59e0b;
+  margin-bottom: 1rem;
+  animation: pulse 2s ease infinite;
+}
+
+.modal-alert-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 0 0 1rem 0;
+  color: #1f2937;
+}
+
+.modal-alert-message {
+  font-size: 1rem;
+  color: #6b7280;
+  margin: 0 0 1.5rem 0;
+  line-height: 1.6;
+}
+
+.modal-alert-button {
+  background: #3b82f6;
+  color: white;
+  border: none;
+  padding: 0.75rem 2rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.modal-alert-button:hover {
+  background: #2563eb;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+</style>/* MODAL ALERT FOR REVIEWS DISABLED */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+  animation: fadeIn 0.2s ease;
+}
+
+.modal-alert {
+  background: white;
+  border-radius: 16px;
+  padding: 2rem;
+  max-width: 400px;
+  width: 90%;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  text-align: center;
+  animation: slideUp 0.3s ease;
+}
+
+.modal-alert-icon {
+  color: #f59e0b;
+  margin-bottom: 1rem;
+  animation: pulse 2s ease infinite;
+}
+
+.modal-alert-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 0 0 1rem 0;
+  color: #1f2937;
+}
+
+.modal-alert-message {
+  font-size: 1rem;
+  color: #6b7280;
+  margin: 0 0 1.5rem 0;
+  line-height: 1.6;
+}
+
+.modal-alert-button {
+  background: #3b82f6;
+  color: white;
+  border: none;
+  padding: 0.75rem 2rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.modal-alert-button:hover {
+  background: #2563eb;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+

@@ -32,8 +32,13 @@ onMounted(async () => {
   
   if (success) {
     message.value = '¡Autenticación exitosa! Redirigiendo...'
+    
+    // Obtener la URL guardada antes del login
+    const redirectUrl = localStorage.getItem('redirect_after_login')
+    localStorage.removeItem('redirect_after_login')
+    
     setTimeout(() => {
-      router.push('/')
+      router.push(redirectUrl || '/')
     }, 1000)
   } else {
     message.value = 'Error al autenticar. Redirigiendo...'
