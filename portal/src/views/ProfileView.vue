@@ -226,7 +226,7 @@ const onEdit = async (review) => {
     comment: result.comment
   })
 
-  showToast('Reseña editada correctamente', "success")
+  showToast('Reseña editada correctamente. Será revisada por moderadores antes de publicarse.', "success")
   await fetchReviews()
 }
 const confirmingDeleteId = ref(null);
