@@ -2,9 +2,11 @@ import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
 import ApiTestView from '../views/ApiTestView.vue'
 import AuthCallback from '../views/AuthCallback.vue'
-import SiteDetailView from '@/views/SiteDetailView.vue'
+import SiteDetailView from '../views/SiteDetailView.vue'
 import SitesListView from '../views/SitesListView.vue'
 import ProfileView from '../views/ProfileView.vue'
+import MaintenanceView from '../views/MaintenanceView.vue'
+import { maintenanceGuard } from './maintenanceGuard'
 
 
 const router = createRouter({
@@ -47,7 +49,15 @@ const router = createRouter({
       component: ProfileView,
       meta: { requiresAuth: true }
     },
+    {
+      path: '/maintenance',
+      name: 'maintenance',
+      component: MaintenanceView,
+    },
   ],
 })
+
+// Aplicar el guard de mantenimiento a todas las rutas
+router.beforeEach(maintenanceGuard)
 
 export default router

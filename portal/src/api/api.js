@@ -100,6 +100,13 @@ export const editReview = (siteId, reviewId, data) => {
   return apiClient.put(`/sites/${siteId}/reviews/${reviewId}`, data)
 }
 
+/**
+ * Elimina una reseña
+ */
+export const deleteReview = (siteId, reviewId) => {
+  return apiClient.delete(`/sites/${siteId}/reviews/${reviewId}`)
+}
+
 // ==================== TAGS ====================
 
 /**
@@ -162,4 +169,6 @@ export const canReview = (siteId) => {
   return apiClient.get(`/sites/${siteId}/reviews/me`)
 }
 
+// Export both named and default
+export { apiClient }
 export default apiClient
