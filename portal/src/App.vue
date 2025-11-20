@@ -4,6 +4,7 @@ import { RouterLink, RouterView } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import GoogleLoginButton from '@/components/GoogleLoginButton.vue'
 import UserMenu from '@/components/UserMenu.vue'
+import Toast from '@/components/Toast.vue'
 
 const authStore = useAuthStore()
 const mobileMenuOpen = ref(false)
@@ -34,6 +35,9 @@ const closeMobileMenu = () => {
             <h1 class="logo-text">Sitios Históricos</h1>
           </RouterLink>
         </div>
+
+        <!-- Toast Notifications -->
+        <Toast />
 
         <!-- Desktop Navigation -->
         <nav class="desktop-nav">

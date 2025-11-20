@@ -9,7 +9,7 @@ const handleSearch = () => {
   if (searchQuery.value.trim()) {
     router.push({
       path: '/sitios',
-      query: { q: searchQuery.value.trim() }
+      query: { text: searchQuery.value.trim() }
     })
   }
 }

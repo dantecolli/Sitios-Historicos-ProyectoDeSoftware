@@ -1,5 +1,6 @@
 <template>
   <main class="profile-page">
+    <ReviewModal ref="reviewModalRef" />
     <!-- Cabecera -->
     <section class="profile-header">
       <img
@@ -53,41 +54,44 @@
       </p>
 
       <!-- Listado -->
-      <ul v-else class="card-list">
-        <li v-for="review in reviews.items" :key="review.id" class="card">
-            <RouterLink
-            :to="`/sitios/${review.site_id}`"
-            class="card-link"
+      <li v-for="review in reviews.items" :key="review.id" class="card">
+          <div class="card-header">
+            <h3 class="card-title"><RouterLink :to="`/sitios/${review.site_id}`"class="card-link">{{ review.site_name }}</RouterLink></h3>
+
+            <span
+              class="status-pill"
+              :class="`status-${(review.status || '').toLowerCase()}`"
             >
-            <div class="card-header">
-                <h3 class="card-title">{{ review.site_name }}</h3>
+              {{ statusLabel(review.status) }}
+            </span>
+          </div>
 
-                <!-- Pill de estado -->
-                <span
-                class="status-pill"
-                :class="`status-${(review.status || '').toLowerCase()}`"
-                >
-                {{ statusLabel(review.status) }}
-                </span>
-            </div>
+          <div class="card-meta">
+            <span class="rating">⭐ {{ review.rating }}/5</span>
+            <span class="date">{{ formatDate(review.date) }}</span>
+          </div>
 
-            <div class="card-meta">
-                <span class="rating">⭐ {{ review.rating }}/5</span>
-                <span class="date">{{ formatDate(review.date) }}</span>
-            </div>
+          <p class="excerpt">{{ review.excerpt }}</p>
 
-            <p class="excerpt">{{ review.excerpt }}</p>
+          <p
+            v-if="review.status === 'Rechazada' && review.rejection_reason"
+            class="rejection-reason"
+          >
+            Motivo del rechazo: {{ review.rejection_reason }}
+          </p>
+        <div class="card-actions">
+          <template v-if="confirmingDeleteId === review.id">
+            <span class="confirm-text">¿Confirmar?</span>
+            <button class="action-btn delete-btn" @click="confirmDelete(review)">Sí</button>
+            <button class="action-btn cancel-btn" @click="cancelDelete()">No</button>
+          </template>
 
-            <!-- motivo de rechazo opcional -->
-            <p
-                v-if="review.status === 'Rechazada' && review.rejection_reason"
-                class="rejection-reason"
-            >
-                Motivo del rechazo: {{ review.rejection_reason }}
-            </p>
-            </RouterLink>
-        </li>
-      </ul>
+          <template v-else>
+            <button class="action-btn edit-btn" @click="onEdit(review)">Editar</button>
+            <button class="action-btn delete-btn" @click="askDelete(review)">Eliminar</button>
+          </template>
+        </div>
+      </li>
 
       <!-- Paginación -->
       <div v-if="reviews.pages > 1" class="pagination">
@@ -152,13 +156,16 @@
 </template>
 
 <script setup>
+import ReviewModal from '@/components/ReviewModal.vue'
 import SiteCard from '@/components/SiteCard.vue' // ajustá la ruta si es otra
 import { computed, reactive, ref, onMounted, watch } from 'vue'
 import axios from 'axios'
 import { useAuthStore } from '@/stores/auth'
-import { getFavoritos, getMyReviews } from '@/api/api'
+import { getFavoritos, getMyReviews, editReview, deleteReview } from '@/api/api'
+import { useToast } from '@/composables/toast'
 
 const authStore = useAuthStore()
+const { showToast } = useToast()
 
 const initials = computed(() => {
   const name = authStore.user?.name
@@ -203,6 +210,41 @@ const favorites = reactive({
 })
 
 const API_BASE = import.meta.env.VITE_API_URL // ajustá si usás VITE_API_URL distinta
+
+const reviewModalRef = ref(null)
+const onEdit = async (review) => {
+  const result = await reviewModalRef.value.handleOpenModal(
+    "Editar reseña",
+    review.rating,
+    review.comment || review.excerpt || ""
+  )
+
+  if (!result) return
+
+  await editReview(review.site_id, review.id, {
+    rating: result.rating,
+    comment: result.comment
+  })
+
+  showToast('Reseña editada correctamente. Será revisada por moderadores antes de publicarse.', "success")
+  await fetchReviews()
+}
+const confirmingDeleteId = ref(null);
+
+  const askDelete = (rev) => {
+    confirmingDeleteId.value = rev.id;
+  };
+
+  const cancelDelete = () => {
+    confirmingDeleteId.value = null;
+  };
+
+  const confirmDelete = async (rev) => {
+    await deleteReview(rev.site_id,rev.id);
+    confirmingDeleteId.value = null;
+    showToast('Reseña eliminada correctamente', "info");
+    await fetchReviews();
+  };
 
 const fetchReviews = async () => {
   reviews.loading = true
@@ -326,11 +368,50 @@ watch(activeTab, (val) => {
   cursor: pointer;
 }
 
+.card-title a {
+  color: inherit;
+  text-decoration: none;
+  padding: 2px 6px;
+  border-radius: 6px;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    text-decoration-color 0.2s ease;
+}
+
+.card-title a:hover {
+  background-color: rgba(0, 123, 255, 0.12); /* subtle blue highlight */
+  color: #007bff;
+}
 .card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 4px;
+}
+
+.card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.action-btn {
+  padding: 0.3rem 0.8rem;
+  border-radius: 6px;
+  cursor: pointer;
+  border: none;
+}
+
+.edit-btn {
+  background: #007bff;
+  color: white;
+}
+
+.delete-btn {
+  background: #dc3545;
+  color: white;
 }
 
 /* Pill de estado */
