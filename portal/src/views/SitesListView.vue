@@ -134,8 +134,8 @@
           class="px-4 py-2 bg-red-500 text-white rounded-lg shadow hover:bg-red-600 transition h-fit"
         >
           🔄 Limpiar filtros
-          @update:model-value= "onSearchInput"
-        />
+        </button>
+
         <!-- FAVORITOS  -->
         <button
           @click="toggleFavoritos"
@@ -276,8 +276,6 @@
         >
           🔄 Limpiar filtros
         </button>
-      </aside>
-
       <!-- LISTADO + PAGINACIÓN -->
       <section class="flex-1 mt-4 md:mt-0">
         <!-- Mensajes -->
@@ -323,6 +321,7 @@
           </div>
         </div>
       </section>
+    </div>
     <!-- Mensaje cuando no hay sitios -->
     <p v-if="!loading && sites.length === 0" class="text-gray-600 text-lg mt-4">
       No se encontraron sitios con los filtros aplicados.
