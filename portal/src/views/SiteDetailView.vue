@@ -254,11 +254,17 @@ const redirectToLogin = () => {
 
 const toggleFavorite = async () => {
   if (!isAuthenticated.value) {
-    redirectToLogin()
+    loginRequiredModalRef.value?.handleOpen(
+  "Para agregar este sitio a favoritos necesitas iniciar sesión con tu cuenta de Google."
+)
+
     return
   }
+
   if (!site.value) return
+
   loadingFavorite.value = true
+
   try {
     if (isFavoriteSite.value) {
       await removeFavorito(site.value.id)
@@ -268,11 +274,12 @@ const toggleFavorite = async () => {
       isFavoriteSite.value = true
     }
   } catch (err) {
-    console.error('Error al cambiar favorito', err)
+    console.error('Error al cambiar favorito:', err)
   } finally {
     loadingFavorite.value = false
   }
 }
+
 
 // ---- Reseñas: crear ----
 const showToast = (message, type = 'success') => {
