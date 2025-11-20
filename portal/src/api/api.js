@@ -162,4 +162,6 @@ export const canReview = (siteId) => {
   return apiClient.get(`/sites/${siteId}/reviews/me`)
 }
 
+// Export both named and default
+export { apiClient }
 export default apiClient

@@ -115,31 +115,38 @@ document.addEventListener('DOMContentLoaded', function() {
     const toggleSwitches = document.querySelectorAll('.flag-toggle');
     const flagConfirmModal = new bootstrap.Modal(document.getElementById('flagConfirmModal'));
     let currentToggle = null;
+    let modalConfirmed = false; // Declarar al inicio
     
     toggleSwitches.forEach(toggle => {
-        toggle.addEventListener('change', function() {
+        toggle.addEventListener('change', function(e) {
+            e.preventDefault();
             const flagId = this.dataset.flagId;
-            const flagName = this.closest('tr').querySelector('td strong').textContent;
+            const flagName = this.dataset.flagName;
             const newState = this.checked;
             
-            // Mostrar modal de confirmación para todas las flags
+            // Guardar referencia al toggle actual
             currentToggle = this;
+            
+            // Mostrar modal de confirmación para todas las flags
             showFlagModal(flagName, newState);
         });
     });
     
     // Configurar modal de confirmación
     document.getElementById('confirmFlagBtn').addEventListener('click', function() {
-        const flagName = currentToggle.closest('tr').querySelector('td strong').textContent;
+        if (!currentToggle) return;
+        
+        const flagName = currentToggle.dataset.flagName;
         const isActivating = currentToggle.checked;
         const mensaje = document.getElementById('flagMessage').value.trim();
         
-        // Solo verificar mensaje para la flag de mantenimiento
-        if (flagName === 'admin_maintenance_mode' && isActivating && !mensaje) {
+        // Solo verificar mensaje para las flags de mantenimiento que requieren mensaje
+        if ((flagName === 'admin_maintenance_mode' || flagName === 'portal_maintenance_mode') && isActivating && !mensaje) {
             alert('Debe proporcionar un mensaje de mantenimiento');
             return;
         }
         
+        // Marcar como confirmado ANTES de procesar
         modalConfirmed = true;
         processFlagToggle(flagName, isActivating, mensaje);
         flagConfirmModal.hide();
@@ -152,11 +159,16 @@ document.addEventListener('DOMContentLoaded', function() {
         const modalTitle = document.getElementById('modalFlagName');
         const messageContainer = document.getElementById('messageContainer');
         
+        // Resetear estado de confirmación
+        modalConfirmed = false;
+        
         // Configurar título
         modalTitle.textContent = flagName;
         
-        // Configurar contenido según la flag
-        if (flagName === 'admin_maintenance_mode') {
+        // Configurar contenido según la flag (admin_maintenance_mode o portal_maintenance_mode necesitan mensaje)
+        const needsMessage = (flagName === 'admin_maintenance_mode' || flagName === 'portal_maintenance_mode');
+        
+        if (needsMessage) {
             if (isActivating) {
                 document.getElementById('activateQuestion').textContent = '¿Está seguro que desea activar el modo mantenimiento?';
                 document.getElementById('activateDescription').textContent = 'Los usuarios regulares no podrán acceder a la aplicación.';
@@ -196,10 +208,20 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     function processFlagToggle(flagName, isActivating, mensaje) {
-        currentToggle.disabled = true;
-        const flagId = currentToggle.dataset.flagId;
+        if (!currentToggle) {
+            console.error('No currentToggle available');
+            return;
+        }
         
-        // Usar endpoint específico para mantenimiento o endpoint normal para otras flags
+        console.log('Processing flag toggle:', { flagName, isActivating, mensaje });
+        
+        // Guardar referencia local antes de que se pueda limpiar
+        const toggleRef = currentToggle;
+        const flagId = toggleRef.dataset.flagId;
+        
+        toggleRef.disabled = true;
+        
+        // Usar endpoint específico para mantenimiento del admin o endpoint normal para otras flags
         if (flagName === 'admin_maintenance_mode') {
             const action = isActivating ? 'activate' : 'deactivate';
             const requestBody = { action: action };
@@ -219,7 +241,7 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(data => {
                 console.log('Maintenance response:', data);
                 if (data.success) {
-                    updateToggleUI(currentToggle, data.new_state);
+                    updateToggleUI(toggleRef, data.new_state);
                     try {
                         showNotification(data.message, 'success');
                     } catch (e) {
@@ -229,7 +251,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     document.getElementById('flagMessage').value = '';
                 } else {
                     // Revertir el toggle si hubo error
-                    currentToggle.checked = !isActivating;
+                    toggleRef.checked = !isActivating;
                     try {
                         showNotification(data.error, 'error');
                     } catch (e) {
@@ -239,7 +261,7 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .catch(error => {
                 // Revertir el toggle si hubo error
-                currentToggle.checked = !isActivating;
+                toggleRef.checked = !isActivating;
                 try {
                     showNotification('Error de conexión', 'error');
                 } catch (e) {
@@ -248,34 +270,40 @@ document.addEventListener('DOMContentLoaded', function() {
                 console.error('Error:', error);
             })
             .finally(() => {
-                currentToggle.disabled = false;
-                currentToggle = null;
+                toggleRef.disabled = false;
             });
         } else {
-            // Procesar flags normales
+            // Procesar flags normales (incluye portal_maintenance_mode y reviews_enabled)
+            const requestBody = { 'estado': isActivating };
+            
+            // Si es portal_maintenance_mode y se está activando, agregar mensaje
+            if (flagName === 'portal_maintenance_mode' && isActivating) {
+                requestBody.mensaje_mantenimiento = mensaje;
+            }
+            
             fetch(`/flags/${flagId}/toggle`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'X-Requested-With': 'XMLHttpRequest'
                 },
-                body: JSON.stringify({
-                    'estado': isActivating
-                })
+                body: JSON.stringify(requestBody)
             })
             .then(response => response.json())
             .then(data => {
                 console.log('Normal flag response:', data);
                 if (data.success) {
-                    updateToggleUI(currentToggle, data.new_state);
+                    updateToggleUI(toggleRef, data.new_state);
                     try {
                         showNotification(data.message, 'success');
                     } catch (e) {
                         console.error('Error showing notification:', e);
                     }
+                    // Limpiar el campo de mensaje
+                    document.getElementById('flagMessage').value = '';
                 } else {
                     // Revertir el toggle si hubo error
-                    currentToggle.checked = !isActivating;
+                    toggleRef.checked = !isActivating;
                     try {
                         showNotification(data.error || data.message, 'error');
                     } catch (e) {
@@ -285,7 +313,7 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .catch(error => {
                 // Revertir el toggle si hubo error
-                currentToggle.checked = !isActivating;
+                toggleRef.checked = !isActivating;
                 try {
                     showNotification('Error de conexión', 'error');
                 } catch (e) {
@@ -295,14 +323,14 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .finally(() => {
                 // Rehabilitar el switch
-                currentToggle.disabled = false;
-                currentToggle = null;
+                toggleRef.disabled = false;
             });
         }
     }
 
     
     function updateToggleUI(toggle, newState) {
+        console.log('Updating toggle UI:', { flagId: toggle.dataset.flagId, newState });
         const flagId = toggle.dataset.flagId;
         const statusBadge = document.getElementById(`status-badge-${flagId}`);
         
@@ -319,12 +347,11 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
     
-    // Variable para rastrear si se confirmó la acción
-    let modalConfirmed = false;
-    
     // Manejar cancelación del modal
     document.getElementById('flagConfirmModal').addEventListener('hidden.bs.modal', function () {
+        console.log('Modal closed, modalConfirmed:', modalConfirmed);
         if (currentToggle && !modalConfirmed) {
+            console.log('Reverting toggle because modal was cancelled');
             // Revertir el toggle solo si se canceló (no se confirmó)
             currentToggle.checked = !currentToggle.checked;
         }

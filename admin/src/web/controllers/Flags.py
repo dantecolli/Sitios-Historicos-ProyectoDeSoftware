@@ -67,9 +67,36 @@ def toggle(flag_id):
                 )
                 return redirect(url_for("flags.index"))
 
-        # Cambiar el estado
-        new_state = not flag.esta_activa
-        flag.update(esta_activa=new_state)
+        # Obtener el nuevo estado deseado del request JSON
+        data = request.get_json() if request.is_json else {}
+        new_state = data.get("estado", not flag.esta_activa)
+        
+        # Preparar datos para actualizar
+        update_data = {"esta_activa": new_state}
+        
+        # Si es portal_maintenance_mode y se está activando, validar y guardar mensaje
+        if flag.nombre == "portal_maintenance_mode" and new_state:
+            mensaje = data.get("mensaje_mantenimiento", "").strip()
+            if not mensaje:
+                if request.is_json:
+                    return jsonify({
+                        "success": False, 
+                        "error": "Debe proporcionar un mensaje de mantenimiento"
+                    }), 400
+                flash("Debe proporcionar un mensaje de mantenimiento", "error")
+                return redirect(url_for("flags.index"))
+            if len(mensaje) > 100:
+                if request.is_json:
+                    return jsonify({
+                        "success": False,
+                        "error": "El mensaje de mantenimiento no puede exceder los 100 caracteres"
+                    }), 400
+                flash("El mensaje de mantenimiento no puede exceder los 100 caracteres", "error")
+                return redirect(url_for("flags.index"))
+            update_data["mensaje_mantenimiento"] = mensaje
+        
+        # Actualizar la flag
+        flag.update(**update_data)
 
         message = f"Flag '{flag.nombre}' {'activada' if new_state else 'desactivada'}"
 

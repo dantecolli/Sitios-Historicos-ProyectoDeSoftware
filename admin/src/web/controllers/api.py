@@ -240,6 +240,15 @@ def get_site_review(site_id, review_id):
 @bp.route("/sites/<int:site_id>/reviews", methods=["POST"])
 @jwt_required
 def post_site_review(site_id):
+    from src.core.models.FeatureFlags import FeatureFlag
+    
+    # Verificar si las reseñas están habilitadas
+    reviews_flag = FeatureFlag.buscar_por(nombre="reviews_enabled")
+    if reviews_flag and not reviews_flag[0].esta_activa:
+        return jsonify({
+            "error": "Las reseñas están temporalmente deshabilitadas"
+        }), 403
+    
     user_id = request.current_user["user_id"]
     user = OAuthUser.get_by_id(user_id)
 
@@ -558,3 +567,49 @@ def provincias_index():
 
     return jsonify({"data": provincias}), 200
 
+
+# FEATURE FLAGS - Endpoints públicos
+@bp.route("/feature-flags/portal-maintenance", methods=["GET"])
+def get_portal_maintenance_status():
+    """
+    Verifica si el portal está en modo mantenimiento.
+    Endpoint público (sin autenticación).
+    """
+    from src.core.models.FeatureFlags import FeatureFlag
+    
+    flag_list = FeatureFlag.buscar_por(nombre="portal_maintenance_mode")
+    flag = flag_list[0] if flag_list else None
+    
+    if not flag:
+        return jsonify({
+            "enabled": False,
+            "message": ""
+        }), 200
+    
+    return jsonify({
+        "enabled": flag.esta_activa,
+        "message": flag.mensaje_mantenimiento or "El portal está en mantenimiento. Vuelve pronto."
+    }), 200
+
+
+@bp.route("/feature-flags/reviews-enabled", methods=["GET"])
+def get_reviews_enabled_status():
+    """
+    Verifica si las reseñas están habilitadas.
+    Endpoint público (sin autenticación).
+    """
+    from src.core.models.FeatureFlags import FeatureFlag
+    
+    flag_list = FeatureFlag.buscar_por(nombre="reviews_enabled")
+    flag = flag_list[0] if flag_list else None
+    
+    if not flag:
+        return jsonify({
+            "enabled": True,  # Por defecto habilitado
+            "message": ""
+        }), 200
+    
+    return jsonify({
+        "enabled": flag.esta_activa,
+        "message": flag.mensaje_mantenimiento or "Las reseñas están temporalmente deshabilitadas."
+    }), 200
