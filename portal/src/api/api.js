@@ -119,9 +119,8 @@ export const getTags = () => {
 // ==================== PROVINCIAS ====================
 
 export async function getProvincias() {
-  const res = apiClient.get('/provincias');
-  if (!res.ok) throw new Error("Error al obtener provincias");
-  return await res.json();
+  const res = await apiClient.get('/provincias');
+  return await res.data;
 }
 
 
