@@ -31,6 +31,7 @@ class HistoricSiteSchema(SQLAlchemyAutoSchema):
     tags = fields.Method("get_tags")
     imagen = fields.Method("get_image_url")
     gallery = fields.Method("get_gallery_url")
+<<<<<<< HEAD
     rating = fields.Method("get_rating")
 
     def get_rating(self, obj):
@@ -38,6 +39,11 @@ class HistoricSiteSchema(SQLAlchemyAutoSchema):
             return obj.get_puntuacion_media(obj.id)
         return None
 
+=======
+   
+
+    
+>>>>>>> feature/site-list
     def get_image_url(self, obj):
         if obj.imagen:
             return get_presigned_url(obj.imagen)
@@ -141,6 +147,7 @@ class SiteFilterSchema(SQLAlchemyAutoSchema):
     visible = fields.Bool()
     name = fields.Str()
     description = fields.Str()
+<<<<<<< HEAD
 
     tags = fields.Str()
 
@@ -148,6 +155,14 @@ class SiteFilterSchema(SQLAlchemyAutoSchema):
     long = fields.Float()
     radius = fields.Int()
 
+=======
+    tags = fields.Str()
+    lat = fields.Float()
+    long = fields.Float()
+    radius = fields.Int()
+    ordenar_por = fields.String(required=False, allow_none=True)
+    
+>>>>>>> feature/site-list
     # Campos de paginación y ordenamiento (se ignoran en el transform)
     page = fields.Int(load_only=False, dump_only=False)
     per_page = fields.Int(load_only=False, dump_only=False)
@@ -173,6 +188,7 @@ class SiteFilterSchema(SQLAlchemyAutoSchema):
             # Ignorar campos de paginación
             if key in pagination_fields:
                 continue
+<<<<<<< HEAD
 
             if key == "tags" and value:
                 # Split comma-separated string into list
@@ -180,6 +196,28 @@ class SiteFilterSchema(SQLAlchemyAutoSchema):
                 tag_ids = Tag.map_to_id(tag_names)
                 for tag_id in tag_ids:
                     transformed.append(("etiquetas", tag_id))
+=======
+                
+            if key == 'tags':
+                if value is None:
+                    continue
+
+                value = value.strip()
+
+                # si viene vacío NO hacemos nada
+                if value == "":
+                    continue
+
+                # obtener slugs reales
+                tag_names = [t.strip() for t in value.split(",") if t.strip() != ""]
+                if not tag_names:
+                    continue
+
+                tag_ids = Tag.map_to_id(tag_names)
+                for tag_id in tag_ids:
+                    transformed.append(('etiquetas', int(tag_id)))
+                continue
+>>>>>>> feature/site-list
 
             elif key in field_mapping:
                 transformed.append((field_mapping[key], value))
