@@ -1,6 +1,6 @@
 <template>
   <div class="user-menu" v-if="authStore.isAuthenticated">
-    <div class="user-info" @click="toggleMenu">
+    <div class="user-info" @click.stop="toggleMenu">
       <img 
         v-if="authStore.user?.picture" 
         :src="authStore.user.picture" 
@@ -202,5 +202,14 @@ onUnmounted(() => {
 
 .menu-item.logout:hover {
   background-color: #ffebee;
+}
+
+@media (max-width: 768px) {
+  .dropdown-menu {
+    position: fixed;
+    top: 64px;      /* ajustá según tu header */
+    right: 16px;
+    z-index: 2000;
+  }
 }
 </style>
