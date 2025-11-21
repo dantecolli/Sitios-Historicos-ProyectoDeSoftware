@@ -30,9 +30,7 @@ Conoce más sobre la misión, visión y el propósito detrás de esta plataforma
 <section class="hero-content">
     <h2 class="hero-title">Integrantes</h2>
     <p class="hero-subtitle">
-      <div>
-        <h3>Nombre 1</h3><h3>Nombre 2</h3><h3>Nombre 3</h3><h3>Nombre 4</h3><h3>Nombre 5</h3>
-      </div>
+        <h3>Manuel Tierno</h3><h3>Dante Colli</h3><h3>Mateo Ricci</h3><h3>Felipe Niño Gómez</h3><h3>Matias Lozano</h3>
     </p>
 </section>
 </template>
