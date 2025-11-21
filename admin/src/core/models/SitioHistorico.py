@@ -444,7 +444,7 @@ class HistoricSite(BaseModel):
         """
         from src.core.models.SiteReview import SiteReview
 
-        reviews = SiteReview.buscar_por(site_id=site_id)
+        reviews = SiteReview.buscar_por(site_id=site_id, estado="Aprobada")
         if not reviews:
             return 0.0
         total_rating = sum(review.rating for review in reviews)
